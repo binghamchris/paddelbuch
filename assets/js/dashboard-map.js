@@ -52,6 +52,11 @@
 
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
+  // Popup focus + Escape-to-close (map-a11y.js, listed before this module)
+  if (global.PaddelbuchMapA11y) {
+    global.PaddelbuchMapA11y.attachKeyboard(map);
+  }
+
   global.PaddelbuchDashboardMap = {
     map: map,
     getMap: function() {

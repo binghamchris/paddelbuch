@@ -57,6 +57,7 @@ pageName: notice-details
   "location": {% if notice.location %}{ "lat": {{ notice.location.lat | default: notice.location.latitude }}, "lon": {{ notice.location.lon | default: notice.location.lng | default: notice.location.longitude }} }{% else %}null{% endif %}
 }
 </script>
+<script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/notice-map.js' | relative_url }}"></script>
 

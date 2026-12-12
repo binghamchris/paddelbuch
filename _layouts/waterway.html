@@ -52,6 +52,7 @@ pageName: waterway-details
   "geometry": {% if waterway.geometry %}{{ waterway.geometry | jsonify }}{% else %}null{% endif %}
 }
 </script>
+<script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/waterway-map.js' | relative_url }}"></script>
 

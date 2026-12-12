@@ -64,6 +64,7 @@ pageName: obstacle-details
   "portageRoute": {% if obstacle.portageRoute %}{{ obstacle.portageRoute | jsonify }}{% else %}null{% endif %}
 }
 </script>
+<script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/obstacle-map.js' | relative_url }}"></script>
 

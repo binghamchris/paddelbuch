@@ -112,6 +112,11 @@
       }
     }).addTo(map);
 
+    // Popup focus + Escape-to-close (map-a11y.js, loaded before this module)
+    if (global.PaddelbuchMapA11y) {
+      global.PaddelbuchMapA11y.attachKeyboard(map);
+    }
+
     return map;
   }
 
