@@ -75,6 +75,16 @@ header {
     color: $white !important; // Override Bootstrap .nav-link default color
   }
 
+  // Keyboard focus ring (UX finding C04). :focus-visible only, so a mouse
+  // click or hover looks as before; replaces Bootstrap's 25%-opacity
+  // box-shadow and the browser's default ring, both too faint on navy.
+  .navbar-brand:focus-visible,
+  .navbar-nav > .nav-item > .nav-link:focus-visible {
+    outline: 2px solid $header-focus-ring;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
   .paddelbuch-logo {
     margin-right: 12px;
     display: inline-block;
