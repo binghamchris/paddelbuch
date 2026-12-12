@@ -109,13 +109,20 @@
   color: white;
 }
 
+// Popup actions are links styled as buttons (a.popup-btn), one tab stop per
+// action. display/text-align/text-decoration give the link the box a <button>
+// had from the browser and Bootstrap's reboot, so it renders the same as the
+// old <button class="popup-btn"><a>...</a></button>.
 .popup-btn {
+  display: inline-block;
   border: 1px solid $white-40pc;
   background-color: $secondary-blue;
   color: white;
   padding: 0.35em 0.75em;
   cursor: pointer;
   font-size: 0.9em;
+  text-align: center;
+  text-decoration: none;
 }
 
 .popup-btn:hover {
@@ -126,19 +133,8 @@
   background-color: $green-1;
 }
 
-.popup-btn a {
-  text-decoration: none;
-  color: white;
-}
-
 .popup-btn-right {
   float: right;
-}
-
-a.popup-btn-right,
-.popup-btn-right a {
-  float: right;
-  text-decoration: none;
 }
 
 /* Clearfix for floated popup buttons */

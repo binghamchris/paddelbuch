@@ -450,7 +450,7 @@ describe('Feature: marker-click-event-fix, Property 5: Popup structural content 
         const html = global.PaddelbuchSpotPopup.generateSpotPopupContent(spot, locale);
 
         expect(html).toContain('popup-title');
-        expect(html).toContain('<h1>');
+        expect(html).toContain('<h2 class="h1" tabindex="-1">');
         expect(html).toContain(global.PaddelbuchHtmlUtils.escapeHtml(spot.name));
 
         // More-details button structure present when slug exists
@@ -470,7 +470,7 @@ describe('Feature: marker-click-event-fix, Property 5: Popup structural content 
         const html = global.PaddelbuchSpotPopup.generateRejectedSpotPopupContent(spot, locale);
 
         expect(html).toContain('popup-title');
-        expect(html).toContain('<h1>');
+        expect(html).toContain('<h2 class="h1" tabindex="-1">');
         expect(html).toContain(global.PaddelbuchHtmlUtils.escapeHtml(spot.name));
 
         if (spot.slug) {
@@ -489,7 +489,7 @@ describe('Feature: marker-click-event-fix, Property 5: Popup structural content 
         const html = global.PaddelbuchObstaclePopup.generateObstaclePopupContent(obstacle, locale);
 
         expect(html).toContain('popup-title');
-        expect(html).toContain('<h1>');
+        expect(html).toContain('<h2 class="h1" tabindex="-1">');
         expect(html).toContain(global.PaddelbuchHtmlUtils.escapeHtml(obstacle.name));
 
         if (obstacle.slug) {
@@ -508,7 +508,7 @@ describe('Feature: marker-click-event-fix, Property 5: Popup structural content 
         const html = global.PaddelbuchEventNoticePopup.generateEventNoticePopupContent(notice, locale);
 
         expect(html).toContain('popup-title');
-        expect(html).toContain('<h1>');
+        expect(html).toContain('<h2 class="h1" tabindex="-1">');
         expect(html).toContain(global.PaddelbuchHtmlUtils.escapeHtml(notice.name));
 
         if (notice.slug) {

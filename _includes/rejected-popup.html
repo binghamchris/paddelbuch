@@ -26,7 +26,7 @@
 </div>
 
 <!-- Title -->
-<span class="popup-title"><h1>{{ spot.name | escape }}</h1></span>
+<span class="popup-title"><h2 class="h1" tabindex="-1">{{ spot.name | escape }}</h2></span>
 
 <!-- Description (rejection reason) -->
 {% if spot.description %}
@@ -36,10 +36,8 @@
 </div>
 {% endif %}
 
-<!-- More details button (matches regular spot popup: button.popup-btn-right > a) -->
+<!-- More details link (matches regular spot popup: a.popup-btn.popup-btn-right) -->
 {% if spot.slug %}
 {% include locale-prefix.html %}
-<button class="popup-btn popup-btn-right" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ spot.slug }}">
-  <a href="{{ locale_prefix | append: '/einstiegsorte/' | append: spot.slug | append: '/' }}">{% t labels.more_details %}</a>
-</button>
+<a class="popup-btn popup-btn-right" href="{{ locale_prefix | append: '/einstiegsorte/' | append: spot.slug | append: '/' }}" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ spot.slug }}">{% t labels.more_details %}</a>
 {% endif %}

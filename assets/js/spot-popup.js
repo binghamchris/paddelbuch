@@ -153,8 +153,8 @@
       html.push(PaddelbuchHtmlUtils.escapeHtml(spotTypeLabel));
       html.push('</div>');
 
-      // Title (matches Gatsby .popup-title > h1)
-      html.push('<span class="popup-title"><h1>' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h1></span>');
+      // Title (.popup-title > h2.h1: looks like the Gatsby h1, but the page keeps one h1)
+      html.push('<span class="popup-title"><h2 class="h1" tabindex="-1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
 
       // Description
       var description = spot.description || spot.description_excerpt;
@@ -166,20 +166,20 @@
         }
       }
 
-      // Navigate button (matches Gatsby structure: button > a)
+      // Navigate link, styled as a button (a.popup-btn; one tab stop per action)
       var lat = spot.location ? (spot.location.lat || spot.location.latitude) : null;
       var lon = spot.location ? (spot.location.lon || spot.location.lng || spot.location.longitude) : null;
       if (lat !== null && lon !== null) {
-        html.push('<button type="button" class="popup-btn" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="' + escapedSlug + '">');
-        html.push('<a href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '" ');
-        html.push('target="_blank" rel="noopener noreferrer">' + labels.navigate + '</a></button>');
+        html.push('<a class="popup-btn" href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '" ');
+        html.push('target="_blank" rel="noopener noreferrer" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="' + escapedSlug + '">');
+        html.push(labels.navigate + '</a>');
       }
 
-      // More details button (matches Gatsby structure: button.popup-btn-right > a)
+      // More details link, styled as a button (a.popup-btn.popup-btn-right)
       if (spot.slug) {
-        html.push('<button class="popup-btn popup-btn-right" data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
-        html.push('<a href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/">');
-        html.push(labels.moreDetails + '</a></button>');
+        html.push('<a class="popup-btn popup-btn-right" href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/" ');
+        html.push('data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
+        html.push(labels.moreDetails + '</a>');
       }
 
       html.push('</div>');
@@ -216,7 +216,7 @@
     html.push('</div>');
     
     // Title
-    html.push('<span class="popup-title"><h1>' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h1></span>');
+    html.push('<span class="popup-title"><h2 class="h1" tabindex="-1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
     
     // Description (rejection reason)
     var description = spot.description || spot.description_excerpt;
@@ -225,11 +225,11 @@
       html.push('<div><p>' + PaddelbuchHtmlUtils.escapeHtml(plainText) + '</p></div>');
     }
     
-    // More details button (matches regular spot popup: button.popup-btn-right > a)
+    // More details link (matches regular spot popup: a.popup-btn.popup-btn-right)
     if (spot.slug) {
-      html.push('<button class="popup-btn popup-btn-right" data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
-      html.push('<a href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/">');
-      html.push(labels.moreDetails + '</a></button>');
+      html.push('<a class="popup-btn popup-btn-right" href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/" ');
+      html.push('data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
+      html.push(labels.moreDetails + '</a>');
     }
 
     html.push('</div>');

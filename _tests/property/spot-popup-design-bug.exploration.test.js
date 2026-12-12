@@ -65,8 +65,8 @@ describe('Bug Condition Exploration -- Spot Popup Design (Property 1)', () => {
 
   test('spot name appears as a prominent heading in popup-title', () => {
     // Gatsby uses span.popup-title > h1
-    expect(htmlDe).toMatch(/<span class="popup-title"><h1>.*Thunersee Einstieg Nord.*<\/h1><\/span>/);
-    expect(htmlEn).toMatch(/<span class="popup-title"><h1>.*Thunersee Einstieg Nord.*<\/h1><\/span>/);
+    expect(htmlDe).toMatch(/<span class="popup-title"><h2 class="h1" tabindex="-1">.*Thunersee Einstieg Nord.*<\/h2><\/span>/);
+    expect(htmlEn).toMatch(/<span class="popup-title"><h2 class="h1" tabindex="-1">.*Thunersee Einstieg Nord.*<\/h2><\/span>/);
   });
 
   test('craft types, GPS, and address are not rendered in spot popup', () => {

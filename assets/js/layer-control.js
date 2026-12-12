@@ -261,8 +261,8 @@
         } else {
           // Graceful degradation: the spot popup module is unavailable, so bind an
           // escaped-title-only popup rather than duplicating the module's HTML.
-          popupContent = '<div><span class="popup-title"><h1>' +
-            PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h1></span></div>';
+          popupContent = '<div><span class="popup-title"><h2 class="h1" tabindex="-1">' +
+            PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span></div>';
         }
         marker.bindPopup(popupContent, { maxWidth: 350 });
       }
@@ -332,8 +332,8 @@
         } else {
           // Graceful degradation: the obstacle popup module is unavailable, so bind an
           // escaped-title-only popup rather than duplicating the module's HTML.
-          popupContent = '<div><span class="popup-title"><h1>' +
-            PaddelbuchHtmlUtils.escapeHtml(obstacle.name || '') + '</h1></span></div>';
+          popupContent = '<div><span class="popup-title"><h2 class="h1" tabindex="-1">' +
+            PaddelbuchHtmlUtils.escapeHtml(obstacle.name || '') + '</h2></span></div>';
         }
 
         obstacleLayer.bindPopup(popupContent, { maxWidth: 350 });
@@ -409,7 +409,7 @@
 
         // Generate popup content (Requirement 6.2)
         var popupContent = '<div class="protected-area-popup">';
-        popupContent += '<span class="popup-title"><h1>' + PaddelbuchHtmlUtils.escapeHtml(protectedArea.name || (currentLocale === 'en' ? 'Protected Area' : 'Schutzgebiet')) + '</h1></span>';
+        popupContent += '<span class="popup-title"><h2 class="h1" tabindex="-1">' + PaddelbuchHtmlUtils.escapeHtml(protectedArea.name || (currentLocale === 'en' ? 'Protected Area' : 'Schutzgebiet')) + '</h2></span>';
 
         // Display protected area type if available
         // Resolve the translated type name from the slug using the lookup map
@@ -521,8 +521,8 @@
         // Graceful degradation: the event-notice popup module is unavailable, so bind an
         // escaped-title-only popup. This also removes the previous unescaped date
         // interpolation rather than duplicating the module's HTML (Requirement 4.5).
-        popupContent = '<div><span class="popup-title"><h1>' +
-          PaddelbuchHtmlUtils.escapeHtml(notice.name || '') + '</h1></span></div>';
+        popupContent = '<div><span class="popup-title"><h2 class="h1" tabindex="-1">' +
+          PaddelbuchHtmlUtils.escapeHtml(notice.name || '') + '</h2></span></div>';
       }
 
       marker.bindPopup(popupContent, { maxWidth: 350 });

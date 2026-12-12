@@ -31,7 +31,7 @@
 </div>
 
 <!-- Title -->
-<span class="popup-title"><h1>{{ spot.name | escape }}</h1></span>
+<span class="popup-title"><h2 class="h1" tabindex="-1">{{ spot.name | escape }}</h2></span>
 
 <!-- Description -->
 {% if spot.description %}
@@ -46,14 +46,10 @@
 {% assign lat = spot.location.lat | default: spot.location.latitude %}
 {% assign lon = spot.location.lon | default: spot.location.lng | default: spot.location.longitude %}
 {% if lat and lon %}
-<button type="button" class="popup-btn" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="{{ spot.slug }}">
-  <a href="https://www.google.com/maps/dir/?api=1&destination={{ lat }},{{ lon }}" target="_blank" rel="noopener noreferrer">{% t actions.navigate %}</a>
-</button>
+<a class="popup-btn" href="https://www.google.com/maps/dir/?api=1&destination={{ lat }},{{ lon }}" target="_blank" rel="noopener noreferrer" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="{{ spot.slug }}">{% t actions.navigate %}</a>
 {% endif %}
 {% endif %}
 
 {% if spot.slug %}
-<button class="popup-btn popup-btn-right" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ spot.slug }}">
-  <a href="{{ locale_prefix | append: '/einstiegsorte/' | append: spot.slug | append: '/' }}">{% t labels.more_details %}</a>
-</button>
+<a class="popup-btn popup-btn-right" href="{{ locale_prefix | append: '/einstiegsorte/' | append: spot.slug | append: '/' }}" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ spot.slug }}">{% t labels.more_details %}</a>
 {% endif %}

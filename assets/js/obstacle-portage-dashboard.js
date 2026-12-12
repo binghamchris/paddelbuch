@@ -225,14 +225,13 @@
     var locale = document.documentElement.lang || 'de';
     var localePrefix = (locale && locale !== 'de') ? '/' + locale : '';
 
-    var html = '<span class="popup-title"><h1>' + escapeHtml(obstacle.name) + '</h1></span>';
+    var html = '<span class="popup-title"><h2 class="h1" tabindex="-1">' + escapeHtml(obstacle.name) + '</h2></span>';
 
     if (obstacle.slug) {
-      html += '<button class="popup-btn popup-btn-right obstacle-details-btn">';
-      html += '<a class="popup-btn-right" hreflang="' + escapeHtml(locale) + '" href="' +
+      html += '<a class="popup-btn popup-btn-right obstacle-details-btn" hreflang="' + escapeHtml(locale) + '" href="' +
         localePrefix + '/hindernisse/' + encodeURIComponent(obstacle.slug) + '/">';
       html += escapeHtml(strings.more_details);
-      html += '</a></button>';
+      html += '</a>';
     }
 
     return html;
