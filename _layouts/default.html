@@ -46,6 +46,7 @@
   {% include color-vars.html %}
 </head>
 <body class="{% if page.pageName %}page-{{ page.pageName }}{% endif %}{% if page.slug %} slug-{{ page.slug }}{% endif %}">
+  {% include skip-links.html %}
   <div class="wrapper">
     {% include header.html %}
     

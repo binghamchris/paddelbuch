@@ -59,6 +59,21 @@
   }
 
   /**
+   * Gets the translated name of a spot type, falling back to German, then to
+   * the slug itself. Also used for the marker's accessible name.
+   *
+   * @param {string} spotTypeSlug - The spot type slug
+   * @param {string} locale - 'de' or 'en'
+   * @returns {string}
+   */
+  function getSpotTypeName(spotTypeSlug, locale) {
+    if (spotTypeSlug && Object.prototype.hasOwnProperty.call(spotTypeNames, spotTypeSlug)) {
+      return spotTypeNames[spotTypeSlug][locale] || spotTypeNames[spotTypeSlug]['de'] || spotTypeSlug;
+    }
+    return spotTypeSlug;
+  }
+
+  /**
    * Gets localized labels based on locale
    * 
    * @param {string} locale - Current locale ('de' or 'en')
@@ -139,10 +154,7 @@
       var escapedSlug = spot.slug ? PaddelbuchHtmlUtils.escapeHtml(spot.slug) : '';
 
       // Look up translated spot type category label
-      var spotTypeLabel = spotTypeSlug;
-      if (spotTypeSlug && Object.prototype.hasOwnProperty.call(spotTypeNames, spotTypeSlug)) {
-        spotTypeLabel = spotTypeNames[spotTypeSlug][locale] || spotTypeNames[spotTypeSlug]['de'] || spotTypeSlug;
-      }
+      var spotTypeLabel = getSpotTypeName(spotTypeSlug, locale);
 
       // Outer wrapper (marker.click tracking moved to beacon dispatch in layer-control.js)
       html.push('<div>');
@@ -241,7 +253,8 @@
     generateSpotPopupContent: generateSpotPopupContent,
     generateRejectedSpotPopupContent: generateRejectedSpotPopupContent,
     getIconPath: getIconPath,
-    getLabels: getLabels
+    getLabels: getLabels,
+    getSpotTypeName: getSpotTypeName
   };
 
   // Dual_Export: expose the same public API to Node/Jest via module.exports so tests

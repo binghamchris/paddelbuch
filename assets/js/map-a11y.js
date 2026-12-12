@@ -4,6 +4,12 @@
  * Keyboard and screen-reader behaviour shared by every Leaflet map on the site
  * (home, detail pages, data-quality dashboards):
  *
+ * - Markers get an accessible name built from their data (nameMarker) and are
+ *   created with keyboard:false by their callers, so they are not tab stops;
+ *   the markers-in-view list (markers-in-view.js) is the keyboard path to them.
+ * - Leaflet's controls move in front of the map pane in the DOM
+ *   (moveControlsFirst), so the search box and filter button are reached
+ *   before any map content.
  * - When a popup opens, focus moves into it (its title, which carries
  *   tabindex="-1"), so a keyboard or screen-reader user lands on the content
  *   they asked for.
@@ -155,8 +161,139 @@
     return map;
   }
 
+  // Fallbacks for a page without the #map-a11y-config block. The block
+  // (_includes/map-a11y-config.html) carries the same strings from _i18n.
+  var DEFAULT_STRINGS = {
+    de: {
+      markerSpot: 'Einstiegsort: %{name}, %{type}',
+      markerNoEntry: 'Kein Zutritt: %{name}',
+      markerNotice: 'Gew\u00e4sserereignis: %{name}',
+      markerObstacle: 'Hindernis: %{name}',
+      markerSpotAge: 'Einstiegsort: %{name}, %{age}',
+      inViewToggle: 'Orte im Kartenausschnitt (%{count})',
+      inViewCapped: '%{shown} von %{total} angezeigt, die n\u00e4chsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen.',
+      inViewEmpty: 'Keine Orte im Kartenausschnitt.'
+    },
+    en: {
+      markerSpot: 'Spot: %{name}, %{type}',
+      markerNoEntry: 'No entry: %{name}',
+      markerNotice: 'Waterway event: %{name}',
+      markerObstacle: 'Obstacle: %{name}',
+      markerSpotAge: 'Spot: %{name}, %{age}',
+      inViewToggle: 'Places in map view (%{count})',
+      inViewCapped: 'Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more.',
+      inViewEmpty: 'No places in map view.'
+    }
+  };
+
+  var cachedStrings = null;
+
+  /**
+   * Returns the localised strings: the #map-a11y-config block merged over the
+   * built-in defaults for the page language.
+   *
+   * @returns {Object}
+   */
+  function getStrings() {
+    if (cachedStrings) return cachedStrings;
+    var lang = (document.documentElement && document.documentElement.lang) === 'en' ? 'en' : 'de';
+    var result = {};
+    var defaults = DEFAULT_STRINGS[lang];
+    for (var k in defaults) {
+      if (Object.prototype.hasOwnProperty.call(defaults, k)) result[k] = defaults[k];
+    }
+    var el = document.getElementById('map-a11y-config');
+    if (el) {
+      try {
+        var parsed = JSON.parse(el.textContent);
+        for (var key in parsed) {
+          if (Object.prototype.hasOwnProperty.call(parsed, key) &&
+              typeof parsed[key] === 'string' && parsed[key] !== '') {
+            result[key] = parsed[key];
+          }
+        }
+      } catch (e) {
+        // Malformed block: keep the defaults.
+      }
+    }
+    cachedStrings = result;
+    return result;
+  }
+
+  /**
+   * Fills %{key} placeholders. A missing or empty value is dropped together
+   * with the ", " that introduced it, so "Spot: A, %{type}" with no type
+   * becomes "Spot: A" rather than "Spot: A, ".
+   *
+   * @param {string} template
+   * @param {Object} vars
+   * @returns {string}
+   */
+  function formatLabel(template, vars) {
+    vars = vars || {};
+    var out = String(template || '').replace(/(,\s*)?%\{(\w+)\}/g, function(match, sep, key) {
+      var value = Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : null;
+      if (value === null || value === undefined || String(value).trim() === '') return '';
+      return (sep || '') + String(value).trim();
+    });
+    return out.replace(/\s+/g, ' ').trim();
+  }
+
+  /**
+   * Gives a marker an accessible name. Leaflet writes options.alt onto an
+   * image icon; a div icon (composite or dashboard shape) gets role="img" and
+   * aria-label on its element, unless its markup already carries a name.
+   * options.alt is also what the markers-in-view list shows.
+   *
+   * @param {L.Marker} marker
+   * @param {string} label
+   * @returns {L.Marker}
+   */
+  function nameMarker(marker, label) {
+    if (!marker || !label) return marker;
+    marker.options.alt = label;
+    var apply = function() {
+      var el = typeof marker.getElement === 'function' ? marker.getElement() : null;
+      if (!el) return;
+      if (el.tagName === 'IMG') {
+        el.alt = label;
+      } else if (!el.querySelector('[aria-label]')) {
+        el.setAttribute('role', 'img');
+        el.setAttribute('aria-label', label);
+      }
+    };
+    marker.on('add', apply);
+    apply();
+    return marker;
+  }
+
+  /**
+   * Moves Leaflet's control container in front of the map pane in the DOM, so
+   * the controls (search box, filter button, zoom) come before map content in
+   * the tab order. Both are absolutely positioned with their own z-index
+   * (controls 1000, panes 400), so where they sit and what paints on top does
+   * not change.
+   *
+   * @param {L.Map} map
+   * @returns {L.Map}
+   */
+  function moveControlsFirst(map) {
+    var container = map && map.getContainer && map.getContainer();
+    var controls = map && map._controlContainer;
+    if (!container || !controls || controls.parentNode !== container) return map;
+    if (container.firstChild !== controls) {
+      container.insertBefore(controls, container.firstChild);
+    }
+    return map;
+  }
+
   var api = {
     attachKeyboard: attachKeyboard,
+    getStrings: getStrings,
+    formatLabel: formatLabel,
+    nameMarker: nameMarker,
+    moveControlsFirst: moveControlsFirst,
+    _resetStrings: function() { cachedStrings = null; },
     findPopupFocusTarget: findPopupFocusTarget,
     resolveOpener: resolveOpener
   };

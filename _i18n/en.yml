@@ -155,6 +155,21 @@ map:
   notice_map_label: "Map showing this event notice"
   spot_with_tips_label: "%{spot}, tips: %{tips}"
   spot_with_tips_generic: "Spot with tips"
+  home_map_label: "Map of paddling spots"
+  dashboard_map_label: "Map for the selected dashboard"
+  marker_spot: "Spot: %{name}, %{type}"
+  marker_no_entry: "No entry: %{name}"
+  marker_notice: "Waterway event: %{name}"
+  marker_obstacle: "Obstacle: %{name}"
+  marker_spot_age: "Spot: %{name}, %{age}"
+  in_view_toggle: "Places in map view (%{count})"
+  in_view_capped: "Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more."
+  in_view_empty: "No places in map view."
+
+# Skip links at the top of the page, visible only when focused
+skip_links:
+  search: "Skip to search"
+  details: "Skip to details"
 
 # Semantic search over spots
 search:

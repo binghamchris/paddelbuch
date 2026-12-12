@@ -306,10 +306,18 @@
           });
 
           var zOffset = category === 'withoutPortage' ? 2000 : (category === 'unknown' ? 1000 : 0);
+          // keyboard:false keeps the marker out of the tab order (the
+          // markers-in-view list is the keyboard path); the name says what
+          // it is (UX finding C01).
           var marker = L.marker([obstacle.lat, obstacle.lon], {
             icon: icon,
-            zIndexOffset: zOffset
+            zIndexOffset: zOffset,
+            keyboard: false
           });
+          if (global.PaddelbuchMapA11y) {
+            var a11y = global.PaddelbuchMapA11y;
+            a11y.nameMarker(marker, a11y.formatLabel(a11y.getStrings().markerObstacle, { name: obstacle.name }));
+          }
           marker.bindPopup(buildPopupHtml(obstacle, strings));
           markerLayerGroup.addLayer(marker);
         }

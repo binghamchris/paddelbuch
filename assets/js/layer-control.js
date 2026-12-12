@@ -61,6 +61,40 @@
     }
   }
 
+  /**
+   * Builds a marker's localised accessible name from its data, for example
+   * "Einstiegsort: Bootsrampe, Nur Einstieg" (UX finding C01). Uses the
+   * map-a11y templates; returns the plain name when that module is absent.
+   *
+   * @param {string} templateKey - Key in PaddelbuchMapA11y.getStrings()
+   * @param {Object} vars - Placeholder values (name, type)
+   * @returns {string}
+   */
+  function markerLabel(templateKey, vars) {
+    var a11y = window.PaddelbuchMapA11y;
+    if (!a11y) return (vars && vars.name) || '';
+    return a11y.formatLabel(a11y.getStrings()[templateKey], vars);
+  }
+
+  /**
+   * Leaflet marker options shared by every marker this module creates:
+   * keyboard:false keeps markers out of the tab order (the markers-in-view
+   * list is the keyboard path), and alt carries the accessible name.
+   */
+  function markerOptions(icon, label) {
+    return { icon: icon, keyboard: false, alt: label };
+  }
+
+  /**
+   * Applies the accessible name to a marker's element as well (div icons have
+   * no alt), via PaddelbuchMapA11y.nameMarker when available.
+   */
+  function applyMarkerName(marker, label) {
+    if (window.PaddelbuchMapA11y && label) {
+      window.PaddelbuchMapA11y.nameMarker(marker, label);
+    }
+  }
+
   // Wait for map to be initialized
   function initLayerControls() {
     var map = window.paddelbuchMap;
@@ -183,16 +217,18 @@
      *
      * @param {Object} spot - The spot data object
      * @param {Array<string>} tipSlugs - The spot's tip type slugs
+     * @param {string} [baseLabel] - The marker's name (for example
+     *   "Einstiegsort: <name>, <type>"); used in place of the bare spot name
      * @returns {string} A non-empty localised accessible name
      */
-    function buildSpotAriaLabel(spot, tipSlugs) {
+    function buildSpotAriaLabel(spot, tipSlugs, baseLabel) {
       var names = [];
       for (var i = 0; i < tipSlugs.length; i++) {
         var name = spotTipTypeNames[tipSlugs[i]];
         if (name) names.push(name);
       }
 
-      var spotName = spot.name || '';
+      var spotName = baseLabel || spot.name || '';
 
       if (spotName && names.length > 0 && spotWithTipsLabel) {
         return spotWithTipsLabel
@@ -230,14 +266,23 @@
       var spotTypeSlug = spot.spotType_slug || spot.spotTypeSlug || spot.spot_type_slug;
       var tipSlugs = spot.spotTipType_slugs || [];
 
+      var spotTypeName = (window.PaddelbuchSpotPopup && window.PaddelbuchSpotPopup.getSpotTypeName)
+        ? window.PaddelbuchSpotPopup.getSpotTypeName(spotTypeSlug, currentLocale)
+        : spotTypeSlug;
+      // A spot without a name is named by its type alone.
+      var markerName = isRejected
+        ? markerLabel('markerNoEntry', { name: spot.name || '' })
+        : markerLabel('markerSpot', { name: spot.name || spotTypeName, type: spot.name ? spotTypeName : '' });
+
       // Get the appropriate icon using the marker styles module.
       // Use a composite Halo icon when the spot has applicable tip types
       // (Req 1.1); otherwise use the standard L.icon (Req 1.7, 1.8).
       var icon;
       if (!isRejected && tipSlugs.length > 0 && window.PaddelbuchMarkerStyles) {
         var baseIconUrl = window.PaddelbuchMarkerStyles.getSpotIcon(spotTypeSlug, false).options.iconUrl;
-        var ariaLabel = buildSpotAriaLabel(spot, tipSlugs);
+        var ariaLabel = buildSpotAriaLabel(spot, tipSlugs, markerName);
         icon = createCompositeIcon(baseIconUrl, tipSlugs, ariaLabel);
+        if (icon) markerName = ariaLabel;
       }
       // Fall back to the standard icon when there is no composite (no tips, no
       // applicable tips, or the styles module is unavailable).
@@ -247,7 +292,8 @@
           : L.Icon.Default.prototype;
       }
 
-      var marker = L.marker([lat, lon], { icon: icon });
+      var marker = L.marker([lat, lon], markerOptions(icon, markerName));
+      applyMarkerName(marker, markerName);
 
       // Add popup content using the spot popup module (Requirements 3.1-3.5)
       if (spot.name) {
@@ -510,7 +556,9 @@
         ? window.PaddelbuchMarkerStyles.getEventNoticeIcon()
         : L.Icon.Default.prototype;
 
-      var marker = L.marker([lat, lon], { icon: icon });
+      var noticeName = markerLabel('markerNotice', { name: notice.name });
+      var marker = L.marker([lat, lon], markerOptions(icon, noticeName));
+      applyMarkerName(marker, noticeName);
 
       // Property 15: Event Notice Popup Contains Required Information
       // Generate popup content using the event notice popup module (Requirement 7.3)

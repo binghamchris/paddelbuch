@@ -52,9 +52,15 @@
 
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-  // Popup focus + Escape-to-close (map-a11y.js, listed before this module)
+  // Keyboard access (map-a11y.js, listed before this module): controls
+  // first in the tab order, popup focus and Escape-to-close.
   if (global.PaddelbuchMapA11y) {
+    global.PaddelbuchMapA11y.moveControlsFirst(map);
     global.PaddelbuchMapA11y.attachKeyboard(map);
+  }
+  // Keyboard path to the dashboard markers (markers-in-view.js)
+  if (global.PaddelbuchMarkersInView) {
+    global.PaddelbuchMarkersInView.attach(map);
   }
 
   global.PaddelbuchDashboardMap = {

@@ -1,0 +1,148 @@
+/**
+ * @jest-environment jsdom
+ */
+
+/**
+ * Property tests for the keyboard path to map markers (UX finding C01).
+ *
+ * P1 one marker per spot: for any set of spots (unique slugs, coordinates
+ *    that may coincide), layer-control renders exactly one Leaflet marker per
+ *    spot, none focusable, each with a non-empty name. No clustering.
+ * P2 selection: selectEntries keeps min(cap, n) entries, all distinct, drawn
+ *    from the input, ordered by distance from the centre, and every dropped
+ *    entry is at least as far as every kept one; total is always n.
+ * P3 labels: formatLabel never leaves a %{...} placeholder or a dangling
+ *    ", " and keeps every non-empty value.
+ * P4 skip links: follow() focuses any target id that exists and reports
+ *    false for one that does not.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const fc = require('fast-check');
+
+const ROOT = path.join(__dirname, '..', '..');
+const js = (name) => path.join(ROOT, 'assets', 'js', name);
+
+const miv = require(js('markers-in-view.js'));
+
+function setupLayerControl() {
+  jest.resetModules();
+  document.documentElement.lang = 'de';
+  document.body.innerHTML =
+    '<div id="map"></div>' +
+    '<script type="application/json" id="layer-control-config">' +
+    JSON.stringify({ currentLocale: 'de', localePrefix: '', protectedAreaTypeNames: {} }) +
+    '</script>';
+  window.L = require('leaflet');
+  require(js('html-utils.js'));
+  require(js('spot-popup.js'));
+  require(js('marker-styles.js'));
+  require(js('map-a11y.js'))._resetStrings();
+  require(js('marker-registry.js'));
+  require(js('filter-engine.js'));
+  const map = window.L.map('map');
+  map.getSize = function() { return window.L.point(800, 600); };
+  map.setView([46.8, 8.2], 8);
+  window.paddelbuchMap = map;
+  jest.useFakeTimers();
+  new Function(fs.readFileSync(js('layer-control.js'), 'utf-8'))();
+  jest.advanceTimersByTime(100);
+  jest.useRealTimers();
+  return map;
+}
+
+const coordArb = fc.record({
+  lat: fc.constantFrom(46.5, 46.8, 47.1),
+  lon: fc.constantFrom(7.5, 8.2, 9.0)
+});
+const typeArb = fc.constantFrom('einstieg-ausstieg', 'nur-einstieg', 'nur-ausstieg', 'rasthalte', 'notauswasserungsstelle');
+
+describe('markers-in-view properties', () => {
+  test('P1: one marker per spot, never focusable, always named', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ coord: coordArb, type: typeArb, name: fc.string({ minLength: 1, maxLength: 20 }) }),
+          { maxLength: 25 }),
+        (rows) => {
+          const map = setupLayerControl();
+          rows.forEach((r, i) => window.paddelbuchAddSpotMarker({
+            name: r.name, slug: 'spot-' + i, spotType_slug: r.type,
+            location: { lat: r.coord.lat, lon: r.coord.lon }
+          }));
+          const markers = [];
+          map.eachLayer((l) => { if (l instanceof window.L.Marker) markers.push(l); });
+          expect(markers.length).toBe(rows.length);
+          markers.forEach((m) => {
+            expect(m.getElement().hasAttribute('tabindex')).toBe(false);
+            expect(typeof m.options.alt).toBe('string');
+            expect(m.options.alt.length).toBeGreaterThan(0);
+          });
+          map.remove();
+        }
+      ),
+      { numRuns: 40 }
+    );
+  });
+
+  test('P2: selection keeps the nearest min(cap, n), distinct, total n', () => {
+    const itemArb = fc.record({
+      lat: fc.double({ min: 45.8, max: 47.8, noNaN: true }),
+      lng: fc.double({ min: 5.9, max: 10.5, noNaN: true }),
+      label: fc.string({ maxLength: 5 })
+    });
+    fc.assert(
+      fc.property(fc.array(itemArb, { maxLength: 80 }), fc.integer({ min: 0, max: 60 }), (raw, cap) => {
+        const items = raw.map((r, i) => Object.assign({ key: 'k' + i }, r));
+        const center = { lat: 46.8, lng: 8.2 };
+        const out = miv.selectEntries(items, center, cap);
+        expect(out.total).toBe(items.length);
+        expect(out.entries.length).toBe(Math.min(cap, items.length));
+        const keys = out.entries.map(e => e.key);
+        expect(new Set(keys).size).toBe(keys.length);
+        const cos = Math.cos(center.lat * Math.PI / 180);
+        const d = (e) => Math.pow((e.lng - center.lng) * cos, 2) + Math.pow(e.lat - center.lat, 2);
+        for (let i = 1; i < out.entries.length; i++) {
+          expect(d(out.entries[i])).toBeGreaterThanOrEqual(d(out.entries[i - 1]));
+        }
+        const kept = new Set(keys);
+        const maxKept = out.entries.length ? d(out.entries[out.entries.length - 1]) : -Infinity;
+        items.filter(e => !kept.has(e.key)).forEach((e) => {
+          expect(d(e)).toBeGreaterThanOrEqual(maxKept);
+        });
+      }),
+      { numRuns: 200 }
+    );
+  });
+
+  test('P3: formatLabel fills placeholders without leaving gaps', () => {
+    const a11y = require(js('map-a11y.js'));
+    const valueArb = fc.oneof(fc.constant(''), fc.constant(null), fc.stringMatching(/^[A-Za-z0-9 ]{1,12}$/));
+    fc.assert(
+      fc.property(valueArb, valueArb, (name, type) => {
+        const out = a11y.formatLabel('Einstiegsort: %{name}, %{type}', { name: name, type: type });
+        expect(out).not.toMatch(/%\{/);
+        expect(out).not.toMatch(/,\s*$/);
+        expect(out).not.toMatch(/,\s*,/);
+        if (name && name.trim()) expect(out).toContain(name.trim().replace(/\s+/g, ' '));
+        if (type && type.trim()) expect(out).toContain(type.trim().replace(/\s+/g, ' '));
+      }),
+      { numRuns: 200 }
+    );
+  });
+
+  test('P4: skip links focus an existing target and report a missing one', () => {
+    const skip = require(js('skip-links.js'));
+    fc.assert(
+      fc.property(fc.constantFrom('input', 'div', 'button', 'section'), fc.boolean(), (tag, present) => {
+        document.body.innerHTML = '<a class="skip-link" href="#target">x</a>' +
+          (present ? '<' + tag + ' id="target"></' + tag + '>' : '');
+        const link = document.querySelector('a.skip-link');
+        const ok = skip.follow(link, document);
+        expect(ok).toBe(present);
+        if (present) expect(document.activeElement.id).toBe('target');
+      }),
+      { numRuns: 50 }
+    );
+  });
+});

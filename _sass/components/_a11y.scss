@@ -1,0 +1,80 @@
+@use "../settings/settings" as *;
+
+// Keyboard-only helpers (UX findings C01, C03). Both elements carry Bootstrap's
+// .visually-hidden-focusable, which hides them until they, or something inside
+// them, have focus. The rules below only take effect while they are shown, so
+// mouse and touch users never see them.
+
+// Skip links: the first tab stop on the page, shown over the header.
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100; // above the header (1050)
+  padding: 0.5em 1em;
+  background-color: $white;
+  color: $swisscanoe-blue;
+  border: 2px solid $swisscanoe-blue;
+  font-family: $font-default;
+  text-decoration: none;
+}
+
+// Markers-in-view list: the keyboard path to the map markers, shown over the
+// top of the map while it has focus.
+.markers-in-view {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1001; // above the Leaflet controls (1000)
+  width: 24rem;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  background-color: $swisscanoe-blue;
+  color: $white;
+  border: 1px solid $white-40pc;
+  font-family: $font-default;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.markers-in-view-toggle {
+  display: block;
+  width: 100%;
+  padding: 0.5em 0.75em;
+  border: 0;
+  background-color: $secondary-blue;
+  color: $white;
+  text-align: left;
+}
+
+.markers-in-view-panel {
+  padding: 0.5em 0.75em;
+}
+
+.markers-in-view-note {
+  margin: 0 0 0.5em;
+  font-size: 0.9em;
+}
+
+.markers-in-view-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.markers-in-view-item {
+  display: block;
+  width: 100%;
+  padding: 0.25em 0;
+  border: 0;
+  background: transparent;
+  color: $white;
+  text-align: left;
+
+  &:hover,
+  &:focus {
+    text-decoration: underline;
+  }
+}

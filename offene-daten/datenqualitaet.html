@@ -6,6 +6,7 @@ permalink: /offene-daten/datenqualitaet/
 scripts:
   - /assets/js/dashboard-data.js
   - /assets/js/map-a11y.js
+  - /assets/js/markers-in-view.js
   - /assets/js/dashboard-map.js
   - /assets/js/vendor/chart.umd.js
   - /assets/js/statistics-dashboard.js
@@ -40,7 +41,7 @@ scripts:
 
   <div id="dashboard-legend"></div>
 
-  <div id="dashboard-map" class="map"></div>
+  <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}"></div>
 
   <div id="dashboard-content"></div>
 
@@ -60,6 +61,8 @@ scripts:
 <script type="application/json" id="coverage-summary-data">{{ site.data.dashboard_coverage_summary | jsonify }}</script>
 <script type="application/json" id="spot-freshness-map-data">{{ site.data.dashboard_spot_freshness_map_data | jsonify }}</script>
 <script type="application/json" id="obstacle-portage-map-data">{{ site.data.dashboard_obstacle_portage_map_data | jsonify }}</script>
+
+{% include map-a11y-config.html %}
 
 <script type="application/json" id="statistics-i18n">
 {

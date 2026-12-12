@@ -27,11 +27,11 @@ pageName: spot-details
   <div class="row">
     <!-- Map Column -->
     <div class="col-xl-8 col-lg-7 p-0">
-      <div id="spot-map" class="map" role="img" aria-label="{% t map.spot_map_label %}"></div>
+      <div id="spot-map" class="map" role="region" aria-label="{% t map.spot_map_label %}"></div>
     </div>
     
     <!-- Details Panel -->
-    <div class="col-xl-4 col-lg-5 col-md-12 col-sm-12 col-12 spot-description">
+    <div id="detail-pane" class="col-xl-4 col-lg-5 col-md-12 col-sm-12 col-12 spot-description">
       <!-- Spot Icon and Type, with the close button at the right (detail-close-button spec) -->
       <div class="spot-icon-div align-items-center">
         {% include spot-icon.html type=spot_type_slug rejected=is_rejected variant="dark" size=20 icon_name=page.spot_icon_name icon_alt=page.spot_icon_alt %}
@@ -96,6 +96,7 @@ pageName: spot-details
 }
 </script>
 <script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/markers-in-view.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/spot-map.js' | relative_url }}"></script>
 

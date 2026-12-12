@@ -26,11 +26,11 @@ pageName: obstacle-details
   <div class="row">
     <!-- Map Column (8 cols on large screens) -->
     <div class="col-lg-8 p-0">
-      <div id="obstacle-map" class="map" role="img" aria-label="{% t map.obstacle_map_label %}"></div>
+      <div id="obstacle-map" class="map" role="region" aria-label="{% t map.obstacle_map_label %}"></div>
     </div>
     
     <!-- Details Panel (4 cols on large screens, full width on smaller) -->
-    <div class="obstacle-description col-xl-4 col-lg-4 col-md-12 col-sm-12 col-12">
+    <div id="detail-pane" class="obstacle-description col-xl-4 col-lg-4 col-md-12 col-sm-12 col-12">
       <!-- Obstacle Title, with the close button at the right (detail-close-button spec) -->
       <div class="obstacle-title">
         {% include detail-close-btn.html page_type="obstacle" variant="title" %}
@@ -65,6 +65,7 @@ pageName: obstacle-details
 }
 </script>
 <script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/markers-in-view.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/obstacle-map.js' | relative_url }}"></script>
 

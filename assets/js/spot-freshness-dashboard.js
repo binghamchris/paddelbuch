@@ -244,6 +244,26 @@
     return html;
   }
 
+  /**
+   * Builds the marker's accessible name, for example
+   * "Einstiegsort: Bootsrampe, Alter: 3.2 Jahre".
+   *
+   * @param {Object} spot - Spot data object with name, ageDays
+   * @param {Object} strings - Localised string map
+   * @returns {string}
+   */
+  function buildMarkerLabel(spot, strings) {
+    var a11y = global.PaddelbuchMapA11y;
+    var ageYears = spot.ageDays != null ? (spot.ageDays / 365.25).toFixed(1) : '-';
+    var age = strings.popup_age + ': ' + ageYears + ' ' + strings.popup_years;
+    if (!a11y) return (spot.name || '') + ', ' + age;
+    return a11y.formatLabel(a11y.getStrings().markerSpotAge, { name: spot.name, age: age });
+  }
+
+  function nameMarker(marker, label) {
+    if (global.PaddelbuchMapA11y) global.PaddelbuchMapA11y.nameMarker(marker, label);
+  }
+
   var strings = getStrings();
 
   var module = {
@@ -321,7 +341,11 @@
             iconAnchor: [7, 7]
           });
 
-          var marker = L.marker([spot.lat, spot.lon], { icon: icon });
+          // keyboard:false keeps the marker out of the tab order (the
+          // markers-in-view list is the keyboard path); the name says what
+          // it is (UX finding C01).
+          var marker = L.marker([spot.lat, spot.lon], { icon: icon, keyboard: false });
+          nameMarker(marker, buildMarkerLabel(spot, strings));
           marker.bindPopup(buildPopupHtml(spot, strings));
           markerLayerGroup.addLayer(marker);
         }
