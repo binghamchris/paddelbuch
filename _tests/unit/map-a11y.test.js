@@ -46,6 +46,22 @@ describe('map-a11y: popup focus', () => {
     expect(document.activeElement).toBe(title);
   });
 
+  test('a popup opened by mouse or touch leaves focus where it was', () => {
+    const { L, map } = freshMap();
+    const before = document.getElementById('before');
+    before.focus();
+    const marker = L.marker([46.8, 8.2], { keyboard: false }).addTo(map);
+    marker.bindPopup(popupHtml('Spot M'));
+    document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    marker.openPopup();
+    expect(document.activeElement).toBe(before);
+    // The next keyboard-opened popup takes focus again.
+    map.closePopup();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    marker.openPopup();
+    expect(document.activeElement).toBe(document.querySelector('.leaflet-popup .popup-title .h1'));
+  });
+
   test('a popup without a titled heading focuses its first action, never the close button', () => {
     const { L, map } = freshMap();
     const marker = L.marker([46.8, 8.2]).addTo(map);

@@ -10,16 +10,15 @@
  * - Leaflet's controls move in front of the map pane in the DOM
  *   (moveControlsFirst), so the search box and filter button are reached
  *   before any map content.
- * - When a popup opens, focus moves into it (its title, which carries
- *   tabindex="-1"), so a keyboard or screen-reader user lands on the content
- *   they asked for.
+ * - When a popup opens from the keyboard, focus moves into it (its title,
+ *   which carries tabindex="-1"), so a keyboard or screen-reader user lands
+ *   on the content they asked for. A mouse or touch open leaves focus alone.
  * - Escape inside an open popup closes it, and focus returns to the element
  *   that opened it (for example an entry of the markers-in-view list). Closing
  *   a popup with its close button returns focus the same way.
  *
- * Nothing here changes what a mouse or touch user sees: focus is moved with
- * preventScroll, and a programmatic focus after a pointer interaction does not
- * match :focus-visible, so no focus ring is drawn for them.
+ * Nothing here changes what a mouse or touch user sees: focus is only moved
+ * after keyboard input, and always with preventScroll.
  */
 
 (function(global) {
@@ -92,6 +91,21 @@
     return container;
   }
 
+  // Last input modality on the page. Focus moves into a popup only when the
+  // popup was opened from the keyboard (an entry of the markers-in-view list,
+  // or a key press on a focused control). A mouse or touch open leaves focus
+  // where it was, exactly as before: browsers may draw a focus ring on a
+  // programmatically focused title even after a click, and mouse and touch
+  // users must see no change.
+  var lastInput = 'keyboard';
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    var setPointer = function() { lastInput = 'pointer'; };
+    document.addEventListener('keydown', function() { lastInput = 'keyboard'; }, true);
+    document.addEventListener('mousedown', setPointer, true);
+    document.addEventListener('pointerdown', setPointer, true);
+    document.addEventListener('touchstart', setPointer, true);
+  }
+
   /**
    * Wires popup focus management and Escape-to-close onto a Leaflet map.
    * Safe to call more than once; the second call is a no-op.
@@ -111,6 +125,7 @@
       var popup = e && e.popup;
       var popupEl = popup && typeof popup.getElement === 'function' ? popup.getElement() : null;
       if (!popupEl) return;
+      if (lastInput !== 'keyboard') return;
 
       var active = document.activeElement;
       if (active && active !== document.body && !popupEl.contains(active)) {
