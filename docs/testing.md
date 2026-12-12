@@ -51,6 +51,8 @@ npm run test:browser
 - Set `PW_NO_SANDBOX=1` only where the sandboxed Chromium cannot start, such as some agent sandboxes. It is not needed in a normal terminal.
 - Output goes to `test-results/`, which git ignores.
 
+`map-keyboard.browser.spec.js` checks keyboard access to the maps: search and filter within 12 Tab presses on home, markers named and not tab stops, skip links, the markers-in-view list, Escape on popups and the filter panel, no focus move on a mouse click, and no serious axe-core violation. Build with `SEARCH_API_ENDPOINT` set to any value (for example `https://search.paddelbuch.invalid`) so the search box renders; otherwise the search checks are skipped.
+
 `detail-pane-scroll.browser.spec.js` checks the wide-screen details layout and the unchanged stacked layout below 992px. On wide screens:
 
 - the header fits in `$menu-height`;
@@ -176,6 +178,7 @@ _tests/
 ├── browser/                                ← Playwright, local only (npm run test:browser)
 │   ├── dashboard-basemap.browser.spec.js   ← MapLibre 6 dashboard basemap loads under the deployed CSP (needs tiles.openfreemap.org)
 │   ├── detail-pane-scroll.browser.spec.js  ← Details pane scrolls on wide screens, stacked layout unchanged
+│   ├── map-keyboard.browser.spec.js        ← Tab count to search/filter, skip links, markers-in-view list, Escape, axe-core
 │   └── site-from-disk.js                   ← Serves _site/ to the browser, blocks other origins, can send the deployed CSP
 ├── helpers/
 │   ├── css-cascade.js                      ← Resolves which CSS declaration wins at a given window size

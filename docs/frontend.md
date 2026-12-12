@@ -53,6 +53,9 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `map-data-init.js` | Orchestrates layer creation, tile-based data loading, filter setup (including `spotTipType` match function), and layer control |
 | `data-loader.js` | Fetches spatial tile JSON files based on the current map viewport |
 | `spatial-utils.js` | GeoJSON geometry utilities (centroid calculation, bounds checking) |
+| `map-a11y.js` | Keyboard access shared by every map: moves the control container before the panes in the DOM (tab order only), names markers (`nameMarker`, templates from `_includes/map-a11y-config.html`), moves focus into a popup opened from the keyboard, and closes it with Escape, returning focus to the opener. See "Keyboard and screen-reader access" below |
+| `markers-in-view.js` | The keyboard path to the markers: a list of the named markers in the map view, hidden until it has keyboard focus |
+| `skip-links.js` | Moves focus to the target of the skip links in `_includes/skip-links.html` |
 
 ### Filtering System
 
@@ -108,6 +111,16 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `spot-freshness-dashboard.js` | Spot freshness dashboard: Chart.js doughnut chart + map markers with SVG shapes per age category |
 | `statistics-dashboard.js` | Statistics dashboard: Chart.js horizontal bar charts for spot types, obstacles, protected areas, craft types |
 | `obstacle-portage-dashboard.js` | Obstacle portage routes dashboard: renders portage route data on a map |
+
+## Keyboard and screen-reader access
+
+Every marker is created with `keyboard: false`, so markers are not tab stops (there are about 600 on the home map), and gets an accessible name from its data, for example "Einstiegsort: Bootsrampe Speck, Nur Einstieg" (`map.marker_*` keys in `_i18n`). There is no marker clustering; each spot stays its own marker.
+
+Keyboard and screen-reader users reach markers through the markers-in-view list (`markers-in-view.js`). It sits in the map container after the controls, carries Bootstrap's `.visually-hidden-focusable`, and shows only while it has focus. Collapsed it is one tab stop naming the count; expanded it lists up to 50 markers nearest the map centre. An entry does what a click on the marker does; focus then moves into the popup, and Escape brings it back to the entry. The list refreshes on `moveend` and layer changes (debounced).
+
+Focus moves into a popup only after keyboard input. A popup opened by mouse or touch leaves focus where it was, so mouse and touch users see no focus ring.
+
+Skip links (`_includes/skip-links.html`) are the first tab stops: "Zur Suche springen" on home (when search is enabled) and "Zu den Details springen" on detail pages. Maps carry `role="region"` with a localised label. Header focus uses `$header-focus-ring` on `:focus-visible` only.
 
 ## Map Initialisation Flow
 
