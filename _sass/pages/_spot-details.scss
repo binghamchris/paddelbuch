@@ -1,4 +1,5 @@
 @use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
 
 .page-spot-details {
 
@@ -325,6 +326,19 @@
     &:active {
       background-color: $green-1;
       border-color: $green-1;
+    }
+
+    // Keyboard focus: the site's ring (focus-ring-inset). Bootstrap's own
+    // .btn:focus-visible ring never showed here: it sets outline: 0 and a
+    // box-shadow built from --bs-btn-focus-shadow-rgb, which only the colour
+    // variants (.btn-primary etc.) define, so on a plain .btn the shadow is
+    // invalid and nothing is drawn. This selector also outweighs Bootstrap's
+    // .btn:first-child:active:focus-visible, so the ring stays while Space or
+    // Enter is held. The fill and text keep the colours above, as before.
+    // Navy band 15.99:1 on the white pane; white band 5.65:1 on the
+    // $secondary-blue fill (5.79:1 on $green-1 while pressed).
+    &:focus-visible {
+      @include focus-ring-inset;
     }
   }
 

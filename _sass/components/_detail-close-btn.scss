@@ -1,4 +1,5 @@
 @use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
 
 // Details pane close button (detail-close-button spec). It sits at the top
 // right of every pane: in the spot type row on spot pages (see
@@ -63,8 +64,12 @@
     background-color: $secondary-blue-20;
   }
 
+  // Keyboard focus: the site's ring (focus-ring-inset), drawn inside the X.
+  // The old ring sat 1px outside it, where the spot pane (overflow-x: hidden)
+  // cut off its right side. The X has no fill, so its inner white band
+  // merges with the white pane; the navy band is 15.99:1 against the pane
+  // outside it and the white band inside it.
   &:focus-visible {
-    outline: 2px solid $secondary-blue;
-    outline-offset: 1px;
+    @include focus-ring-inset;
   }
 }

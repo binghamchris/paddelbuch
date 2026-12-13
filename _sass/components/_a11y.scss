@@ -1,4 +1,5 @@
 @use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
 
 // Keyboard-only helpers (UX findings C01, C03). Both elements carry Bootstrap's
 // .visually-hidden-focusable, which hides them until they, or something inside
@@ -96,7 +97,8 @@
 // these sit in containers that clip anything outside them: the filter
 // button in .filter-panel (overflow: hidden), the popup actions in
 // .leaflet-popup-content (overflow: auto) and the list in .markers-in-view
-// (overflow-y: auto). Square corners, like the site's buttons.
+// (overflow-y: auto). Square corners, like the site's buttons. The ring is
+// the focus-ring-inset mixin, shared with the details page buttons.
 .filter-panel-toggle,
 .markers-in-view-toggle,
 .markers-in-view-item,
@@ -105,10 +107,7 @@
 .leaflet-popup a.leaflet-popup-close-button,
 .leaflet-popup-content a.popup-btn {
   &:focus-visible {
-    outline: 2px solid $focus-ring-outer;
-    outline-offset: -2px;
-    box-shadow: inset 0 0 0 4px $focus-ring-inner;
-    border-radius: 0;
+    @include focus-ring-inset;
   }
 }
 
