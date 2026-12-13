@@ -2,11 +2,8 @@
 
 // 404 page (404.html). Moved out of an inline <style> block, which the CSP
 // (style-src 'self') blocked, so the page rendered unstyled.
-
-.error-page-container {
-  padding-top: 2rem;
-  padding-bottom: 4rem;
-}
+// No vertical padding on .error-page-container: `.container { padding: 0 1em
+// !important }` (_container.scss) wins, so padding set here never applies.
 
 .error-page-row {
   min-height: 75vh;

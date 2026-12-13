@@ -83,13 +83,26 @@ describe('C13: the 404 page is styled from the stylesheet', () => {
     doc = new JSDOM('<body class="page-error-404">' + stripLiquid(read('404.html')) + '</body>').window.document;
   });
 
-  // Not asserted: .error-page-container's padding-top 2rem / padding-bottom
-  // 4rem. `.container { padding: 0 1em !important }` (_container.scss) wins
-  // over them, so they have never applied (reported with the coverage audit).
   test('every class the page uses for its layout has a rule', () => {
     expect(resolve(doc.querySelector('.error-page-row'), 'min-height', WIDE)).toBe('75vh');
     expect(resolve(doc.querySelector('.error-message'), 'max-width', WIDE)).toBe('400px');
     expect(resolve(doc.querySelector('.error-title'), 'color', WIDE)).toBeDefined();
+  });
+
+  // `.container { padding: 0 1em !important }` (_container.scss) wins over any
+  // vertical padding on the 404 container, so a rule that sets it is dead CSS
+  // (the coverage audit found padding-top 2rem / padding-bottom 4rem there).
+  test('no rule gives the 404 container vertical padding that cannot apply', () => {
+    const rules = parseCss(compileApplicationCss());
+    const own = rules.filter(r => r.selectors.some(s =>
+      /\.error-page-container(?![\w-])/.test(s.split(/[\s>+~]+/).pop())));
+    const padding = own.flatMap(r => r.declarations
+      .filter(d => /^padding(-top|-bottom|-block(-start|-end)?)?$/.test(d.prop))
+      .map(d => `${r.selectors.join(',')} { ${d.prop}: ${d.value} }`));
+    expect(padding).toEqual([]);
+    const container = doc.querySelector('.error-page-container');
+    expect(resolve(container, 'padding-top', WIDE)).toBe('0');
+    expect(resolve(container, 'padding-bottom', PHONE)).toBe('0');
   });
 
   test('the back-to-map button does not float right like other Navigate buttons', () => {
