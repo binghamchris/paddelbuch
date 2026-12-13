@@ -87,7 +87,7 @@ npm run test:browser
 
 `filter-panel-fit.browser.spec.js` checks that at 200% zoom (640x400) and on a 1280x657 window every filter option can be scrolled to and used inside the map, and that on a phone the open panel is a bottom sheet of at most 55% of the window that leaves the filter button and search box in place, covers the zoom controls, and closes with its X and with Escape, returning focus to the filter button.
 
-`search-results.browser.spec.js` answers the search API from the site's own spots JSON and checks the results pane: the combobox attributes and keyboard (arrows, Enter opens the popup with focus on "Weitere Details", Escape steps back out), mouse selection and the details link, the pane widths beside the map (4 and 5 of 12 columns) and below it on a phone, the filters applied to the list, the phone rule shared with the filter sheet, and no serious or nested-interactive axe-core violation.
+`search-results.browser.spec.js` answers the search API from the site's own spots JSON and checks the results pane: a plain list (no combobox or listbox), the keyboard (ArrowDown and Tab reach each result's "Auf der Karte zeigen" and "Weitere Details", the button opens the popup with focus on "Weitere Details", Escape steps back out), the Tab order with the pane open (search box, each result's two actions, the X, then the items list; Shift+Tab reverses), mouse selection and the details link, the pane widths beside the map (4 and 5 of 12 columns) and below it on a phone, the filters applied to the list, the phone rule shared with the filter sheet, and no serious or nested-interactive axe-core violation.
 
 `privacy-storage.browser.spec.js` drives a whole session: it sets a view, filters, layers, a search and a popup, then checks they come back after a reload, after Back from a details page and after the details X (the search from the session cache, with no new request), that the logo starts fresh, and at the end that no cookie exists, `localStorage` is empty (old search cache entries are removed), only `pbhomeview:v2:*` and `pbsearch:v2:*` keys are in `sessionStorage`, and no URL had a query or a hash.
 
@@ -259,7 +259,7 @@ _tests/
 │   ├── amplify-not-found-rules.test.js     ← Amplify 404 rules and the 404 page
 │   ├── map-loading.test.js                 ← Map loading notice and failed-tile retry
 │   ├── filter-panel-sheet.test.js          ← Filter panel phone sheet and its CSS
-│   ├── search-results.test.js              ← Search results pane, combobox keyboard
+│   ├── search-results.test.js              ← Search results pane, list keyboard and Tab order
 │   ├── search-session-state.test.js        ← Search cache in sessionStorage, restoreQuery
 │   ├── jest-config.test.js                 ← Jest configuration tests
 │   ├── map-a11y.test.js                    ← Popup focus, Escape (popups and filter panel), map focus ring class, hint, keyboard zoom

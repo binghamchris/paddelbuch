@@ -74,7 +74,7 @@ Visitor state (map view, filters, layer toggles, search terms, the open popup) i
 - Every map container renders `_includes/map-loading.html`; load `map-loading.js` before the script that creates the map, and report a new loading step with `PaddelbuchMapLoading.get(map).expect(part)` / `.complete(part)` / `.fail(part)`
 - Open and close the filter panel only through `PaddelbuchFilterPanel.setExpanded`, which fires `pbfilterpanel`; on phones (below 768px) the filter sheet and the search results pane take turns
 - Search results membership is read from the map (`map.hasLayer` on registry markers), never from a copy of the filters
-- An element with `role="option"` must not contain a focusable child (axe nested-interactive); put a link beside it in a `role="none"` row, as the search results pane does
+- An element with `role="option"` must not contain a focusable child (axe nested-interactive). When each entry needs its own actions, use a plain list with real buttons and links instead of a listbox, as the search results pane does
 
 ## Key Rules
 

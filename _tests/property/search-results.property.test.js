@@ -6,13 +6,18 @@
  * is the number of distinct hidden ones.
  *
  * nextActive: ArrowDown and ArrowUp always land on -1 (the input) or a valid
- * option index, and ArrowDown then ArrowUp returns to where it started for
- * any option that is not the last.
+ * result index, and ArrowDown then ArrowUp returns to where it started for
+ * any result that is not the last.
+ *
+ * tabOrder: for any page order holding the pane's stops and the anchor (the
+ * items-in-view toggle), the result is a permutation of the page order in
+ * which the pane's stops form one run, in their own order, right before the
+ * anchor, and every other stop keeps its relative order.
  */
 
 const fc = require('fast-check');
 const path = require('path');
-const { membership, nextActive } = require(path.join(__dirname, '../../assets/js/search-results.js'));
+const { membership, nextActive, tabOrder } = require(path.join(__dirname, '../../assets/js/search-results.js'));
 
 describe('search results helpers', () => {
   test('membership', () => {
@@ -45,5 +50,25 @@ describe('search results helpers', () => {
           expect(nextActive(n, count, 'ArrowUp')).toBe(current);
         }
       }), { numRuns: 300 });
+  });
+
+  test('tabOrder', () => {
+    fc.assert(fc.property(
+      fc.uniqueArray(fc.integer({ min: 0, max: 60 }), { minLength: 1, maxLength: 40 }),
+      fc.uniqueArray(fc.integer({ min: 100, max: 130 }), { maxLength: 12 }),
+      fc.nat(),
+      fc.infiniteStream(fc.nat()),
+      (others, paneStops, anchorPick, picks) => {
+        const anchor = others[anchorPick % others.length];
+        // Pane stops end up anywhere in the page order, in any order.
+        const natural = others.slice();
+        for (const p of paneStops) natural.splice(picks.next().value % (natural.length + 1), 0, p);
+        const out = tabOrder(natural, paneStops, anchor);
+        expect(out.slice().sort((a, b) => a - b)).toEqual(natural.slice().sort((a, b) => a - b));
+        const at = out.indexOf(anchor);
+        expect(out.slice(at - paneStops.length, at)).toEqual(paneStops);
+        expect(out.filter((x) => x < 100)).toEqual(others);
+      }
+    ), { numRuns: 300 });
   });
 });
