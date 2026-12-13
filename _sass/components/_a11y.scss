@@ -6,6 +6,14 @@
 // mouse and touch users never see them.
 
 // Skip links: the first tab stop on the page, shown over the header.
+// Keyboard focus ring: the header's ($header-focus-ring, 7.93:1 on the navy
+// header it sits over), outside the link. An inset two-tone ring would vanish
+// here: navy on the link's navy border and white on its white fill.
+.skip-link:focus-visible {
+  outline: 2px solid $header-focus-ring;
+  outline-offset: 2px;
+}
+
 .skip-link {
   position: absolute;
   top: 0.5rem;
@@ -76,5 +84,30 @@
   &:hover,
   &:focus {
     text-decoration: underline;
+  }
+}
+
+// Keyboard focus ring for the map controls, popup actions and the
+// markers-in-view list: :focus-visible only, so mouse clicks, hover and
+// touch look as before. Two tones ($focus-ring-outer, then $focus-ring-inner
+// inside it) so one band always contrasts with the element's fill and with
+// what is around it. It is drawn INSIDE the element (outline pulled in by its
+// own width, plus an inset shadow for the inner band) because several of
+// these sit in containers that clip anything outside them: the filter
+// button in .filter-panel (overflow: hidden), the popup actions in
+// .leaflet-popup-content (overflow: auto) and the list in .markers-in-view
+// (overflow-y: auto). Square corners, like the site's buttons.
+.filter-panel-toggle,
+.markers-in-view-toggle,
+.markers-in-view-item,
+.leaflet-control-zoom a,
+.leaflet-control-locate a,
+.leaflet-popup a.leaflet-popup-close-button,
+.leaflet-popup-content a.popup-btn {
+  &:focus-visible {
+    outline: 2px solid $focus-ring-outer;
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px $focus-ring-inner;
+    border-radius: 0;
   }
 }

@@ -12,6 +12,9 @@
  *   home without search, detail pages), first in the map when there is
  *   neither (case 3: dashboards); zoom, locate and attribution come after it.
  * - Escape closes the filter panel and returns focus to its toggle.
+ * - Keyboard focus rings: the filter button shows one on keyboard focus and
+ *   none after a mouse click; popup action links get a square ring drawn
+ *   inside the link, visible on all four sides.
  * - A mouse click on a marker leaves focus alone (no ring for mouse users).
  * - axe-core finds no serious or critical violation on home and a spot page.
  *
@@ -260,6 +263,94 @@ test('markers-in-view list: hidden until focused; entry opens popup with focus; 
   await page.locator('body').focus();
   await page.evaluate(() => document.activeElement.blur());
   expect((await box(page, '.markers-in-view')).w).toBeLessThanOrEqual(1);
+});
+
+// The element's computed focus ring: outline and box-shadow.
+const ringStyle = (page, sel) => page.locator(sel).first().evaluate(el => {
+  const cs = getComputedStyle(el);
+  return { outline: cs.outlineStyle === 'none' ? '' : cs.outlineStyle + ' ' + cs.outlineWidth + ' ' + cs.outlineColor,
+    outlineWidth: parseFloat(cs.outlineWidth) || 0, outlineOffset: parseFloat(cs.outlineOffset) || 0,
+    boxShadow: cs.boxShadow === 'none' ? '' : cs.boxShadow, radius: cs.borderTopLeftRadius,
+    radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius] };
+});
+
+// Share of ring-white (#ffffff) pixels along each edge of the element's
+// screenshot, just inside it: where the two-tone ring's inner band is drawn.
+async function ringWhiteBySide(page, locator) {
+  const png = (await locator.screenshot({ animations: 'disabled' })).toString('base64');
+  return page.evaluate(async (b64) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, img.width, img.height).data; const w = img.width, h = img.height;
+    const white = (px, py) => { const p = (py * w + px) * 4; return d[p] === 255 && d[p + 1] === 255 && d[p + 2] === 255; };
+    const band = (pts) => pts.filter(([px, py]) => white(px, py)).length / pts.length;
+    const xs = [], ys = [];
+    for (let i = 4; i < w - 4; i++) xs.push(i);
+    for (let i = 4; i < h - 4; i++) ys.push(i);
+    // The screenshot is cut on whole pixels, so try depths 1 to 5 from each
+    // edge and keep the best (the inner band is 2-4 px in from the edge).
+    const best = (f) => Math.max.apply(null, [1, 2, 3, 4, 5].map(f));
+    return {
+      top: best(k => band(xs.map(i => [i, k]))), bottom: best(k => band(xs.map(i => [i, h - 1 - k]))),
+      left: best(k => band(ys.map(i => [k, i]))), right: best(k => band(ys.map(i => [w - 1 - k, i])))
+    };
+  }, png);
+}
+
+test('filter button: a visible ring on keyboard focus, none after a mouse click', async ({ page }) => {
+  await openHome(page);
+  await page.locator('body').focus();
+  expect(await tabsTo(page, '.filter-panel-toggle', 30)).toBeGreaterThan(0);
+  const kb = await ringStyle(page, '.filter-panel-toggle');
+  console.log('filter button ring on keyboard focus: ' + JSON.stringify(kb));
+  expect(kb.outline + kb.boxShadow).not.toBe('');
+  expect(kb.radius).toBe('0px');
+  const sides = await ringWhiteBySide(page, page.locator('.filter-panel-toggle'));
+  for (const side of ['top', 'right', 'bottom', 'left']) expect(sides[side]).toBeGreaterThan(0.8);
+
+  // A fresh page, so the click is what gives the button focus.
+  await openHome(page);
+  await page.locator('.filter-panel-toggle').click();
+  await expect(page.locator('.filter-panel-toggle')).toBeFocused();
+  const mouse = await ringStyle(page, '.filter-panel-toggle');
+  expect(mouse.outline).toBe('');
+  expect(mouse.boxShadow).toBe('');
+});
+
+test('popup action links: square ring, inside the popup, visible on all four sides', async ({ page }) => {
+  await openHome(page);
+  await page.evaluate(() => window.paddelbuchMap.setView([47.66, 9.18], 13, { animate: false }));
+  await page.waitForTimeout(1500);
+  await tabsTo(page, '.markers-in-view-toggle', 40);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.leaflet-popup-content a.popup-btn');
+  const links = page.locator('.leaflet-popup-content a.popup-btn');
+  const n = await links.count();
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    const link = links.nth(i);
+    await page.keyboard.press('Shift'); // keyboard modality, as after Tab
+    await link.evaluate(el => el.focus());
+    await expect(link).toBeFocused();
+    const ring = await ringStyle(page, '.leaflet-popup-content a.popup-btn >> nth=' + i);
+    expect(ring.outline + ring.boxShadow).not.toBe('');
+    expect(ring.radii).toEqual(['0px', '0px', '0px', '0px']);
+    // Drawn inside the link, and the link inside the popup's clip rect.
+    expect(ring.outlineOffset).toBeLessThanOrEqual(-ring.outlineWidth);
+    const inside = await link.evaluate(el => {
+      const r = el.getBoundingClientRect(); const c = el.closest('.leaflet-popup-content').getBoundingClientRect();
+      // Half a pixel of slack for sub-pixel layout.
+      return { ok: r.left >= c.left - 0.5 && r.right <= c.right + 0.5 && r.top >= c.top - 0.5 && r.bottom <= c.bottom + 0.5,
+        link: [r.left, r.top, r.right, r.bottom], clip: [c.left, c.top, c.right, c.bottom] };
+    });
+    expect(inside.ok, JSON.stringify(inside)).toBe(true);
+    const sides = await ringWhiteBySide(page, link);
+    console.log('popup link ' + i + ' ring white share by side: ' + JSON.stringify(sides));
+    for (const side of ['top', 'right', 'bottom', 'left']) expect(sides[side]).toBeGreaterThan(0.8);
+  }
 });
 
 test('filter panel: Escape closes it and focus returns to the toggle', async ({ page }) => {
