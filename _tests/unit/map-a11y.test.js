@@ -318,3 +318,91 @@ describe('map-a11y: keyboard hint and map ring styles', () => {
   });
 });
 
+
+describe('map-a11y: keyboard zoom by typed character', () => {
+  function key(target, init) {
+    const ev = new KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, init));
+    target.dispatchEvent(ev);
+    return ev;
+  }
+  function focusedMap() {
+    const env = freshMap();
+    const c = env.map.getContainer();
+    c.focus();
+    return Object.assign(env, { c });
+  }
+
+  test("Leaflet's own keyCode zoom keys are off; arrow panning keys stay", () => {
+    const { map, L } = freshMap();
+    expect(map.keyboard._zoomKeys).toEqual({});
+    expect(Object.keys(map.keyboard._panKeys).sort()).toEqual(['37', '38', '39', '40']);
+    // Only this map's handler: the prototype keeps its table.
+    expect(L.Map.Keyboard.prototype.keyCodes.zoomIn).toEqual([187, 107, 61, 171]);
+  });
+
+  test.each([
+    ['Swiss +: Shift+1', { key: '+', code: 'Digit1', keyCode: 49, shiftKey: true }, 1],
+    ['US +: Shift+=', { key: '+', code: 'Equal', keyCode: 187, shiftKey: true }, 1],
+    ['US =', { key: '=', code: 'Equal', keyCode: 187 }, 1],
+    ['numpad +', { key: '+', code: 'NumpadAdd', keyCode: 107 }, 1],
+    ['Swiss -', { key: '-', code: 'Slash', keyCode: 189 }, -1],
+    ['Firefox -', { key: '-', code: 'Minus', keyCode: 173 }, -1],
+    ['_ (Shift+-)', { key: '_', code: 'Slash', keyCode: 189, shiftKey: true }, -1],
+    ['numpad -', { key: '-', code: 'NumpadSubtract', keyCode: 109 }, -1]
+  ])('%s zooms one level (step from the table)', (label, init, step) => {
+    const { map, c } = focusedMap();
+    const z = map.getZoom();
+    const ev = key(c, init);
+    expect(map.getZoom()).toBe(z + step);
+    expect(ev.defaultPrevented).toBe(true);
+  });
+
+  test.each([
+    ['6 (Leaflet keyCode 54)', { key: '6', code: 'Digit6', keyCode: 54 }],
+    ['1', { key: '1', code: 'Digit1', keyCode: 49 }],
+    ['Ctrl++', { key: '+', code: 'Equal', keyCode: 187, ctrlKey: true, shiftKey: true }],
+    ['Meta+-', { key: '-', code: 'Minus', keyCode: 189, metaKey: true }],
+    ['Alt++', { key: '+', code: 'Digit1', keyCode: 49, altKey: true, shiftKey: true }]
+  ])('%s does not zoom and is not intercepted', (label, init) => {
+    const { map, c } = focusedMap();
+    const z = map.getZoom();
+    const ev = key(c, init);
+    expect(map.getZoom()).toBe(z);
+    expect(ev.defaultPrevented).toBe(false);
+  });
+
+  test('a + typed in an element inside the map (search box) does not zoom', () => {
+    const { map } = freshMap();
+    const c = map.getContainer();
+    const input = document.createElement('input');
+    c.appendChild(input);
+    input.focus();
+    const z = map.getZoom();
+    const ev = key(input, { key: '+', code: 'Digit1', keyCode: 49, shiftKey: true });
+    expect(map.getZoom()).toBe(z);
+    expect(ev.defaultPrevented).toBe(false);
+  });
+
+  test('stops at the max and min zoom', () => {
+    const { map, c } = focusedMap();
+    map.setMaxZoom(11); map.setMinZoom(9); map.setZoom(11);
+    key(c, { key: '+' });
+    expect(map.getZoom()).toBe(11);
+    map.setZoom(9);
+    key(c, { key: '-' });
+    expect(map.getZoom()).toBe(9);
+  });
+
+  test('no zoom when the map was created with keyboard: false', () => {
+    document.body.innerHTML = '<div id="map"></div>';
+    jest.resetModules();
+    window.L = require('leaflet');
+    const a11y = require(path.join(ROOT, 'assets/js/map-a11y.js'));
+    const map = window.L.map('map', { keyboard: false }).setView([46.8, 8.2], 10);
+    a11y.attachKeyboard(map);
+    const c = map.getContainer();
+    const ev = key(c, { key: '+' });
+    expect(map.getZoom()).toBe(10);
+    expect(ev.defaultPrevented).toBe(false);
+  });
+});

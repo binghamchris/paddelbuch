@@ -21,6 +21,9 @@
  *   focus (home, detail page, dashboard), and none after a mouse click.
  * - The keyboard hint shows only while the map has keyboard focus, sits below
  *   the top-left controls, and each key it lists works.
+ * - Keyboard zoom: + and - zoom exactly one level by the typed character, as
+ *   Swiss (Shift+1), US (Shift+=) and numpad keys send it; '6' and Ctrl++ do
+ *   not zoom; arrow keys still pan; + typed in the search box does not zoom.
  * - Keyboard focus rings: the filter button shows one on keyboard focus and
  *   none after a mouse click; popup action links get a square ring drawn
  *   inside the link, visible on all four sides.
@@ -618,6 +621,86 @@ test('keyboard hint: every listed key does what it says on the focused map', asy
   await page.keyboard.press('Tab');
   await expect(page.locator('.filter-panel-toggle')).toBeFocused();
   expect(await tabsTo(page, '#map .markers-in-view-toggle', 3)).toBeGreaterThan(0);
+});
+
+// Keyboard zoom by the typed character. Keys go in through the DevTools
+// protocol (Input.dispatchKeyEvent), which makes trusted key events with the
+// key, code and keyCode a given layout produces, the way a real keyboard
+// does; page.keyboard.press only knows the US layout. CDP modifier bits:
+// Alt 1, Ctrl 2, Meta 4, Shift 8.
+const LAYOUT_KEYS = {
+  swissPlus: { key: '+', code: 'Digit1', keyCode: 49, modifiers: 8, text: '+' },
+  usPlus: { key: '+', code: 'Equal', keyCode: 187, modifiers: 8, text: '+' },
+  numpadPlus: { key: '+', code: 'NumpadAdd', keyCode: 107, modifiers: 0, text: '+' },
+  swissMinus: { key: '-', code: 'Slash', keyCode: 189, modifiers: 0, text: '-' },
+  firefoxMinus: { key: '-', code: 'Minus', keyCode: 173, modifiers: 0, text: '-' },
+  digit6: { key: '6', code: 'Digit6', keyCode: 54, modifiers: 0, text: '6' },
+  ctrlPlus: { key: '+', code: 'Equal', keyCode: 187, modifiers: 2 | 8, text: '' },
+  arrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, modifiers: 0, text: '' }
+};
+
+async function cdpKey(cdp, k) {
+  const base = { key: k.key, code: k.code, windowsVirtualKeyCode: k.keyCode, nativeVirtualKeyCode: k.keyCode, modifiers: k.modifiers };
+  await cdp.send('Input.dispatchKeyEvent', Object.assign({ type: k.text ? 'keyDown' : 'rawKeyDown', text: k.text || undefined }, base));
+  await cdp.send('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, base));
+}
+
+test('keyboard zoom: + and - zoom exactly one level on Swiss, US and numpad keys; 6 and Ctrl++ do not', async ({ page }) => {
+  await openHome(page);
+  const cdp = await page.context().newCDPSession(page);
+  await page.evaluate(() => {
+    window.paddelbuchMap.setView([46.8, 8.2], 10, { animate: false });
+    window.__pbKeys = [];
+    // Bubble phase on window, registered last: sees whether a handler took the key.
+    window.addEventListener('keydown', e => window.__pbKeys.push({ key: e.key, keyCode: e.keyCode, prevented: e.defaultPrevented }));
+  });
+  await page.locator('body').focus();
+  expect(await tabsTo(page, '#map', 40)).toBeGreaterThan(0);
+  const zoom = () => page.evaluate(() => window.paddelbuchMap.getZoom());
+  const center = () => page.evaluate(() => window.paddelbuchMap.getCenter());
+  const settle = () => page.waitForTimeout(600);
+  const lastKey = () => page.evaluate(() => window.__pbKeys[window.__pbKeys.length - 1]);
+
+  const steps = [
+    ['swissPlus', 1], ['usPlus', 1], ['numpadPlus', 1], ['swissMinus', -1], ['firefoxMinus', -1], ['digit6', 0]
+  ];
+  for (const [name, step] of steps) {
+    const z = await zoom();
+    await cdpKey(cdp, LAYOUT_KEYS[name]); await settle();
+    const got = await zoom();
+    console.log('keyboard zoom: ' + name + ' ' + z + ' -> ' + got);
+    expect(got, name).toBe(z + step);
+    const k = await lastKey();
+    expect(k.keyCode, name).toBe(LAYOUT_KEYS[name].keyCode);
+    expect(k.prevented, name).toBe(step !== 0);
+    await expect(page.locator('#map'), name).toBeFocused();
+  }
+
+  // Ctrl++ (browser zoom) is left to the browser.
+  let z = await zoom();
+  await cdpKey(cdp, LAYOUT_KEYS.ctrlPlus); await settle();
+  expect(await zoom()).toBe(z);
+  expect((await lastKey()).prevented).toBe(false);
+
+  // Arrow keys still pan.
+  const c0 = await center();
+  await cdpKey(cdp, LAYOUT_KEYS.arrowRight); await settle();
+  expect((await center()).lng).toBeGreaterThan(c0.lng);
+  expect(await zoom()).toBe(z);
+});
+
+test('keyboard zoom: typing + or - in the search box does not zoom the map', async ({ page }) => {
+  await openHome(page);
+  const input = page.locator('#spot-search-input');
+  test.skip(!(await input.count()), 'no search box in this build');
+  const cdp = await page.context().newCDPSession(page);
+  await input.focus();
+  const z = await page.evaluate(() => window.paddelbuchMap.getZoom());
+  await cdpKey(cdp, LAYOUT_KEYS.swissPlus);
+  await cdpKey(cdp, LAYOUT_KEYS.swissMinus);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.paddelbuchMap.getZoom())).toBe(z);
+  expect(await input.inputValue()).toContain('+-');
 });
 
 test('popup action links: square ring, inside the popup, visible on all four sides', async ({ page }) => {

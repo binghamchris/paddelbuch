@@ -14,6 +14,9 @@
  *   primary action (findPopupFocusTarget: 'Weitere Details' / 'More
  *   details'), or the close button when it has no action, never the
  *   heading. A mouse or touch open leaves focus alone.
+ * - On the focused map, + and - zoom one level by the typed character, on
+ *   every keyboard layout (zoomStepForKey); Leaflet's keyCode-based zoom
+ *   keys are turned off, its arrow-key panning stays (disableLeafletZoomKeys).
  * - Escape inside an open popup closes it, and focus returns to the element
  *   that opened it (for example an entry of the markers-in-view list). Closing
  *   a popup with its close button returns focus the same way.
@@ -188,6 +191,19 @@
       if (e.target === container && document.activeElement === container) setMapFocus(true);
     });
 
+    disableLeafletZoomKeys(map);
+    container.addEventListener('keydown', function(e) {
+      // Only on the map itself: not in the search box, filter panel, item
+      // list or a popup, which are all inside the container.
+      if (e.target !== container) return;
+      if (map.keyboard && typeof map.keyboard.enabled === 'function' && !map.keyboard.enabled()) return;
+      var step = zoomStepForKey(e);
+      if (!step) return;
+      var next = nextZoom(map.getZoom(), step, map.getMinZoom(), map.getMaxZoom());
+      if (next !== map.getZoom()) map.setZoom(next);
+      e.preventDefault();
+    });
+
     container.addEventListener('keydown', function(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
       var popup = map._popup;
@@ -205,6 +221,74 @@
     });
 
     return map;
+  }
+
+  /**
+   * Zoom step for a key press on the focused map, read from the typed
+   * character (e.key), so it works on every keyboard layout: on Swiss
+   * German/French/Italian keyboards '+' is Shift+1 (keyCode 49), which
+   * Leaflet's keyCode table does not know. '+' and '=' zoom in, '-' and '_'
+   * zoom out, the numpad keys type the same characters. Always one level:
+   * Shift does not change the step (Leaflet zoomed 3 levels with Shift, and
+   * '+' needs Shift on many layouts). With Ctrl, Meta or Alt held nothing
+   * happens, so browser zoom and OS shortcuts keep working.
+   *
+   * @param {KeyboardEvent} e
+   * @returns {number} 1, -1 or 0 (not a zoom key)
+   */
+  function zoomStepForKey(e) {
+    if (!e || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return 0;
+    if (e.key === '+' || e.key === '=') return 1;
+    if (e.key === '-' || e.key === '_') return -1;
+    return 0;
+  }
+
+  /**
+   * The zoom after one step, kept within the map's min and max zoom. A bound
+   * that is not a number (Leaflet returns Infinity or undefined when unset)
+   * does not limit.
+   *
+   * @param {number} current
+   * @param {number} step - 1 or -1
+   * @param {number} min
+   * @param {number} max
+   * @returns {number}
+   */
+  function nextZoom(current, step, min, max) {
+    var z = current + step;
+    if (typeof max === 'number' && !isNaN(max) && z > max) z = max;
+    if (typeof min === 'number' && !isNaN(min) && z < min) z = min;
+    return z;
+  }
+
+  /**
+   * Turns off Leaflet's own +/- keys on one map and keeps its arrow-key
+   * panning and Escape. Leaflet 1.9 (Map.Keyboard) matches e.keyCode against
+   * keyCodes.zoomIn [187, 107, 61, 171] / zoomOut [189, 109, 54, 173]: no
+   * match for Swiss '+' (Shift+1, keyCode 49), 3 levels with Shift, and 54 is
+   * the '6' key. zoomStepForKey replaces it.
+   *
+   * How: the handler instance gets its own keyCodes with empty zoom lists
+   * (the prototype and other maps are untouched), then _setZoomDelta rebuilds
+   * its _zoomKeys lookup from them. That is the method Leaflet itself calls
+   * in initialize, so this works whatever the script order and needs no
+   * vendor edit. If a Leaflet upgrade renames it, the old zoom keys come
+   * back alongside ours (the map would zoom twice): the unit test on
+   * _zoomKeys and the Playwright zoom test catch that.
+   *
+   * @param {L.Map} map
+   */
+  function disableLeafletZoomKeys(map) {
+    var kb = map && map.keyboard;
+    if (!kb || !kb.keyCodes || typeof kb._setZoomDelta !== 'function') return;
+    var codes = {};
+    for (var k in kb.keyCodes) {
+      if (Object.prototype.hasOwnProperty.call(kb.keyCodes, k)) codes[k] = kb.keyCodes[k];
+    }
+    codes.zoomIn = [];
+    codes.zoomOut = [];
+    kb.keyCodes = codes;
+    kb._setZoomDelta(map.options.zoomDelta);
   }
 
   /**
@@ -377,6 +461,9 @@
     findPopupFocusTarget: findPopupFocusTarget,
     resolveOpener: resolveOpener,
     addKeyboardHint: addKeyboardHint,
+    zoomStepForKey: zoomStepForKey,
+    nextZoom: nextZoom,
+    disableLeafletZoomKeys: disableLeafletZoomKeys,
     MAP_KEYBOARD_FOCUS: MAP_KEYBOARD_FOCUS
   };
 
