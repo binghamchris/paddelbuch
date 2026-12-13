@@ -611,7 +611,38 @@ Every map shows "Karte wird geladen..." / "Loading map..." in its centre until i
 
 - The panel is capped at the map's own height, not the window's (UX C09): `filter-panel.js` marks its Leaflet corner `.has-filter-panel`, which spans the map (`bottom: 0`; corners have `pointer-events: none`), and `.filter-panel` gets `max-height: calc(100% - 20px)`. The options scroll inside the panel, with a soft shadow at a cut-off edge.
 - Below 768px the open panel is a bottom sheet (UX C10): fixed to the bottom of the window, at most `55dvh`, with a "Filter" title and an X button ("Filter schliessen" / "Close filters", the details pane's X look and the `focus-ring-inset` ring). The funnel button keeps its size and place, so the search box beside it does not move. The corner gets `.filter-panel-open` while open, so the sheet is drawn over the zoom and locate controls.
+- When a popup opens, `filter-panel.js` pans it clear of the controls. It measures the corner's controls, not the corner, because the corner spans the map. It pans until the popup's top edge is below them, even when the popup starts above the map (Leaflet's own autopan is still running then).
 - Every open and close goes through `PaddelbuchFilterPanel.setExpanded`, which keeps the class, `aria-expanded` (the button also has `aria-controls`) and the `pbfilterpanel` event on `document` in step. Escape and the X return focus to the funnel button.
+
+## Map overlay layout
+
+Where each element drawn over a map (or, for the results pane, beside it) belongs. `_tests/fixtures/map-overlay-anchors.json` holds the same anchors as data. `_tests/browser/map-overlay-layout.browser.spec.js` checks them by bounding box, and `_tests/unit/map-overlay-cascade.test.js` checks the CSS rules that place them. An intended layout change updates this table, the fixture and the cascade contract together. Gap: 10 px (Leaflet's control margin). Tolerance: 3 px.
+
+| Overlay | Anchor | Placed by |
+|---|---|---|
+| Filter button | Top-left corner of the map, 10 px in | Leaflet `.leaflet-top.leaflet-left`; the corner spans the map (`.has-filter-panel { bottom: 0 }`) |
+| Search box (home) | Right of the filter button, 10 px apart, same top | `.has-search-control`: a wrapping flex row, lines packed at the top (`align-content: flex-start`) |
+| Keyboard hint | 10 px below the lowest top-left control, left-aligned with them; the map corner when there is none (dashboards); beside the open filter panel at the top from 768 px | `.map-keyboard-hint` (`_a11y.scss`); `.filter-panel-open > .map-keyboard-hint` (`_filter-panel.scss`) |
+| Items-in-view list | Centred at the top of the map, 10 px down, inside the map; shown only while it has keyboard focus | `.markers-in-view`, z-index 1001 |
+| Locate | Bottom-right, 10 px from the right, 10 px above the zoom buttons | Leaflet `.leaflet-bottom.leaflet-right` |
+| Zoom | Bottom-right, 10 px from the right, 10 px above the attribution | Leaflet |
+| Attribution | Bottom-right corner, no margin | Leaflet |
+| Loading notice | Centred in the map | `.map-loading` (`_map.scss`), z-index 700 |
+| Search notice | Centred in the map (no results, search unavailable) | `.map-search-notice` (`_search-box.scss`), z-index 700 |
+| Filter panel, open (768 px and wider) | Grows down and right from the filter button, ending at least 10 px above the map's bottom edge | `.filter-panel { max-height: calc(100% - 20px) }` |
+| Filter sheet, open (below 768 px, including 200% zoom) | Full width at the bottom of the window, at most 55% of its height | `.filter-panel.expanded .filter-panel-content` (fixed); its corner raised to z-index 1001 |
+| Search results pane | Where a details pane would be: right of the map at full height, 4/12 of the width from 1200 px and 5/12 from 992 px; below the map under 992 px | `.home-map-layout`, `.search-results-pane` |
+| Popup | Inside the map, clear of the top-left controls | Leaflet autopan; `filter-panel.js` pans it below the controls |
+
+Stacking order: popup pane 700 = notices 700 < map focus ring 750 < control corners 1000 < items list 1001 = raised filter corner 1001.
+
+Allowed overlaps, also listed with reasons in the fixture:
+
+- The open items list may cover the top-left and bottom-right controls on narrow maps. It shows only while it has keyboard focus.
+- The phone filter sheet covers the bottom-right controls, by design (C10).
+- A popup may reach the bottom-right controls on short maps. The controls stay above it, and the popup's own links must stay uncovered.
+
+Known issue, reported by the spec as an annotation instead of a failure: on a 390 px phone a popup is about 397 px wide (`maxWidth: 350` in `layer-control.js` plus Leaflet's padding), so one edge is cut off.
 
 ## Search results pane
 
