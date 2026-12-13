@@ -77,6 +77,16 @@ npm run test:browser
 
 `map-keyboard.browser.spec.js` checks keyboard access to the maps: search and filter within 12 Tab presses on home, markers named and not tab stops, skip links, the items-in-view list (its exact tab position with and without search, on detail pages and dashboards, obstacles, toggles, zoom 12 and search), the search notice's tab position, popup initial focus and Tab order, square unclipped focus rings, the map focus ring and keyboard hint, keyboard zoom as Swiss, US and numpad keys send it (trusted key events through the DevTools protocol; `6`, Ctrl++ and the search box do not zoom), Escape on popups and the filter panel, no focus move or ring on a mouse click, and no serious axe-core violation. Build with `SEARCH_API_ENDPOINT` set to any value (for example `https://search.paddelbuch.invalid`) so the search box renders; otherwise the search checks are skipped.
 
+`not-found-page.browser.spec.js` serves missing paths the way the Amplify `CustomRules` do (it reads them from `deploy/frontend-deploy.yaml`) and checks the 404 page in both languages and at several depths: HTTP 404, localised title and heading, the link to the locale's map, no CSP violation under the deployed policy, no map script or style, and existing pages and files still answered with 200.
+
+`map-loading.browser.spec.js` holds the data tiles (or, on the data quality page, the scripts) back with delayed routes and checks that the loading notice shows in a polite status region, goes once the data is in, moves no control, and that failing tiles turn into the failed note whose retry loads the map.
+
+`filter-panel-fit.browser.spec.js` checks that at 200% zoom (640x400) and on a 1280x657 window every filter option can be scrolled to and used inside the map, and that on a phone the open panel is a bottom sheet of at most 55% of the window that leaves the filter button and search box in place, covers the zoom controls, and closes with its X and with Escape, returning focus to the filter button.
+
+`search-results.browser.spec.js` answers the search API from the site's own spots JSON and checks the results pane: the combobox attributes and keyboard (arrows, Enter opens the popup with focus on "Weitere Details", Escape steps back out), mouse selection and the details link, the pane widths beside the map (4 and 5 of 12 columns) and below it on a phone, the filters applied to the list, the phone rule shared with the filter sheet, and no serious or nested-interactive axe-core violation.
+
+`privacy-storage.browser.spec.js` drives a whole session: it sets a view, filters, layers, a search and a popup, then checks they come back after a reload, after Back from a details page and after the details X (the search from the session cache, with no new request), that the logo starts fresh, and at the end that no cookie exists, `localStorage` is empty (old search cache entries are removed), only `pbhomeview:v2:*` and `pbsearch:v2:*` keys are in `sessionStorage`, and no URL had a query or a hash.
+
 `navbar-dropdown-keyboard.browser.spec.js` opens every header dropdown with Enter and walks it with ArrowDown, on desktop and in the collapsed mobile navbar, in German and English. Each keyboard-focused item must have the mouse-hover text colour and background (the current language keeps its blue background with white text), text contrast of at least 4.5:1, and the square two-tone ring with a band of at least 3:1 on the item. Mouse hover shows no ring, and holding Enter on a focused item does not change its look.
 
 `detail-button-focus.browser.spec.js` tabs to every button in a spot, obstacle, notice and waterway details pane, on desktop and mobile. Each keyboard-focused button must show the popup action links' ring (navy outline, white inset shadow, radius 0), drawn inside it, not clipped, and visible on all four sides in a screenshot; after a mouse click there is no ring.
@@ -240,7 +250,13 @@ _tests/
 │   ├── header-dropdown-focus.test.js       ← Dropdown item focus = hover look, ring, .active and :active kept
 │   ├── home-map-restore.test.js            ← Home map view restore tests
 │   ├── home-view-memory.test.js            ← Home view memory tests
-│   ├── home-view-memory-source-guard.test.js ← Home view memory source guard
+│   ├── home-view-memory-source-guard.test.js ← Home view memory and search cache source guard (privacy)
+│   ├── no-cookies.test.js                  ← No served script sets a cookie
+│   ├── amplify-not-found-rules.test.js     ← Amplify 404 rules and the 404 page
+│   ├── map-loading.test.js                 ← Map loading notice and failed-tile retry
+│   ├── filter-panel-sheet.test.js          ← Filter panel phone sheet and its CSS
+│   ├── search-results.test.js              ← Search results pane, combobox keyboard
+│   ├── search-session-state.test.js        ← Search cache in sessionStorage, restoreQuery
 │   ├── jest-config.test.js                 ← Jest configuration tests
 │   ├── map-a11y.test.js                    ← Popup focus, Escape (popups and filter panel), map focus ring class, hint, keyboard zoom
 │   ├── map-a11y-templates.test.js          ← Map regions, #map-a11y-config block and fallbacks, script order, popup include markup
@@ -288,7 +304,9 @@ _tests/
 │   ├── filter-panel-rendering.property.test.js       ← Filter panel rendering
 │   ├── filter-rejected-spots-exclusion.property.test.js ← Rejected spots excluded
 │   ├── geo-constants-parity.property.test.js         ← Geo constants parity
-│   ├── home-view-*.property.test.js                  ← Home view memory and privacy (2 files)
+│   ├── home-view-*.property.test.js                  ← Home map state and privacy (2 files)
+│   ├── map-loading.property.test.js                  ← Map loading reducer
+│   ├── search-results.property.test.js               ← Results membership and keyboard steps
 │   ├── layer-*.property.test.js                      ← Layer control and styles (3 files)
 │   ├── layout-cdn-free.property.test.js              ← No CDN URLs in layouts
 │   ├── locale-filtering.property.test.js             ← Locale filter correctness

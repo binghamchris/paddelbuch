@@ -28,6 +28,8 @@ Swiss paddle sports community — kayakers, canoeists, SUP paddlers — planning
 - Incremental Contentful sync (delta merge) for fast builds
 - Parallel locale builds (de + en) merged into a single `_site/`
 - Spatial tile generation for map clustering
+- Search with a results pane beside the home map, a loading notice on every map, a filter panel that fits small screens (bottom sheet on phones), and a localised 404 page
+- The home map state (view, filters, layers, search, open popup) survives reload, Back and the details close button, kept only in the tab's `sessionStorage`
 
 ## Languages
 
