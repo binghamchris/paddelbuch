@@ -555,10 +555,7 @@
       return;
     }
 
-    if (inputEl) {
-      inputEl.value = '';
-    }
-    clearSearch();
+    clearBox();
     if (inputEl) {
       inputEl.focus();
     }
@@ -1757,6 +1754,23 @@
   }
 
   /**
+   * The visitor cleared the box: the clear button, Escape in the input, the
+   * notice's clear action and closing the results pane all come here.
+   * Empties the box, then clearSearch. No request and no search.query event.
+   * The 'change' event lets home-view-memory.js save the empty term at once,
+   * so a reload does not bring the search back.
+   */
+  function clearBox() {
+    if (inputEl) {
+      inputEl.value = '';
+    }
+    clearSearch();
+    if (inputEl && typeof Event === 'function') {
+      inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  /**
    * Show the clear button only when there is something to clear.
    */
   function updateClearVisibility() {
@@ -1839,7 +1853,7 @@
   function onKeyDown(event) {
     // The results pane goes first: ArrowDown / ArrowUp move focus to a
     // result's "Auf der Karte zeigen", Enter opens the first result, and an
-    // Escape only closes the pane. A second Escape clears the search, as before.
+    // Escape closes the pane, which clears the search (onClose, below).
     var pane = resultsPane();
     if (pane) {
       try {
@@ -1849,8 +1863,7 @@
       }
     }
     if (event.key === 'Escape' || event.key === 'Esc') {
-      inputEl.value = '';
-      clearSearch();
+      clearBox();
       event.stopPropagation();
     }
   }
@@ -1914,8 +1927,7 @@
     inputEl.addEventListener('input', onInput);
     inputEl.addEventListener('keydown', onKeyDown);
     clearBtn.addEventListener('click', function() {
-      inputEl.value = '';
-      clearSearch();
+      clearBox();
       inputEl.focus();
     });
 
@@ -2026,7 +2038,9 @@
       try {
         pane.attach(mapInstance, inputEl, {
           locale: config.locale,
-          strings: { resultsOne: strings.resultsOne, resultsMany: strings.resultsMany }
+          strings: { resultsOne: strings.resultsOne, resultsMany: strings.resultsMany },
+          // Closing the pane does what the clear button does.
+          onClose: clearBox
         });
       } catch (e) {
         console.warn('semantic-search: results pane unavailable', e);

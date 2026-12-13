@@ -28,7 +28,7 @@ function load() {
   return require(path.join(ROOT, 'assets/js/search-results.js'));
 }
 
-function setup({ shown = ['a', 'b', 'c'], hidden = [], phone = false } = {}) {
+function setup({ shown = ['a', 'b', 'c'], hidden = [], phone = false, onClose } = {}) {
   document.body.innerHTML = '<a href="#top" class="skip-link">skip</a>'
     + '<div id="map" tabindex="0"><button class="filter-panel-toggle">F</button>'
     + '<input id="spot-search-input" type="search"><button class="search-box-clear">x</button>'
@@ -56,7 +56,7 @@ function setup({ shown = ['a', 'b', 'c'], hidden = [], phone = false } = {}) {
   };
   const pane = load();
   const input = document.getElementById('spot-search-input');
-  pane.attach(map, input, { locale: 'de', strings: { resultsOne: '1 Ergebnis', resultsMany: '{count} Ergebnisse' } });
+  pane.attach(map, input, { locale: 'de', strings: { resultsOne: '1 Ergebnis', resultsMany: '{count} Ergebnisse' }, onClose });
   return { pane, input, map, markers, onMap, handlers, el: document.getElementById('search-results-pane') };
 }
 
@@ -245,7 +245,7 @@ describe('list, keyboard and pane', () => {
     expect(key(input, pane, 'Home').handled).toBe(false);
   });
 
-  test('Escape anywhere in the pane closes it and focuses the input; in the input, the first Escape closes, the second is left to the search box', () => {
+  test('Escape anywhere in the pane closes it and focuses the input; in the input, Escape closes it; once closed, Escape is left to the search box (which clears)', () => {
     const { pane, input, el } = setup();
     pane.show(ITEMS);
     el.querySelectorAll('.search-result-details')[2].focus();
@@ -260,6 +260,35 @@ describe('list, keyboard and pane', () => {
     expect(key(input, pane, 'Escape').handled).toBe(true);
     expect(el.hidden).toBe(true);
     expect(key(input, pane, 'Escape').handled).toBe(false);
+  });
+
+  test('onClose runs for every close by the visitor (X, Escape in the pane, Escape in the input), never for a selection, clear() or the phone sheet', () => {
+    const onClose = jest.fn();
+    const { pane, input, el } = setup({ phone: true, onClose });
+    window.PaddelbuchFilterPanel = {
+      isExpanded: () => false,
+      setExpanded: (v) => document.dispatchEvent(new CustomEvent('pbfilterpanel', { detail: { expanded: v } }))
+    };
+    pane.show(ITEMS);
+    el.querySelector('.search-result-show').click();
+    key(input, pane, 'Enter');
+    window.PaddelbuchFilterPanel.setExpanded(true);
+    window.PaddelbuchFilterPanel.setExpanded(false);
+    expect(onClose).not.toHaveBeenCalled();
+    el.querySelector('.search-results-close').click();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    pane.show(ITEMS);
+    el.querySelector('.search-result-details').focus();
+    press('Escape');
+    expect(onClose).toHaveBeenCalledTimes(2);
+    pane.show(ITEMS);
+    input.focus();
+    expect(key(input, pane, 'Escape').handled).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(3);
+    expect(document.activeElement).toBe(input);
+    pane.show(ITEMS);
+    pane.clear();
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 
   test('Enter in the input opens the first result; the show button opens its own', () => {

@@ -6,11 +6,13 @@
   copies of them; %{count} in data-template is filled by the script. The
   entries are a plain list: each has a "show on map" button and a details
   link, both tab stops (no listbox: a link inside an option is
-  nested-interactive).
+  nested-interactive). The X clears the search like the search box's clear
+  button, and like it sends one valueless click event (search.clear-from-pane,
+  named after search.clear-from-notice).
 {% endcomment %}<aside id="search-results-pane" class="search-results-pane" aria-label="{% t search.results_label %}" data-show-label="{% t search.show_on_map %}" data-details-label="{% t labels.more_details %}" hidden>
   <div class="search-results-header">
     <p class="search-results-count" id="search-results-count"></p>
-    <button type="button" class="search-results-close" aria-label="{% t search.results_close %}" title="{% t search.results_close %}">
+    <button type="button" class="search-results-close" data-tinylytics-event="search.clear-from-pane" aria-label="{% t search.results_close %}" title="{% t search.results_close %}">
       <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
     </button>
   </div>
