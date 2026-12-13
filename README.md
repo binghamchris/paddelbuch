@@ -31,7 +31,7 @@ The main goal of this project is to provide a central, nation-wide store of info
 - **Hosting**: AWS Amplify (eu-central-1)
 - **Languages**: German (default), English
 - **Ruby**: 4.0.9 (managed with chruby)
-- **Testing**: RSpec + Rantly (Ruby), Jest + fast-check (JavaScript)
+- **Testing**: RSpec + Rantly (Ruby), Jest + fast-check (JavaScript), pytest (built HTML), Playwright + axe-core (browser, local only)
 
 ## Project Structure
 
@@ -41,6 +41,7 @@ paddelbuch/
 ├── _config_de.yml        # German locale build override
 ├── _config_en.yml        # English locale build override
 ├── _config_prefetch.yml  # Contentful pre-fetch build override
+├── .githooks/            # Opt-in pre-push hook (runs scripts/pre-push-checks.sh)
 ├── _data/                # Data files (populated from Contentful)
 │   ├── spots.yml         # Spot data
 │   ├── waterways.yml     # Waterway data
@@ -61,6 +62,8 @@ paddelbuch/
 │   ├── obstacle-popup.html
 │   ├── event-popup.html
 │   ├── rejected-popup.html     # Rejected spot popup
+│   ├── skip-links.html         # Skip link, first tab stop (home, detail pages)
+│   ├── map-a11y-config.html    # Marker names, items list labels, keyboard hint (JSON)
 │   └── *-detail-content.html   # Detail page content partials
 ├── _layouts/             # Page templates
 │   ├── default.html      # Base layout
@@ -94,7 +97,8 @@ paddelbuch/
 ├── _static_pages/        # Static page collection (generated)
 ├── _tests/               # JavaScript test files
 │   ├── unit/             # Unit tests (Jest)
-│   └── property/         # Property-based tests (fast-check)
+│   ├── property/         # Property-based tests (fast-check)
+│   └── browser/          # Browser tests (Playwright, local only)
 ├── spec/                 # Ruby test files (RSpec + Rantly)
 │   ├── *_spec.rb         # Unit and property-based tests
 │   └── spec_helper.rb    # Test configuration
@@ -115,6 +119,7 @@ paddelbuch/
 │   ├── download-google-fonts.js       # Downloads and self-hosts Google Fonts
 │   ├── recalculate_river_lengths.py   # Recalculate river lengths from geometry
 │   ├── generate_apple_touch_icon.py   # SVG → PNG icon generation
+│   ├── pre-push-checks.sh             # Runs every test suite locally (npm run test:all)
 │   ├── restore_geometry_from_full.rb  # Restores waterway geometry from full GeoJSON
 │   └── simplify_waterway_geometry.rb  # Simplifies waterway geometry in Contentful
 ├── amplify.yml           # AWS Amplify build configuration
@@ -129,6 +134,7 @@ paddelbuch/
 - Ruby 4.0.9 (managed with chruby)
 - Bundler
 - Node.js (for running tests)
+- For `npm run test:all` and the pre-push check: Python 3 with `pytest` and `hypothesis`, and the Playwright Chromium shell (`npx playwright install --only-shell chromium`)
 - librsvg (`brew install librsvg`) — for regenerating the Apple Touch Icon PNG
 
 ### Environment Variables
@@ -206,7 +212,15 @@ npm run test:watch
 
 # Run Ruby tests (RSpec + Rantly)
 source /opt/homebrew/share/chruby/chruby.sh && chruby ruby-4.0.9 && bundle exec rspec
+
+# Run the Playwright browser tests against a built _site/ (local only)
+npm run test:browser
+
+# Run every suite, including the ones Amplify does not run (about 3 min)
+npm run test:all
 ```
+
+To run `npm run test:all` before every push, enable the pre-push hook once per clone with `git config core.hooksPath .githooks`. See [Pre-push Check](docs/testing.md#pre-push-check).
 
 ### Vulnerability Scanning
 

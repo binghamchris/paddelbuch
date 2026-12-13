@@ -1,0 +1,172 @@
+@use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
+
+// Keyboard-only helpers (UX findings C01, C03). The skip link and the
+// markers-in-view list carry Bootstrap's .visually-hidden-focusable, which
+// hides them until they, or something inside them, have focus. Their rules
+// below only take effect while they are shown, so mouse and touch users never
+// see them. The focus rings, the map ring and the keyboard hint further down
+// are keyboard-only too (:focus-visible or .pb-map-keyboard-focus).
+
+// Skip links: the first tab stop on the page, shown over the header.
+// Keyboard focus ring: the header's ($header-focus-ring, 7.93:1 on the navy
+// header it sits over), outside the link. An inset two-tone ring would vanish
+// here: navy on the link's navy border and white on its white fill.
+.skip-link:focus-visible {
+  outline: 2px solid $header-focus-ring;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100; // above the header (1050)
+  padding: 0.5em 1em;
+  background-color: $white;
+  color: $swisscanoe-blue;
+  border: 2px solid $swisscanoe-blue;
+  font-family: $font-default;
+  text-decoration: none;
+}
+
+// Markers-in-view list: the keyboard path to the map markers, shown over the
+// top of the map while it has focus.
+.markers-in-view {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1001; // above the Leaflet controls (1000)
+  width: 24rem;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  background-color: $swisscanoe-blue;
+  color: $white;
+  border: 1px solid $white-40pc;
+  font-family: $font-default;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.markers-in-view-toggle {
+  display: block;
+  width: 100%;
+  padding: 0.5em 0.75em;
+  border: 0;
+  background-color: $secondary-blue;
+  color: $white;
+  text-align: left;
+}
+
+.markers-in-view-panel {
+  padding: 0.5em 0.75em;
+}
+
+.markers-in-view-note {
+  margin: 0 0 0.5em;
+  font-size: 0.9em;
+}
+
+.markers-in-view-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.markers-in-view-item {
+  display: block;
+  width: 100%;
+  padding: 0.25em 0;
+  border: 0;
+  background: transparent;
+  color: $white;
+  text-align: left;
+
+  &:hover,
+  &:focus {
+    text-decoration: underline;
+  }
+}
+
+// Keyboard focus ring for the map controls, popup actions and the
+// markers-in-view list: :focus-visible only, so mouse clicks, hover and
+// touch look as before. Two tones ($focus-ring-outer, then $focus-ring-inner
+// inside it) so one band always contrasts with the element's fill and with
+// what is around it. It is drawn INSIDE the element (outline pulled in by its
+// own width, plus an inset shadow for the inner band) because several of
+// these sit in containers that clip anything outside them: the filter
+// button in .filter-panel (overflow: hidden), the popup actions in
+// .leaflet-popup-content (overflow: auto) and the list in .markers-in-view
+// (overflow-y: auto). Square corners, like the site's buttons. The ring is
+// the focus-ring-inset mixin, shared with the details page buttons.
+.filter-panel-toggle,
+.markers-in-view-toggle,
+.markers-in-view-item,
+.leaflet-control-zoom a,
+.leaflet-control-locate a,
+.leaflet-popup a.leaflet-popup-close-button,
+.leaflet-popup-content a.popup-btn {
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+}
+
+// Keyboard focus ring for the map itself (the Leaflet container, a tab stop
+// on every map). Same two tones as the controls: the navy outer band is
+// 14.61:1 on the light basemap and 13.84:1 on Leaflet's blank #eceff1
+// background; the white inner band is 15.99:1 next to navy surroundings.
+// Drawn inside the map edge on a pseudo-element above the panes (markers
+// 600, popups 700) and below the controls (800 and up), because an outline
+// on the container would be painted under its positioned panes and tiles.
+// Keyboard only: map-a11y.js sets .pb-map-keyboard-focus while the map has
+// focus from the keyboard. :focus-visible would also match after a click,
+// since Leaflet focuses the container from script on mousedown, so the
+// browser's own ring is turned off for the container.
+.leaflet-container:focus,
+.leaflet-container:focus-visible {
+  outline: none;
+}
+
+.leaflet-container.pb-map-keyboard-focus::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 750;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px $focus-ring-outer, inset 0 0 0 4px $focus-ring-inner;
+}
+
+// Keyboard hint: the keys that work on the focused map (map-a11y.js
+// addKeyboardHint), in the top-left control corner below its controls, shown
+// only while the map has keyboard focus. Not a .leaflet-control, so it takes
+// no pointer events (the corner has pointer-events: none) and mouse and
+// touch users never meet it. It sits below the controls in both corner
+// layouts: stacked (float, clear) and the home map's row (a full-width flex
+// item wraps to its own line).
+.map-keyboard-hint {
+  display: none;
+  float: left;
+  clear: both;
+  flex-basis: 100%;
+  margin: 10px 0 0 10px;
+}
+
+.pb-map-keyboard-focus .map-keyboard-hint {
+  display: block;
+}
+
+.map-keyboard-hint-text {
+  display: inline-block;
+  max-width: min(34rem, calc(100vw - 40px));
+  margin: 0;
+  padding: 0.4em 0.6em;
+  font-family: $font-default;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: $white;
+  background-color: $swisscanoe-blue;
+  border: 1px solid $white-40pc;
+  border-radius: 0;
+}

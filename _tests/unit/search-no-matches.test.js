@@ -166,7 +166,7 @@ describe('The central map notice', () => {
     expect(document.getElementById('host').querySelector('.map-search-notice')).toBeNull();
   });
 
-  test('it is a direct child of the map container so panning cannot move it', () => {
+  test('without Leaflet controls it is a direct child of the map container, outside any pane', () => {
     var notice = mapContainer.querySelector('.map-search-notice');
     expect(notice.parentElement).toBe(mapContainer);
   });
@@ -274,3 +274,89 @@ describe('The no-matches message', () => {
     expect(status.getAttribute('aria-live')).toBe('polite');
   });
 });
+
+describe('The central map notice in the tab order', () => {
+  // A real Leaflet map with the home map's controls: filter button and search
+  // box top-left, zoom and attribution bottom-right, the markers-in-view list.
+  var L, map;
+
+  function focusables() {
+    var sel = 'a[href], button, input, select, textarea, [tabindex]';
+    return Array.prototype.filter.call(map.getContainer().querySelectorAll(sel), function(el) {
+      if (el.getAttribute('tabindex') === '-1' || el.disabled) return false;
+      for (var n = el; n && n !== document; n = n.parentNode) {
+        if (n.hidden) return false;
+      }
+      return true;
+    }).map(function(el) {
+      return el.id || el.className.split(' ')[0] || el.tagName.toLowerCase();
+    });
+  }
+
+  beforeEach(() => {
+    jest.resetModules();
+    document.body.innerHTML = '<div id="map"></div>';
+    L = window.L = require('leaflet');
+    require('../../assets/js/map-a11y.js');
+    var miv = require('../../assets/js/markers-in-view.js');
+    var search = require('../../assets/js/semantic-search.js');
+    map = L.map('map').setView([46.8, 8.2], 9);
+    map.zoomControl.setPosition('bottomright');
+    window.PaddelbuchMapA11y.moveControlsFirst(map);
+    miv.attach(map);
+    var Filter = L.Control.extend({
+      options: { position: 'topleft' },
+      onAdd: function() {
+        var d = L.DomUtil.create('div', 'leaflet-control');
+        d.innerHTML = '<button type="button" class="filter-panel-toggle">F</button>';
+        return d;
+      }
+    });
+    new Filter().addTo(map);
+    search._setConfigForTest({
+      endpoint: 'https://api.example.com/prod/search', apiKey: 'k', locale: 'de', limit: 500,
+      minScore: null, fields: 'slim', minQueryLength: 2, debounceMs: 350, dimensionKey: 'search',
+      fitPadding: 40, fitMaxZoom: 12
+    });
+    search._setStringsForTest(search.I18N_DEFAULTS);
+    search.createControl(map);
+  });
+
+  afterEach(() => { map.remove(); });
+
+  function typeQuery(text) {
+    var input = document.getElementById('spot-search-input');
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  test('shown: filter, search input, clear button, the notice button, then the spots list', () => {
+    var search = require('../../assets/js/semantic-search.js');
+    typeQuery('zzzz');
+    search._showNoticeForTest('Nichts gefunden', 'Anderes Wort versuchen.');
+    var order = focusables();
+    expect(order.slice(0, 5)).toEqual(['filter-panel-toggle', 'spot-search-input', 'search-box-clear',
+      'map-search-notice-clear', 'markers-in-view-toggle']);
+    // zoom and attribution after the list
+    expect(order.indexOf('leaflet-control-zoom-in')).toBeGreaterThan(4);
+  });
+
+  test('hidden: the notice is not in the tab order', () => {
+    var search = require('../../assets/js/semantic-search.js');
+    typeQuery('zzzz');
+    search._showNoticeForTest('x', 'y');
+    search._hideNoticeForTest();
+    expect(focusables().slice(0, 4)).toEqual(['filter-panel-toggle', 'spot-search-input', 'search-box-clear',
+      'markers-in-view-toggle']);
+    expect(focusables()).not.toContain('map-search-notice-clear');
+  });
+
+  test('the notice sits outside the panes, in the control container after the top-left corner', () => {
+    var notice = map.getContainer().querySelector('.map-search-notice');
+    expect(notice.parentNode).toBe(map._controlContainer);
+    expect(notice.previousSibling).toBe(map._controlCorners.topleft);
+    expect(notice.nextSibling.classList.contains('markers-in-view')).toBe(true);
+    expect(notice.querySelector('.map-search-notice-inner').getAttribute('role')).toBe('status');
+  });
+});
+

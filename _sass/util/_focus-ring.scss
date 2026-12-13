@@ -1,0 +1,19 @@
+@use "../settings/settings" as *;
+
+// The site's keyboard focus ring: square, two tones ($focus-ring-outer at the
+// element's edge, $focus-ring-inner inside it), drawn INSIDE the element so a
+// container with overflow hidden or auto cannot clip it. Include it under
+// :focus-visible only, so mouse clicks, hover and touch look as before.
+//
+// Used by the map controls and popup actions (_a11y.scss) and the details
+// page buttons (_detail-close-btn.scss, _spot-details.scss) and the dashboard
+// switcher (_dashboard-switcher.scss), so they all draw the same ring.
+// One of the two bands is >= 3:1 against every fill and background these
+// sit on (see the contrast notes in _paddelbuch_colours.scss).
+// Emits no CSS on its own.
+@mixin focus-ring-inset {
+  outline: 2px solid $focus-ring-outer;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px $focus-ring-inner;
+  border-radius: 0;
+}

@@ -174,6 +174,18 @@
           }
         });
 
+        // Escape inside the open panel collapses it and returns focus to the
+        // toggle button that opened it.
+        container.addEventListener('keydown', function(e) {
+          if (e.key !== 'Escape' && e.key !== 'Esc') return;
+          if (!L.DomUtil.hasClass(container, 'expanded')) return;
+          L.DomUtil.removeClass(container, 'expanded');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          toggleBtn.focus();
+          e.preventDefault();
+          e.stopPropagation();
+        });
+
         // Store references for popup collapse behavior
         this._container = container;
         this._toggleBtn = toggleBtn;

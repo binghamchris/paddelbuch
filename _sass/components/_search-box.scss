@@ -115,6 +115,13 @@ $search-box-height: 36px;
     background: $swisscanoe-blue;
   }
 
+  // Keyboard focus: the same square navy ring as the input around it (the
+  // browser's default ring here was rounded and 2.67:1 on the inverted fill).
+  &:focus-visible {
+    outline: 2px solid $focus-ring-outer;
+    outline-offset: 1px;
+  }
+
   &[hidden] {
     display: none;
   }

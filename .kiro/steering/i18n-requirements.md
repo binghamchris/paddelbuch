@@ -44,5 +44,6 @@ Use the `localized_date` and `localized_datetime` Liquid filters from `locale_fi
 - Never hardcode user-visible text in HTML — always use `{% t key.path %}`
 - Always add keys to both `_i18n/de.yml` and `_i18n/en.yml` simultaneously
 - German is the default locale — if a key is missing in English, the German value does not fall back automatically in templates
-- Map accessibility labels (`map.spot_map_label`, etc.) must also be translated
+- Map accessibility labels (`map.spot_map_label`, `map.home_map_label`, `map.dashboard_map_label`, etc.), marker names (`map.marker_*`), the items-in-view list (`map.in_view_*`), the map keyboard hint (`map.keyboard_hint`) and the skip links (`skip_links.*`) must also be translated
+- `map.marker_*`, `map.in_view_*` and `map.keyboard_hint` also have fallback copies in `DEFAULT_STRINGS` in `assets/js/map-a11y.js`, reached through `_includes/map-a11y-config.html`; change both, `_tests/unit/map-a11y-templates.test.js` fails when they differ
 - Test changes in both locales: the site builds separately for `/` (German) and `/en/` (English)

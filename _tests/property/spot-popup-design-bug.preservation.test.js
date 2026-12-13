@@ -91,7 +91,7 @@ describe('Preservation Property Tests -- Spot Popup Design (Property 2)', () => 
         (spot, locale) => {
           const html = generateSpotPopupContent(spot, locale);
           // After the title h1, there should be no <div><p> description block
-          const afterTitle = html.split('</h1></span>')[1] || '';
+          const afterTitle = html.split('</h2></span>')[1] || '';
           expect(afterTitle).not.toMatch(/^<div><p>/);
         }
       ), { numRuns: 50 });
@@ -109,7 +109,7 @@ describe('Preservation Property Tests -- Spot Popup Design (Property 2)', () => 
         arbLocale,
         (spot, locale) => {
           const html = generateSpotPopupContent(spot, locale);
-          const afterTitle = html.split('</h1></span>')[1] || '';
+          const afterTitle = html.split('</h2></span>')[1] || '';
           expect(afterTitle).toMatch(/<div><p>/);
         }
       ), { numRuns: 50 });

@@ -55,6 +55,18 @@ Decision: **Keep.** Client-side popup HTML (reason 1); gated by Property 4.
 
 Decision: **Keep.** Client-side popup HTML (reason 1); gated by Property 4.
 
+### `assets/js/map-a11y.js`
+- `DEFAULT_STRINGS.{de,en}` - fallback copies of the map accessibility strings: marker
+  names (`map.marker_spot`, `map.marker_no_entry`, `map.marker_notice`,
+  `map.marker_obstacle`, `map.marker_spot_age`), the items-in-view list
+  (`map.in_view_toggle`, `map.in_view_capped`, `map.in_view_empty`) and the map keyboard
+  hint (`map.keyboard_hint`).
+
+Decision: **Keep.** The strings come from `_i18n` through the `#map-a11y-config` JSON
+block (`_includes/map-a11y-config.html`), which overrides the fallbacks key by key. The
+fallbacks cover a page without the block. `_tests/unit/map-a11y-templates.test.js` fails unless
+the rendered block equals the fallbacks in both locales, so the copies cannot drift.
+
 ### `_plugins/precompute_generator.rb`
 - `spot_type_options` — `de`/`en` filter labels per spot-type slug. These currently match
   `_i18n` `spot_types.*` **exactly** for both locales.
@@ -80,6 +92,7 @@ Requirement 5.5.
 | `obstacle-popup.js` | portage labels | Keep (client-side) |
 | `event-notice-popup.js` | date labels | Keep (client-side) |
 | `precompute_generator.rb` | filter/layer/dimension labels | Keep (deferred; mixed `_i18n` coverage) |
+| `map-a11y.js` | marker names, items list labels, keyboard hint (fallbacks) | Keep (test-enforced equal to `_i18n`) |
 
 No string literals were re-sourced, so no rendered user-facing text changes (Requirement 0).
 The enforceable invariant (key parity between the two `_i18n` files) is covered by the new test.

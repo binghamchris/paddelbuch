@@ -10,7 +10,7 @@ Paddel Buch uses a multi-layered testing strategy with property-based testing as
 | JS unit tests | Jest | `_tests/unit/` | JavaScript | `npm test` |
 | JS property tests | Jest + fast-check | `_tests/property/` | JavaScript | `npm run test:property` |
 | Python tests | pytest | `tests/` | Python | `python3 -m pytest tests/` |
-| Browser layout tests (local only) | Playwright | `_tests/browser/` | JavaScript | `npm run test:browser` |
+| Browser tests (local only) | Playwright + axe-core | `_tests/browser/` | JavaScript | `npm run test:browser` |
 
 ## Running Tests
 
@@ -31,11 +31,35 @@ source /opt/homebrew/share/chruby/chruby.sh && chruby ruby-4.0.9 && bundle exec 
 python3 -m pytest tests/
 ```
 
-Tests run automatically during the Amplify build (`npm test` in the build phase). Ruby tests and Python tests are run locally or in CI as needed.
+Tests run automatically during the Amplify build (`npm test` in the build phase). RSpec, pytest and the browser tests run only locally, through the pre-push check below.
 
-## Browser Layout Tests (local only)
+## Pre-push Check
 
-`_tests/browser/` holds Playwright tests for behaviour that depends on rendered sizes. jsdom cannot check that kind of behaviour. They are not part of `npm test` or the Amplify build (Jest ignores the directory), so run them yourself before pushing layout or style changes.
+The Amplify build runs only Jest. `scripts/pre-push-checks.sh` (also `npm run test:all`) runs every suite locally, in this order, and stops at the first failure with a one-line message naming the failed step and how to rerun it:
+
+1. Activate Ruby 4.0.9 with chruby (fails if chruby or that Ruby is missing)
+2. `npm test`
+3. `bundle exec rspec`
+4. `bundle exec rake build:site`, using your `.env.development` (fails if it is missing; see `.env.example` and "Working Without Contentful Access" in `CONTRIBUTING.md`). If `SEARCH_API_ENDPOINT` is set neither in the environment nor in `.env.development`, the build uses `https://search.paddelbuch.invalid` so the search box renders for the browser tests. The build replaces your `_site/`.
+5. `python3 -m pytest tests/` (needs `python3 -m pip install pytest hypothesis`)
+6. `npm run test:browser` (needs `npx playwright install --only-shell chromium`)
+
+It prints the time of each step and the total; a full run takes about 3 minutes.
+
+`.githooks/pre-push` runs the script on every `git push` and blocks the push when it fails. Enable it once per clone; every worktree of the clone inherits the setting:
+
+```bash
+git config core.hooksPath .githooks          # enable
+git config --unset core.hooksPath            # disable
+```
+
+- `PRE_PUSH_SKIP_BROWSER=1 git push` skips the build and the browser tests, with a warning. pytest then checks whatever `_site/` already holds. Use it as an escape hatch, not a habit.
+- `git push --no-verify` skips the hook entirely.
+- A push that only deletes remote branches skips the checks.
+
+## Browser Tests (local only)
+
+`_tests/browser/` holds Playwright tests for behaviour jsdom cannot check: rendered sizes, the real keyboard Tab order, trusted key events, painted focus rings and an axe-core accessibility scan. They are not part of `npm test` or the Amplify build (Jest ignores the directory), so run them yourself (or through the pre-push check) before pushing layout, style or keyboard changes.
 
 ```bash
 # Once per Playwright version: download the headless browser (~100 MB, user cache)
@@ -50,6 +74,12 @@ npm run test:browser
 - The tests use the build's real pages: for each details page type and locale, the largest built page, plus long content injected into the pane.
 - Set `PW_NO_SANDBOX=1` only where the sandboxed Chromium cannot start, such as some agent sandboxes. It is not needed in a normal terminal.
 - Output goes to `test-results/`, which git ignores.
+
+`map-keyboard.browser.spec.js` checks keyboard access to the maps: search and filter within 12 Tab presses on home, markers named and not tab stops, skip links, the items-in-view list (its exact tab position with and without search, on detail pages and dashboards, obstacles, toggles, zoom 12 and search), the search notice's tab position, popup initial focus and Tab order, square unclipped focus rings, the map focus ring and keyboard hint, keyboard zoom as Swiss, US and numpad keys send it (trusted key events through the DevTools protocol; `6`, Ctrl++ and the search box do not zoom), Escape on popups and the filter panel, no focus move or ring on a mouse click, and no serious axe-core violation. Build with `SEARCH_API_ENDPOINT` set to any value (for example `https://search.paddelbuch.invalid`) so the search box renders; otherwise the search checks are skipped.
+
+`navbar-dropdown-keyboard.browser.spec.js` opens every header dropdown with Enter and walks it with ArrowDown, on desktop and in the collapsed mobile navbar, in German and English. Each keyboard-focused item must have the mouse-hover text colour and background (the current language keeps its blue background with white text), text contrast of at least 4.5:1, and the square two-tone ring with a band of at least 3:1 on the item. Mouse hover shows no ring, and holding Enter on a focused item does not change its look.
+
+`detail-button-focus.browser.spec.js` tabs to every button in a spot, obstacle, notice and waterway details pane, on desktop and mobile. Each keyboard-focused button must show the popup action links' ring (navy outline, white inset shadow, radius 0), drawn inside it, not clipped, and visible on all four sides in a screenshot; after a mouse click there is no ring.
 
 `detail-pane-scroll.browser.spec.js` checks the wide-screen details layout and the unchanged stacked layout below 992px. On wide screens:
 
@@ -175,7 +205,10 @@ _tests/
 ├── html-utils.test.js                      ← HTML utility tests (root level, legacy)
 ├── browser/                                ← Playwright, local only (npm run test:browser)
 │   ├── dashboard-basemap.browser.spec.js   ← MapLibre 6 dashboard basemap loads under the deployed CSP (needs tiles.openfreemap.org)
+│   ├── detail-button-focus.browser.spec.js ← Details pane buttons show the site focus ring from the keyboard only
 │   ├── detail-pane-scroll.browser.spec.js  ← Details pane scrolls on wide screens, stacked layout unchanged
+│   ├── map-keyboard.browser.spec.js        ← Tab count to search/filter, skip links, markers-in-view list, Escape, axe-core
+│   ├── navbar-dropdown-keyboard.browser.spec.js ← Keyboard-focused dropdown items look like hover, readable, with a ring
 │   └── site-from-disk.js                   ← Serves _site/ to the browser, blocks other origins, can send the deployed CSP
 ├── helpers/
 │   ├── css-cascade.js                      ← Resolves which CSS declaration wins at a given window size
@@ -194,22 +227,32 @@ _tests/
 │   ├── dashboard-data.test.js              ← Dashboard data parsing unit tests
 │   ├── dashboard-freshness.test.js         ← Freshness dashboard unit tests
 │   ├── dashboard-map.test.js               ← Dashboard map unit tests
+│   ├── dashboard-markers-a11y.test.js      ← Dashboard markers: not tab stops, named, listed; single-link popups, h2 titles
 │   ├── dashboard-switcher.test.js          ← Dashboard switcher unit tests
 │   ├── date-utils.test.js                  ← Date formatting unit tests
+│   ├── detail-button-focus.test.js         ← Details pane and dashboard switcher buttons resolve to the popup action ring on :focus-visible
 │   ├── detail-pane-scroll.test.js          ← Wide-screen pane scroll rules in the compiled CSS
 │   ├── download-google-fonts.test.js       ← Font download script tests
 │   ├── dual-export.test.js                 ← Browser/CommonJS dual export tests
 │   ├── filter-panel-toggles.test.js        ← Filter panel UI tests
 │   ├── filter-system.test.js               ← Filter engine unit tests
 │   ├── geojson-utils.test.js               ← GeoJSON utility tests
+│   ├── header-dropdown-focus.test.js       ← Dropdown item focus = hover look, ring, .active and :active kept
 │   ├── home-map-restore.test.js            ← Home map view restore tests
 │   ├── home-view-memory.test.js            ← Home view memory tests
 │   ├── home-view-memory-source-guard.test.js ← Home view memory source guard
 │   ├── jest-config.test.js                 ← Jest configuration tests
+│   ├── map-a11y.test.js                    ← Popup focus, Escape (popups and filter panel), map focus ring class, hint, keyboard zoom
+│   ├── map-a11y-templates.test.js          ← Map regions, #map-a11y-config block and fallbacks, script order, popup include markup
+│   ├── map-a11y-wiring.test.js             ← paddelbuch-map.js and dashboard-map.js wire keyboard access onto real maps
 │   ├── map-data-init-isolation.test.js     ← Map data init isolation tests
+│   ├── map-focus-rings.test.js             ← Map control, popup, items list, skip link and header focus rings in the compiled CSS
 │   ├── maplibre-loader.test.js             ← MapLibre 6 module, worker and bridge wiring; the only ES module
 │   ├── marker-click-event-fix-exploratory.test.js ← Marker click event exploratory test
+│   ├── markers-in-view.test.js             ← One marker per spot, not tab stops, named; items list cap, popup focus, Escape
+│   ├── markers-in-view-filters.test.js     ← Items list follows filters, search, zoom 12, notice dates and the rejected layer
 │   ├── paddelbuch-map-initial-view.test.js ← Map initial view tests
+│   ├── pre-push-hook.test.js               ← Pre-push hook and pre-push-checks.sh structure
 │   ├── scss-compile-parity.test.js         ← SCSS compile parity tests
 │   ├── search-box-visibility.test.js       ← Search box visibility tests
 │   ├── search-connector-deferral.test.js   ← Search connector deferral tests
@@ -220,6 +263,7 @@ _tests/
 │   ├── search-resilience.test.js           ← Search error resilience tests
 │   ├── search-unconfigured.test.js         ← Search unconfigured state tests
 │   ├── semantic-search.test.js             ← Semantic search client tests
+│   ├── skip-links.test.js                  ← Skip link include and skip-links.js focus
 │   ├── spatial-utils.test.js               ← Spatial utility tests
 │   ├── spot-navigate-button-colours.test.js ← Spot navigate button colour tests
 │   ├── spot-popup-utils.test.js            ← Spot popup rendering tests
@@ -248,8 +292,10 @@ _tests/
 │   ├── layer-*.property.test.js                      ← Layer control and styles (3 files)
 │   ├── layout-cdn-free.property.test.js              ← No CDN URLs in layouts
 │   ├── locale-filtering.property.test.js             ← Locale filter correctness
+│   ├── map-a11y.property.test.js                     ← Popup focus target, opener resolution, map keyboard focus class, hint placement, zoom keys
 │   ├── map-layers-*.property.test.js                 ← Map layer invariants (3 files)
 │   ├── marker-registry-*.property.test.js            ← Marker deduplication (2 files)
+│   ├── markers-in-view.property.test.js              ← One marker per spot, nearest-first selection, labels, skip links, membership, tab position
 │   ├── obstacle-*.property.test.js                   ← Obstacle rendering (4 files)
 │   ├── paddle-craft-migration-rules.property.test.js ← Paddle craft migration rules
 │   ├── protected-area-popup.property.test.js         ← Protected area popups
@@ -260,6 +306,7 @@ _tests/
 │   ├── spot-tip-composite-marker.property.test.js    ← SVG halo Composite_Icon (beads/glyphs, CSP-clean, colour, layout, a11y)
 │   ├── spot-tip-filter-match.property.test.js        ← Spot tip filter match function correctness
 │   ├── spot-tip-modifier-config.property.test.js     ← TIP_MODIFIER_CONFIG shape (glyph + colour, no offsets)
+│   ├── search-notice-placement.property.test.js      ← Search notice tab position after the clear button
 │   ├── search-payload-robustness.property.test.js    ← Search payload robustness
 │   ├── semantic-search-and-logic.property.test.js    ← Semantic search AND logic
 │   ├── statistics-chartjs-*.property.test.js         ← Statistics Chart.js invariants (8 files)
@@ -302,13 +349,13 @@ The `_tests/globalSetup.js` file runs before any Jest test. It ensures vendor as
 1. Create `_tests/unit/your-module.test.js` for unit tests
 2. Create `_tests/property/your-module.property.test.js` for property-based tests
 3. Use `jest-environment-jsdom` if the module interacts with the DOM (set `@jest-environment jsdom` at the top of the file)
-4. Run with: `npm test -- --testPathPattern=your-module`
+4. Run with: `npm test -- --testPathPatterns=your-module`
 
 ### For a CSS layout behaviour
 
 jsdom has no layout engine and ignores `@media`, so it cannot tell which style wins at a given window width. `_tests/helpers/css-cascade.js` does that for the compiled stylesheet. It handles `@media` conditions, specificity, `!important`, source order, and the common shorthands. `_tests/helpers/detail-page-dom.js` builds a jsdom page from the real layout files, so the tests see the classes and nesting a built page has. `_tests/property/detail-pane-scroll.property.test.js` shows the pattern: resolve properties on real elements across generated window sizes and assert the invariant.
 
-What this cannot check is anything that depends on rendered sizes. For example, the header must not render taller than `$menu-height`, otherwise the details page scrolls by the difference. That kind of behaviour belongs in the local Playwright tests (see Browser Layout Tests above).
+What this cannot check is anything that depends on rendered sizes. For example, the header must not render taller than `$menu-height`, otherwise the details page scrolls by the difference. That kind of behaviour belongs in the local Playwright tests (see Browser Tests above).
 
 The resolver throws on media features it does not support. If a new kind of `@media` query is added to the stylesheet, extend `featureMatches` and its unit tests.
 
@@ -321,4 +368,4 @@ The resolver throws on media features it does not support. If a new kind of `@me
 
 ## CI Integration
 
-Tests run during the Amplify build in the build phase (`npm test` in `amplify.yml`). Ruby tests are not currently part of the Amplify build pipeline but should be run locally before pushing changes to plugin code.
+Tests run during the Amplify build in the build phase (`npm test` in `amplify.yml`). RSpec, pytest and the Playwright browser tests are not part of the Amplify build; the [pre-push check](#pre-push-check) runs them locally before each push.

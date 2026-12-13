@@ -175,6 +175,7 @@ graph TD
     B --> E["filter-panel.js<br/>Filter UI toggle panel"]
     B --> F["layer-control.js<br/>Map layer visibility toggles"]
     B --> G["zoom-layer-manager.js<br/>Show/hide layers based on zoom level"]
+    A --> H["map-a11y.js, markers-in-view.js<br/>Keyboard and screen-reader access"]
 ```
 
 ### Key JavaScript Modules
@@ -182,6 +183,9 @@ graph TD
 | Module | Purpose |
 |--------|---------|
 | `paddelbuch-map.js` | Creates the Leaflet map instance with Swiss bounds |
+| `map-a11y.js` | Keyboard access on every map: marker names, popup focus, Escape, `+` / `-` zoom, map focus ring and keyboard hint |
+| `markers-in-view.js` | Keyboard path to the map's items: a list of the named spots, notices and obstacles in view, shown only on keyboard focus |
+| `skip-links.js` | Moves focus to the target of the skip links |
 | `data-loader.js` | Fetches spatial tiles based on the current viewport |
 | `map-data-init.js` | Orchestrates layer creation, data loading, and filter setup |
 | `filter-engine.js` | Applies multi-dimension AND-logic filters to spot markers |
@@ -243,5 +247,8 @@ The project uses property-based testing extensively alongside traditional unit t
 - **Ruby (RSpec + Rantly)**: Tests for all Jekyll plugins, including property-based tests that verify invariants across random inputs
 - **JavaScript (Jest + fast-check)**: Tests for frontend modules, including property-based tests for map rendering, filter logic, popup generation, and data loading
 - **Python**: CSP inline script detection and preservation tests
+- **Browser (Playwright + axe-core)**: Rendered layout, real keyboard Tab order, focus rings and an accessibility scan against the built `_site/`; local only
+
+Amplify runs only Jest. The pre-push check (`scripts/pre-push-checks.sh`, `npm run test:all`) runs every suite locally.
 
 See [docs/testing.md](testing.md) for the full testing guide.

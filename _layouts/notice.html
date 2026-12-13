@@ -27,11 +27,11 @@ pageName: notice-details
   <div class="row">
     <!-- Map Column (8 cols on large screens) -->
     <div class="col-lg-8 p-0">
-      <div id="notice-map" class="map" role="img" aria-label="{% t map.notice_map_label %}"></div>
+      <div id="notice-map" class="map" role="region" aria-label="{% t map.notice_map_label %}"></div>
     </div>
     
     <!-- Details Panel -->
-    <div class="notice-description col-lg-4 col-md-12 col-sm-12 col-12">
+    <div id="detail-pane" class="notice-description col-lg-4 col-md-12 col-sm-12 col-12">
       <!-- Notice Title, with the close button at the right (detail-close-button spec) -->
       <div class="notice-title">
         {% include detail-close-btn.html page_type="notice" variant="title" %}
@@ -57,6 +57,8 @@ pageName: notice-details
   "location": {% if notice.location %}{ "lat": {{ notice.location.lat | default: notice.location.latitude }}, "lon": {{ notice.location.lon | default: notice.location.lng | default: notice.location.longitude }} }{% else %}null{% endif %}
 }
 </script>
+<script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/markers-in-view.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/notice-map.js' | relative_url }}"></script>
 

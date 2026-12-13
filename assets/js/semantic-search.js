@@ -410,10 +410,15 @@
    * blank is confusing, and a small line of text beside the input is easy to miss
    * when the user's attention is on the map itself.
    *
-   * The overlay is a direct child of the map container, not of a Leaflet pane, so
-   * it stays centred instead of being translated away when the map is panned.
-   * It does not intercept pointer events except on its button, so the map remains
-   * fully draggable while the notice is showing.
+   * The overlay sits outside the Leaflet panes, so it stays centred instead of
+   * being translated away when the map is panned. It does not intercept pointer
+   * events except on its button, so the map remains fully draggable while the
+   * notice is showing.
+   *
+   * Tab order (placeNotice): it goes in Leaflet's control container straight
+   * after the top-left corner, so while shown it is the stop after the search
+   * box's clear button and before the markers-in-view list and the other
+   * controls. Hidden, it is display:none and not a tab stop at all.
    *
    * @param {L.Map} mapInstance
    */
@@ -464,7 +469,30 @@
     inner.appendChild(noticeHintEl);
     inner.appendChild(clear);
     noticeEl.appendChild(inner);
-    mapContainer.appendChild(noticeEl);
+    placeNotice(mapInstance, mapContainer, noticeEl);
+  }
+
+  /**
+   * Puts the notice in the DOM right after the map's top-left control corner
+   * (filter button, search input, clear button), ahead of anything already
+   * placed after that corner, such as the markers-in-view list. The control
+   * container is not positioned and has no z-index, so the notice's absolute
+   * position and stacking (_search-box.scss) still resolve against the map
+   * container: it looks exactly as it did as the container's last child.
+   * Without Leaflet's control container it falls back to the map container.
+   *
+   * @param {L.Map} mapInstance
+   * @param {HTMLElement} mapContainer
+   * @param {HTMLElement} el
+   */
+  function placeNotice(mapInstance, mapContainer, el) {
+    var controls = mapInstance._controlContainer;
+    var corner = mapInstance._controlCorners && mapInstance._controlCorners.topleft;
+    if (controls && corner && corner.parentNode === controls && controls.parentNode === mapContainer) {
+      controls.insertBefore(el, corner.nextSibling);
+    } else {
+      mapContainer.appendChild(el);
+    }
   }
 
   /**

@@ -59,6 +59,21 @@
   }
 
   /**
+   * Gets the translated name of a spot type, falling back to German, then to
+   * the slug itself. Also used for the marker's accessible name.
+   *
+   * @param {string} spotTypeSlug - The spot type slug
+   * @param {string} locale - 'de' or 'en'
+   * @returns {string}
+   */
+  function getSpotTypeName(spotTypeSlug, locale) {
+    if (spotTypeSlug && Object.prototype.hasOwnProperty.call(spotTypeNames, spotTypeSlug)) {
+      return spotTypeNames[spotTypeSlug][locale] || spotTypeNames[spotTypeSlug]['de'] || spotTypeSlug;
+    }
+    return spotTypeSlug;
+  }
+
+  /**
    * Gets localized labels based on locale
    * 
    * @param {string} locale - Current locale ('de' or 'en')
@@ -139,10 +154,7 @@
       var escapedSlug = spot.slug ? PaddelbuchHtmlUtils.escapeHtml(spot.slug) : '';
 
       // Look up translated spot type category label
-      var spotTypeLabel = spotTypeSlug;
-      if (spotTypeSlug && Object.prototype.hasOwnProperty.call(spotTypeNames, spotTypeSlug)) {
-        spotTypeLabel = spotTypeNames[spotTypeSlug][locale] || spotTypeNames[spotTypeSlug]['de'] || spotTypeSlug;
-      }
+      var spotTypeLabel = getSpotTypeName(spotTypeSlug, locale);
 
       // Outer wrapper (marker.click tracking moved to beacon dispatch in layer-control.js)
       html.push('<div>');
@@ -153,8 +165,8 @@
       html.push(PaddelbuchHtmlUtils.escapeHtml(spotTypeLabel));
       html.push('</div>');
 
-      // Title (matches Gatsby .popup-title > h1)
-      html.push('<span class="popup-title"><h1>' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h1></span>');
+      // Title (.popup-title > h2.h1: looks like the Gatsby h1, but the page keeps one h1)
+      html.push('<span class="popup-title"><h2 class="h1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
 
       // Description
       var description = spot.description || spot.description_excerpt;
@@ -166,20 +178,22 @@
         }
       }
 
-      // Navigate button (matches Gatsby structure: button > a)
+      // More details link, styled as a button (a.popup-btn.popup-btn-right).
+      // First in the DOM, so it is the first tab stop and the initial focus
+      // (map-a11y.js); it floats right, so Navigate still shows on the left.
+      if (spot.slug) {
+        html.push('<a class="popup-btn popup-btn-right" href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/" ');
+        html.push('data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
+        html.push(labels.moreDetails + '</a>');
+      }
+
+      // Navigate link, styled as a button (a.popup-btn; one tab stop per action)
       var lat = spot.location ? (spot.location.lat || spot.location.latitude) : null;
       var lon = spot.location ? (spot.location.lon || spot.location.lng || spot.location.longitude) : null;
       if (lat !== null && lon !== null) {
-        html.push('<button type="button" class="popup-btn" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="' + escapedSlug + '">');
-        html.push('<a href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '" ');
-        html.push('target="_blank" rel="noopener noreferrer">' + labels.navigate + '</a></button>');
-      }
-
-      // More details button (matches Gatsby structure: button.popup-btn-right > a)
-      if (spot.slug) {
-        html.push('<button class="popup-btn popup-btn-right" data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
-        html.push('<a href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/">');
-        html.push(labels.moreDetails + '</a></button>');
+        html.push('<a class="popup-btn" href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '" ');
+        html.push('target="_blank" rel="noopener noreferrer" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="' + escapedSlug + '">');
+        html.push(labels.navigate + '</a>');
       }
 
       html.push('</div>');
@@ -216,7 +230,7 @@
     html.push('</div>');
     
     // Title
-    html.push('<span class="popup-title"><h1>' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h1></span>');
+    html.push('<span class="popup-title"><h2 class="h1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
     
     // Description (rejection reason)
     var description = spot.description || spot.description_excerpt;
@@ -225,11 +239,11 @@
       html.push('<div><p>' + PaddelbuchHtmlUtils.escapeHtml(plainText) + '</p></div>');
     }
     
-    // More details button (matches regular spot popup: button.popup-btn-right > a)
+    // More details link (matches regular spot popup: a.popup-btn.popup-btn-right)
     if (spot.slug) {
-      html.push('<button class="popup-btn popup-btn-right" data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
-      html.push('<a href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/">');
-      html.push(labels.moreDetails + '</a></button>');
+      html.push('<a class="popup-btn popup-btn-right" href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/" ');
+      html.push('data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
+      html.push(labels.moreDetails + '</a>');
     }
 
     html.push('</div>');
@@ -241,7 +255,8 @@
     generateSpotPopupContent: generateSpotPopupContent,
     generateRejectedSpotPopupContent: generateRejectedSpotPopupContent,
     getIconPath: getIconPath,
-    getLabels: getLabels
+    getLabels: getLabels,
+    getSpotTypeName: getSpotTypeName
   };
 
   // Dual_Export: expose the same public API to Node/Jest via module.exports so tests

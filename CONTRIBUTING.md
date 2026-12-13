@@ -35,6 +35,7 @@ Use descriptive branch names with a prefix:
 3. Ensure your changes work in both German and English locales
 4. If you've changed any Jekyll plugins, run the RSpec suite
 5. If you've changed any JavaScript, run the Jest suite
+6. If you've changed a map, popup, control or style, check it with the keyboard (Tab, Enter, Escape, `+` / `-`) and run the browser tests; mouse and touch users must see no change from keyboard-only styles
 
 ### Running Tests
 
@@ -47,7 +48,23 @@ npm test
 
 # Property-based tests only
 npm run test:property
+
+# Playwright browser tests (local only; build _site/ first, see docs/testing.md)
+npm run test:browser
 ```
+
+### Pre-push Check
+
+The Amplify build runs only Jest. `scripts/pre-push-checks.sh` (or `npm run test:all`) runs everything in about 3 minutes: Ruby 4.0.9 via chruby, Jest, RSpec, a site build with your `.env.development` (see `.env.example` and [Working Without Contentful Access](#working-without-contentful-access)), pytest and the Playwright browser tests. It stops at the first failure and says which step failed and how to rerun it. Details are in [docs/testing.md](docs/testing.md#pre-push-check).
+
+To run it on every `git push`, enable the hook once per clone (worktrees of the clone inherit it):
+
+```bash
+git config core.hooksPath .githooks          # enable
+git config --unset core.hooksPath            # disable
+```
+
+`PRE_PUSH_SKIP_BROWSER=1 git push` skips the build and browser tests with a warning, as an escape hatch. `git push --no-verify` skips the hook entirely.
 
 ### Submitting a Pull Request
 
@@ -78,6 +95,8 @@ See [docs/architecture.md](docs/architecture.md) for a detailed architecture gui
 - `_i18n/` — Translation strings (German and English)
 - `spec/` — Ruby tests (RSpec)
 - `_tests/` — JavaScript tests (Jest)
+- `_tests/browser/` - Playwright browser tests (local only, see [docs/testing.md](docs/testing.md))
+- `.githooks/` - Opt-in pre-push hook (see [Pre-push Check](#pre-push-check))
 - `scripts/` — Build helpers and one-off data processing scripts
 
 ## Coding Standards
@@ -99,6 +118,7 @@ See [docs/architecture.md](docs/architecture.md) for a detailed architecture gui
 
 - Follow the existing directory structure: `settings/`, `util/`, `components/`, `pages/`
 - Use the colour variables defined in `_sass/settings/_paddelbuch_colours.scss`
+- Give new focusable controls the site's keyboard focus ring with the `focus-ring-inset` mixin (`_sass/util/_focus-ring.scss`) under `:focus-visible` only
 - Bootstrap 5 is available as a dependency
 
 ### HTML / Liquid
@@ -106,6 +126,7 @@ See [docs/architecture.md](docs/architecture.md) for a detailed architecture gui
 - Use the `{% t %}` tag for all user-visible strings (translations in `_i18n/de.yml` and `_i18n/en.yml`)
 - Ensure all new pages work in both German and English
 - Use semantic HTML and include appropriate ARIA attributes
+- Keep maps keyboard-accessible: see "Keyboard and screen-reader access" in [docs/frontend.md](docs/frontend.md)
 
 ## Internationalisation (i18n)
 

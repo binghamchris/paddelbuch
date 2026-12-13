@@ -53,6 +53,9 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `map-data-init.js` | Orchestrates layer creation, tile-based data loading, filter setup (including `spotTipType` match function), and layer control |
 | `data-loader.js` | Fetches spatial tile JSON files based on the current map viewport |
 | `spatial-utils.js` | GeoJSON geometry utilities (centroid calculation, bounds checking) |
+| `map-a11y.js` | Keyboard access shared by every map: moves the control container before the panes in the DOM (tab order only), names markers (`nameMarker`, templates from `_includes/map-a11y-config.html`), moves focus into a popup opened from the keyboard, and closes it with Escape, returning focus to the opener; zooms the focused map with `+` / `-` on any keyboard layout. See "Keyboard and screen-reader access" below |
+| `markers-in-view.js` | The keyboard path to the map's selectable items: a list of the named spots, event notices and obstacles in the map view, hidden until it has keyboard focus |
+| `skip-links.js` | Moves focus to the target of the skip links in `_includes/skip-links.html` |
 
 ### Filtering System
 
@@ -109,11 +112,49 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `statistics-dashboard.js` | Statistics dashboard: Chart.js horizontal bar charts for spot types, obstacles, protected areas, craft types |
 | `obstacle-portage-dashboard.js` | Obstacle portage routes dashboard: renders portage route data on a map |
 
+## Keyboard and screen-reader access
+
+Every marker is created with `keyboard: false`, so markers are not tab stops (there are about 600 on the home map), and gets an accessible name from its data, for example "Einstiegsort: Bootsrampe Speck, Nur Einstieg" (`map.marker_*` keys in `_i18n`). There is no marker clustering; each spot stays its own marker.
+
+Keyboard and screen-reader users reach the map's items through the markers-in-view list (`markers-in-view.js`, labelled "Einträge im Kartenausschnitt" / "Items in map view"). It lists every named, popup-bearing layer that is on the map and inside the view: spot and event-notice markers and obstacles, each named type first ("Hindernis: Aarberg Stauwehr"). Membership is read from the map itself, so every filter applies by construction: filter dimensions and search (the filter engine adds and removes spot markers), the layer toggles, the zoom-12 rule for obstacles, notice dates and the rejected-spots toggle. Protected areas, portage routes, notice areas and dashboard waterways are not named, so they are not listed. Lines and polygons are ordered by their point nearest the map centre.
+
+The list sits in Leaflet's control container right after the top-left corner, so it is the tab stop after the search box (or the filter button without search, or first in the map on dashboards). It carries Bootstrap's `.visually-hidden-focusable` and shows only while it has focus. Collapsed it is one tab stop naming the count; expanded it lists up to 50 items nearest the map centre, across all types. An entry does what a click on the item does; focus then moves to the popup's primary action ("Weitere Details"), and Escape brings it back to the entry. The list refreshes on `moveend`, `zoomend` and layer changes (debounced), which covers filters, toggles and search results.
+
+Focus moves into a popup only after keyboard input. A popup opened by mouse or touch leaves focus where it was, so mouse and touch users see no focus ring.
+
+Escape closes what is open, innermost first: inside a popup it closes the popup and returns focus to the element that opened it (`map-a11y.js`); inside the expanded items list it collapses the list and focuses its toggle (`markers-in-view.js`); inside the open filter panel it collapses the panel and focuses the filter button (`filter-panel.js`).
+
+Each popup action is a single `a.popup-btn` link that carries its own `data-tinylytics-event` (no `<button><a>` nesting), so it is one tab stop. Popup titles are `h2` elements styled with Bootstrap's `.h1` (`<h2 class="h1">`), so they look as before.
+
+The map itself is a tab stop (Leaflet's keyboard handler: arrow keys pan, Esc closes a popup). `+` / `-` zoom one level, read from the typed character (`event.key`: `+` or `=` in, `-` or `_` out, numpad included), so they work on every layout, including Swiss keyboards where `+` is Shift+1; Shift does not change the step, and with Ctrl, Meta or Alt held the key is left to the browser. `map-a11y.js` turns off Leaflet's own keyCode-based zoom keys per map (`disableLeafletZoomKeys`) because Leaflet 1.9 misses Swiss `+`, zooms 3 levels with Shift and zooms out on the `6` key. While the map has keyboard focus, `map-a11y.js` sets `.pb-map-keyboard-focus` on the container, which draws a square two-tone ring inside the map edge and shows a short keyboard hint (`map.keyboard_hint` in `_i18n`) in the top-left corner below the controls. The container's `aria-describedby` points at the hint, so screen readers read it once when the map gets focus; it is not a tab stop and not a live region. A mouse click shows neither (Leaflet focuses the container on mousedown, so `:focus-visible` is not used for this).
+
+Keyboard focus rings on the map controls, the items list, popup actions and the popup close button use the same two tones (`$focus-ring-outer`, `$focus-ring-inner` in `_paddelbuch_colours.scss`), drawn inside the element with square corners so overflowing containers cannot clip them (`_sass/components/_a11y.scss`). The details page buttons (close X, Navigate, Copy) and the dashboard switcher buttons draw the same ring: all of them include the `focus-ring-inset` mixin (`_sass/util/_focus-ring.scss`) under `:focus-visible`. A popup opened from the keyboard focuses its primary action ("Weitere Details"); spot popups put that link first in the DOM, then "Navigieren zu", while keeping the visual order. The search box's central notice sits right after the clear button in the tab order while shown.
+
+Header dropdown items use them too (`_sass/components/_header.scss`): on keyboard focus an item keeps the mouse-hover look (navy text on Bootstrap's light hover background) with the two-tone ring inside it, bands swapped (white at the edge against the navy menu, navy inside against the light item). The current language item keeps its blue background and white text.
+
+Skip links (`_includes/skip-links.html`) are the first tab stops: "Zur Suche springen" on home (when search is enabled) and "Zu den Details springen" on detail pages. Maps carry `role="region"` with a localised label (`map.home_map_label`, `map.dashboard_map_label` and the existing detail page labels). Header focus uses `$header-focus-ring` on `:focus-visible` only: the logo and top-level nav links, and the skip link, which draws it outside itself because the two-tone ring would merge with its navy border and white fill. The search box's clear button has a single square `$focus-ring-outer` outline, like the input around it (`_search-box.scss`).
+
+### Adding keyboard access to a map
+
+Every map page does three things. `_tests/unit/map-a11y-templates.test.js` checks the first two, `_tests/unit/map-a11y-wiring.test.js` the third:
+
+1. includes `_includes/map-a11y-config.html` (marker names, list labels and the hint as JSON; `map-init.html`, `detail-map-layers.html` and `offene-daten/datenqualitaet.html` do this);
+2. loads `map-a11y.js` and `markers-in-view.js` before the script that creates the map;
+3. creates the map with `paddelbuch-map.js` or `dashboard-map.js`, which call `PaddelbuchMapA11y.moveControlsFirst`, `PaddelbuchMapA11y.attachKeyboard` and `PaddelbuchMarkersInView.attach`. Without the two modules the map still works, without keyboard access.
+
+`map-a11y.js` keeps its own copy of the strings (`DEFAULT_STRINGS`) for a page without the config block. A test requires it to equal `_i18n`, so change both together.
+
+Rules for new map UI:
+
+- Mouse and touch users must see no change. Keyboard-only styles go under `:focus-visible` or `.pb-map-keyboard-focus`, and focus moves only after keyboard input, always with `preventScroll`.
+- A new marker is created with `keyboard: false` and named with `PaddelbuchMapA11y.nameMarker`, so it is listed in the items list instead of being a tab stop.
+- A new focusable control on a map or details pane takes the site ring with `@include focus-ring-inset;` under `:focus-visible` (`@use "../util/focus-ring" as *;`). Its colours come from `$focus-ring-outer` and `$focus-ring-inner` in `_paddelbuch_colours.scss`.
+
 ## Map Initialisation Flow
 
 On the homepage, the map initialisation follows this sequence:
 
-1. `home-map.js` consumes the one-time restore marker via `home-view-memory.js`. If the visitor arrived through a details page's close button and the saved view is valid, `paddelbuch-map.js` creates the Leaflet map at that view; otherwise at the default view. Either way it adds Swiss bounds and the tile layer, and `home-map.js` then wires details links to save the view
+1. `home-map.js` consumes the one-time restore marker via `home-view-memory.js`. If the visitor arrived through a details page's close button and the saved view is valid, `paddelbuch-map.js` creates the Leaflet map at that view; otherwise at the default view. Either way it adds Swiss bounds, the tile layer and the locate control, then wires keyboard access (`map-a11y.js`, `markers-in-view.js`; see "Keyboard and screen-reader access"), and `home-map.js` then wires details links to save the view
 2. `map-data-init.js` reads the `mapDataConfig` JSON (injected by `PrecomputeGenerator`) and:
    - Creates Leaflet layer groups for each data layer (spots by type, obstacles, protected areas, notices)
    - Initialises the `data-loader` with the tile index URL
@@ -202,6 +243,14 @@ The `_includes/detail-close-btn.html` partial renders the X at the top right of 
 - Carries `data-tinylytics-event="detail.close"` with the page type as the value, written at build time.
 - Placement: the X sits at the top right of every pane. On spot pages it is in the type row (absolutely positioned, so the icon and label do not move), and the Navigate button is in the title row, which wraps the title beside it. On waterway, obstacle and notice pages it is at the right of the title row, centred on the title's first line; the title reserves room for it and wraps before reaching it, and the title's underline still spans the full pane width.
 
+### skip-links.html
+
+The `_includes/skip-links.html` partial, included first in `<body>` by `_layouts/default.html`, renders one skip link with Bootstrap's `.visually-hidden-focusable`: to `#spot-search-input` on the home page when `site.search_enabled`, to `#detail-pane` on pages whose `pageName` contains `-details`, and nothing elsewhere. It loads `skip-links.js`, which focuses the target (giving a non-focusable one `tabindex="-1"`) without changing the URL; without the script the link is a plain in-page anchor.
+
+### map-a11y-config.html
+
+The `_includes/map-a11y-config.html` partial renders the `#map-a11y-config` JSON block: the marker name templates (`map.marker_*`), the items list labels (`map.in_view_*`) and the keyboard hint (`map.keyboard_hint`), read by `map-a11y.js` and `markers-in-view.js`. See "Adding keyboard access to a map" above.
+
 ## Colour System
 
 Colours are defined in SCSS (`_sass/settings/_paddelbuch_colours.scss`) and made available to JavaScript through a two-step process:
@@ -223,12 +272,16 @@ _sass/
 │   ├── _fonts.scss                  ← Font family definitions
 │   └── _settings.scss               ← Barrel file
 ├── util/
+│   ├── _focus-ring.scss             ← focus-ring-inset mixin (keyboard focus ring), imported with @use where needed
 │   ├── _helpers.scss                ← Utility classes
 │   └── _util.scss                   ← Barrel file
 ├── components/
+│   ├── _a11y.scss                   ← Skip link, items-in-view list, map keyboard focus rings and hint
 │   ├── _header.scss                 ← Site navigation
 │   ├── _map.scss                    ← Map container and controls
 │   ├── _filter-panel.scss           ← Filter panel UI
+│   ├── _search-box.scss             ← Semantic search box and its central notice
+│   ├── _detail-close-btn.scss       ← Details pane close X
 │   ├── _container.scss              ← Layout containers
 │   ├── _waterway-list.scss          ← Waterway list pages
 │   ├── _dashboard-legend.scss       ← Shared legend styles for data quality dashboards
