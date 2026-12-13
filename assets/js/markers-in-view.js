@@ -106,7 +106,11 @@
     var controls = map._controlContainer;
     var corner = map._controlCorners && map._controlCorners.topleft;
     if (controls && corner && corner.parentNode === controls) {
-      controls.insertBefore(root, corner.nextSibling);
+      // The search box's central notice (semantic-search.js placeNotice) also
+      // sits after the corner and comes first: it follows the clear button.
+      var ref = corner.nextSibling;
+      while (ref && ref.classList && ref.classList.contains('map-search-notice')) ref = ref.nextSibling;
+      controls.insertBefore(root, ref);
     } else if (controls && controls.parentNode === container) {
       container.insertBefore(root, controls.nextSibling);
     } else {

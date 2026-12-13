@@ -12,6 +12,8 @@
  *   home without search, detail pages), first in the map when there is
  *   neither (case 3: dashboards); zoom, locate and attribution come after it.
  * - Escape closes the filter panel and returns focus to its toggle.
+ * - The search box's central notice (no results, search unavailable) is,
+ *   while shown, the tab stop after the clear button; hidden, it is none.
  * - Keyboard focus rings: the filter button shows one on keyboard focus and
  *   none after a mouse click; popup action links get a square ring drawn
  *   inside the link, visible on all four sides.
@@ -296,6 +298,68 @@ async function ringWhiteBySide(page, locator) {
       left: best(k => band(ys.map(i => [k, i]))), right: best(k => band(ys.map(i => [w - 1 - k, i])))
     };
   }, png);
+}
+
+// Answers the search API (any request to the configured invalid host) with
+// `handler`, after a CORS preflight the browser may send for the API key.
+async function routeSearch(page, handler) {
+  await page.route('https://search.paddelbuch.invalid/**', route => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, OPTIONS' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    return handler(route, cors);
+  });
+}
+
+// From the filter button, the next `n` tab stops as short names.
+async function stopsAfterFilter(page, n) {
+  await page.locator('.filter-panel-toggle').focus();
+  const names = [];
+  for (let i = 0; i < n; i++) {
+    await page.keyboard.press('Tab');
+    names.push(await page.evaluate(() => {
+      const el = document.activeElement;
+      return el.id || (typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName.toLowerCase());
+    }));
+  }
+  return names;
+}
+
+for (const [label, handler, button] of [
+  ['no results', (route, cors) => route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '[]' }), /Suche l\u00f6schen|l\u00f6schen/i],
+  ['search unavailable (network failure)', (route) => route.abort('failed'), null],
+  ['search unavailable (HTTP 503)', (route, cors) => route.fulfill({ status: 503, headers: cors, contentType: 'application/json', body: '{"message":"Service Unavailable"}' }), null]
+]) {
+  test(`search notice, ${label}: it is the stop after the clear button, and gone from the tab order once hidden`, async ({ page }) => {
+    test.setTimeout(60000);
+    await routeSearch(page, handler);
+    await openHome(page);
+    test.skip(!(await page.locator('#spot-search-input').count()), 'no search box in this build');
+    await page.locator('#spot-search-input').fill('zzzzqx');
+    await expect(page.locator('.map-search-notice')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('.map-search-notice-inner')).toHaveAttribute('role', 'status');
+    await expect(page.locator('.map-search-notice-inner')).toHaveAttribute('aria-live', 'polite');
+    if (button) await expect(page.locator('.map-search-notice-clear')).toHaveText(button);
+    // Shown on screen where it always was: centred in the map.
+    const pos = await page.evaluate(() => {
+      const n = document.querySelector('.map-search-notice').getBoundingClientRect();
+      const m = document.getElementById('map').getBoundingClientRect();
+      return { dx: Math.abs((n.left + n.right) / 2 - (m.left + m.right) / 2), dy: Math.abs((n.top + n.bottom) / 2 - (m.top + m.bottom) / 2) };
+    });
+    expect(pos.dx).toBeLessThanOrEqual(1);
+    expect(pos.dy).toBeLessThanOrEqual(1);
+
+    const shown = await stopsAfterFilter(page, 4);
+    console.log('Tab stops after the filter button, notice shown (' + label + '): ' + shown.join(', '));
+    expect(shown).toEqual(['spot-search-input', 'search-box-clear', 'map-search-notice-clear', 'markers-in-view-toggle']);
+
+    // Hide it: Escape in the search box clears the search and the notice.
+    await page.locator('#spot-search-input').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.map-search-notice')).toBeHidden();
+    const hidden = await stopsAfterFilter(page, 2);
+    console.log('Tab stops after the filter button, notice hidden: ' + hidden.join(', '));
+    expect(hidden).toEqual(['spot-search-input', 'markers-in-view-toggle']);
+  });
 }
 
 test('filter button: a visible ring on keyboard focus, none after a mouse click', async ({ page }) => {
