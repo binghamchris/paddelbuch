@@ -163,17 +163,17 @@ describe('Feature: tinylytics-event-tracking, Property 1: Spot popup event track
         const markerClick = attrs.find(a => a.event === 'marker.click');
         expect(markerClick).toBeUndefined();
 
-        // popup.navigate on button (spot has location) — preserved (Property 4)
+        // popup.navigate on the a.popup-btn link (spot has location) — preserved (Property 4)
         const popupNav = attrs.find(a => a.event === 'popup.navigate');
         expect(popupNav).toBeDefined();
         expect(popupNav.value).toBe(escapedSlug);
-        expect(popupNav.tag).toBe('button');
+        expect(popupNav.tag).toBe('a');
 
-        // popup.details on button (spot has slug) — preserved (Property 4)
+        // popup.details on the a.popup-btn link (spot has slug) — preserved (Property 4)
         const popupDetails = attrs.find(a => a.event === 'popup.details');
         expect(popupDetails).toBeDefined();
         expect(popupDetails.value).toBe(escapedSlug);
-        expect(popupDetails.tag).toBe('button');
+        expect(popupDetails.tag).toBe('a');
       }),
       { numRuns: 100 }
     );
@@ -210,11 +210,11 @@ describe('Feature: tinylytics-event-tracking, Property 2: Rejected spot popup ev
         const markerClick = attrs.find(a => a.event === 'marker.click');
         expect(markerClick).toBeUndefined();
 
-        // popup.details on button — preserved (Property 4)
+        // popup.details on the a.popup-btn link — preserved (Property 4)
         const popupDetails = attrs.find(a => a.event === 'popup.details');
         expect(popupDetails).toBeDefined();
         expect(popupDetails.value).toBe(escapedSlug);
-        expect(popupDetails.tag).toBe('button');
+        expect(popupDetails.tag).toBe('a');
 
         // Should NOT have popup.navigate (rejected spots have no navigate button)
         const popupNav = attrs.find(a => a.event === 'popup.navigate');
@@ -255,11 +255,11 @@ describe('Feature: tinylytics-event-tracking, Property 3: Obstacle popup event t
         const markerClick = attrs.find(a => a.event === 'marker.click');
         expect(markerClick).toBeUndefined();
 
-        // popup.details on button — preserved (Property 4)
+        // popup.details on the a.popup-btn link — preserved (Property 4)
         const popupDetails = attrs.find(a => a.event === 'popup.details');
         expect(popupDetails).toBeDefined();
         expect(popupDetails.value).toBe(escapedSlug);
-        expect(popupDetails.tag).toBe('button');
+        expect(popupDetails.tag).toBe('a');
       }),
       { numRuns: 100 }
     );
@@ -296,11 +296,11 @@ describe('Feature: tinylytics-event-tracking, Property 4: Event notice popup eve
         const markerClick = attrs.find(a => a.event === 'marker.click');
         expect(markerClick).toBeUndefined();
 
-        // popup.details on button — preserved (Property 4)
+        // popup.details on the a.popup-btn link — preserved (Property 4)
         const popupDetails = attrs.find(a => a.event === 'popup.details');
         expect(popupDetails).toBeDefined();
         expect(popupDetails.value).toBe(escapedSlug);
-        expect(popupDetails.tag).toBe('button');
+        expect(popupDetails.tag).toBe('a');
       }),
       { numRuns: 100 }
     );

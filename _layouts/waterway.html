@@ -24,11 +24,11 @@ pageName: waterway-details
   <div class="row">
     <!-- Map Column (8 cols on large screens) -->
     <div class="col-lg-8 p-0">
-      <div id="waterway-map" class="map" role="img" aria-label="{% t map.waterway_map_label %}"></div>
+      <div id="waterway-map" class="map" role="region" aria-label="{% t map.waterway_map_label %}"></div>
     </div>
     
     <!-- Details Panel (4 cols on large screens) -->
-    <div class="col-lg-4 waterway-details">
+    <div id="detail-pane" class="col-lg-4 waterway-details">
       <!-- Waterway Title, with the close button at the right (detail-close-button spec) -->
       <div class="detail-title-row">
         {% include detail-close-btn.html page_type="waterway" variant="title" %}
@@ -52,6 +52,8 @@ pageName: waterway-details
   "geometry": {% if waterway.geometry %}{{ waterway.geometry | jsonify }}{% else %}null{% endif %}
 }
 </script>
+<script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/markers-in-view.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/waterway-map.js' | relative_url }}"></script>
 

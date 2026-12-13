@@ -37,6 +37,9 @@
 <script src="{{ '/assets/js/data-loader.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/zoom-layer-manager.js' | relative_url }}"></script>
 
+<!-- Marker names and markers-in-view labels (read when markers are created) -->
+{% include map-a11y-config.html %}
+
 <!-- Map data configuration as CSP-safe JSON data element -->
 <script type="application/json" id="map-data-config">
 {{ site.data.map_data_config_json }}

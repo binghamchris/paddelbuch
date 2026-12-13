@@ -67,12 +67,42 @@ header {
     }
   }
 
-  .dropdown-item:hover .nav-link{
-    color: $swisscanoe-blue !important; // Override Bootstrap .nav-link color on hover state
+  // Hover text colour. Bootstrap already gives :focus the hover background,
+  // so keyboard focus takes the hover text colour too (it was white on that
+  // light background). Not on the current language (.active) or while
+  // pressed (:active): Bootstrap gives those a blue background, on which
+  // white is readable and navy is not (3.55:1).
+  .dropdown-item:hover .nav-link,
+  .dropdown-item:focus:not(.active):not(:active) .nav-link {
+    color: $swisscanoe-blue !important; // Override Bootstrap .nav-link color on hover and focus
+  }
+
+  // Keyboard focus ring on dropdown items: the square two-tone ring drawn
+  // inside the element, with the bands the other way round from _a11y.scss.
+  // The item edge meets the navy menu, so the outer band is white (15.99:1
+  // on the menu) and the navy band sits 2px further in, on the item's own
+  // light background (15.17:1 on #f8f9fa). In _a11y.scss order the navy band
+  // would merge with the menu and the white one with the item. On the blue
+  // .active item (#0d6efd) white is 4.50:1 and navy 3.55:1. The header ring
+  // ($header-focus-ring) is only 1.91:1 on #f8f9fa.
+  .dropdown-item:focus-visible {
+    outline: 2px solid $focus-ring-outer;
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 2px $focus-ring-inner;
   }
 
   .nav-link {
     color: $white !important; // Override Bootstrap .nav-link default color
+  }
+
+  // Keyboard focus ring (UX finding C04). :focus-visible only, so a mouse
+  // click or hover looks as before; replaces Bootstrap's 25%-opacity
+  // box-shadow and the browser's default ring, both too faint on navy.
+  .navbar-brand:focus-visible,
+  .navbar-nav > .nav-item > .nav-link:focus-visible {
+    outline: 2px solid $header-focus-ring;
+    outline-offset: 2px;
+    box-shadow: none;
   }
 
   .paddelbuch-logo {

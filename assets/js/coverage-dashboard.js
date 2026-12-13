@@ -200,7 +200,7 @@
     html += '</div>';
 
     // Title: waterway name
-    html += '<span class="popup-title"><h1>' + escapeHtml(metric.name) + '</h1></span>';
+    html += '<span class="popup-title"><h2 class="h1">' + escapeHtml(metric.name) + '</h2></span>';
 
     return html;
   }

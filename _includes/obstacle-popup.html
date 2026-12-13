@@ -20,7 +20,7 @@
 {% assign obstacle = include.obstacle %}
 {% assign current_locale = include.locale | default: site.lang | default: 'de' %}
 
-<span class="popup-title"><h1>{{ obstacle.name | escape }}</h1></span>
+<span class="popup-title"><h2 class="h1">{{ obstacle.name | escape }}</h2></span>
 
 <!-- Portage Possibility Status (Requirement 5.3) -->
 <table>
@@ -44,10 +44,7 @@
 
 <!-- More Details Link (Requirement 5.3) -->
 {% if obstacle.slug %}
-<button class="popup-btn popup-btn-right obstacle-details-btn" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ obstacle.slug }}">
-  <a class="popup-btn-right" hreflang="{{ current_locale }}"
-     href="{{ locale_prefix | append: '/hindernisse/' | append: obstacle.slug | append: '/' }}">
-    {% if current_locale == 'en' %}More details{% else %}Weitere Details{% endif %}
-  </a>
-</button>
+<a class="popup-btn popup-btn-right obstacle-details-btn" hreflang="{{ current_locale }}"
+   href="{{ locale_prefix | append: '/hindernisse/' | append: obstacle.slug | append: '/' }}"
+   data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ obstacle.slug }}">{% if current_locale == 'en' %}More details{% else %}Weitere Details{% endif %}</a>
 {% endif %}

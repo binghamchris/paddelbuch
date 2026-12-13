@@ -47,6 +47,17 @@ The site enforces `script-src 'self'` and `style-src 'self'`. This means:
 
 Third-party libraries (Bootstrap, Leaflet, Chart.js, MapLibre GL) are installed via npm but copied to `assets/js/vendor/` and `assets/css/vendor/` by build scripts. Never reference CDN URLs.
 
+## Keyboard and Screen-Reader Access
+
+Every map is keyboard-accessible through `map-a11y.js` and `markers-in-view.js`. When changing map code:
+
+- Mouse and touch users must see no change. Keyboard-only styles go under `:focus-visible` or `.pb-map-keyboard-focus`; move focus only after keyboard input, always with `{ preventScroll: true }`
+- Create markers with `keyboard: false` and name them with `PaddelbuchMapA11y.nameMarker(marker, label)`; the items-in-view list is their keyboard path, so they must not be tab stops
+- Load `map-a11y.js` and `markers-in-view.js` before the script that creates the map, and include `_includes/map-a11y-config.html` on the page
+- Popup actions are single `a.popup-btn` links (no `<button><a>`); the primary action is `.popup-btn-right` and is focused when a popup opens from the keyboard
+- New strings for these modules go in `_i18n` (both locales), `map-a11y-config.html` and `DEFAULT_STRINGS` in `map-a11y.js`; a test requires them to match
+- See "Keyboard and screen-reader access" in `docs/frontend.md`
+
 ## Key Rules
 
 - Write browser-compatible ES5/ES6 — no transpilation available

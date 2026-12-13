@@ -18,7 +18,7 @@
 {% assign current_locale = include.locale | default: site.lang | default: 'de' %}
 
 <!-- Notice Name (Requirement 7.3) -->
-<span class="popup-title"><h1>{{ notice.name | escape }}</h1></span>
+<span class="popup-title"><h2 class="h1">{{ notice.name | escape }}</h2></span>
 
 <!-- Dates Table (Requirement 7.3) -->
 <table class="popup-details-table popup-eventnotice-table">
@@ -40,10 +40,7 @@
 
 <!-- More Details Button (Requirement 7.3) -->
 {% if notice.slug %}
-<button class="popup-btn popup-btn-right" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ notice.slug }}">
-  <a class="popup-btn-right" hreflang="{{ current_locale }}"
-     href="{{ locale_prefix }}/gewaesserereignisse/{{ notice.slug }}/">
-    {% if current_locale == 'en' %}More details{% else %}Weitere Details{% endif %}
-  </a>
-</button>
+<a class="popup-btn popup-btn-right" hreflang="{{ current_locale }}"
+   href="{{ locale_prefix }}/gewaesserereignisse/{{ notice.slug }}/"
+   data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ notice.slug }}">{% if current_locale == 'en' %}More details{% else %}Weitere Details{% endif %}</a>
 {% endif %}

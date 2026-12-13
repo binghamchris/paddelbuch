@@ -1,5 +1,6 @@
 // Components index: forwards each component partial so the entry point can pull
 // them all in with a single `@use "components/components" as *`.
+@forward "a11y";
 @forward "container";
 @forward "dashboard-legend";
 @forward "dashboard-switcher";

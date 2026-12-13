@@ -94,7 +94,7 @@ The `ContentfulFetcher` uses the Contentful Sync API for incremental updates:
 2. On subsequent builds: checks the Sync API with the stored token to detect changes
 3. If no changes: skips the fetch entirely, uses cached `_data/` files
 4. If changes detected and delta items are classifiable: attempts a delta merge
-   - Re-fetches each changed entry individually via the Contentful API
+   - Re-fetches changed entries in batches via `BatchFetcher`: IDs are grouped by content type and requested with `sys.id[in]` filters (300 IDs per request, paged at 1000 entries), falling back to per-entry fetches if a batch fails
    - Maps through `ContentfulMappers.flatten_entry` and upserts rows in the existing YAML data files
    - Looks up deleted entries in the Entry ID Index and removes rows from the corresponding YAML files
    - Falls back to a full fetch if any step fails
@@ -175,6 +175,7 @@ graph TD
     B --> E["filter-panel.js<br/>Filter UI toggle panel"]
     B --> F["layer-control.js<br/>Map layer visibility toggles"]
     B --> G["zoom-layer-manager.js<br/>Show/hide layers based on zoom level"]
+    A --> H["map-a11y.js, markers-in-view.js<br/>Keyboard and screen-reader access"]
 ```
 
 ### Key JavaScript Modules
@@ -182,6 +183,9 @@ graph TD
 | Module | Purpose |
 |--------|---------|
 | `paddelbuch-map.js` | Creates the Leaflet map instance with Swiss bounds |
+| `map-a11y.js` | Keyboard access on every map: marker names, popup focus, Escape, `+` / `-` zoom, map focus ring and keyboard hint |
+| `markers-in-view.js` | Keyboard path to the map's items: a list of the named spots, notices and obstacles in view, shown only on keyboard focus |
+| `skip-links.js` | Moves focus to the target of the skip links |
 | `data-loader.js` | Fetches spatial tiles based on the current viewport |
 | `map-data-init.js` | Orchestrates layer creation, data loading, and filter setup |
 | `filter-engine.js` | Applies multi-dimension AND-logic filters to spot markers |
@@ -243,5 +247,8 @@ The project uses property-based testing extensively alongside traditional unit t
 - **Ruby (RSpec + Rantly)**: Tests for all Jekyll plugins, including property-based tests that verify invariants across random inputs
 - **JavaScript (Jest + fast-check)**: Tests for frontend modules, including property-based tests for map rendering, filter logic, popup generation, and data loading
 - **Python**: CSP inline script detection and preservation tests
+- **Browser (Playwright + axe-core)**: Rendered layout, real keyboard Tab order, focus rings and an accessibility scan against the built `_site/`; local only
+
+Amplify runs only Jest. The pre-push check (`scripts/pre-push-checks.sh`, `npm run test:all`) runs every suite locally.
 
 See [docs/testing.md](testing.md) for the full testing guide.

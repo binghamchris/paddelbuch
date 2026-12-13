@@ -67,8 +67,8 @@
     // Outer wrapper (marker.click tracking moved to beacon dispatch in layer-control.js)
     var html = '<div>';
 
-    // Obstacle name -- matches Gatsby's .popup-title > h1 structure
-    html += '<span class="popup-title"><h1>' + PaddelbuchHtmlUtils.escapeHtml(obstacle.name || 'Obstacle') + '</h1></span>';
+    // Obstacle name -- .popup-title > h2.h1 (looks like Gatsby's h1)
+    html += '<span class="popup-title"><h2 class="h1">' + PaddelbuchHtmlUtils.escapeHtml(obstacle.name || 'Obstacle') + '</h2></span>';
     
     // Portage possibility status in a table -- matches Gatsby's table layout
     html += '<table><tbody>';
@@ -76,12 +76,12 @@
     html += '<td>' + getPortageStatus(obstacle, locale) + '</td></tr>';
     html += '</tbody></table>';
     
-    // Link to obstacle detail page -- matches Gatsby's .popup-btn structure
+    // Link to obstacle detail page, styled as a button (a.popup-btn)
     if (obstacle.slug) {
-      html += '<button class="popup-btn popup-btn-right obstacle-details-btn" data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">';
-      html += '<a class="popup-btn-right" hreflang="' + (locale || 'de') + '" href="' + localePrefix + '/hindernisse/' + encodeURIComponent(obstacle.slug) + '/">';
+      html += '<a class="popup-btn popup-btn-right obstacle-details-btn" hreflang="' + (locale || 'de') + '" href="' + localePrefix + '/hindernisse/' + encodeURIComponent(obstacle.slug) + '/" ';
+      html += 'data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">';
       html += localeStrings.moreDetails;
-      html += '</a></button>';
+      html += '</a>';
     }
 
     html += '</div>';

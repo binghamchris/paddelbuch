@@ -28,13 +28,15 @@ paddelbuch/
 | `_plugins/` | Custom Jekyll plugins (Ruby). ~20 plugins handling CMS sync, API generation, tile generation, collection generation, etc. |
 | `_data/` | YAML data files populated from Contentful during build. Contains `spots.yml`, `waterways.yml`, `obstacles.yml`, `notices.yml`, `protected_areas.yml`, `static_pages.yml`, and `types/` subdirectory for dimension tables. |
 | `_layouts/` | Jekyll page templates: `default`, `spot`, `waterway`, `obstacle`, `notice`, `page` |
-| `_includes/` | Reusable HTML/Liquid partials: map init, popups, detail content, header/footer, filter panel |
+| `_includes/` | Reusable HTML/Liquid partials: map init, popups, detail content, header/footer, filter panel, skip links, map accessibility strings (`map-a11y-config.html`) |
 | `_i18n/` | Translation files: `de.yml` (German, default), `en.yml` (English) |
 | `_sass/` | SCSS organised into `settings/`, `util/`, `components/`, `pages/` |
 | `assets/` | Static assets: `js/` (browser JS modules), `css/`, `images/`, `fonts/` |
-| `scripts/` | Utility scripts: vendor asset copying, font downloading, geometry processing (Python/Ruby/Node) |
+| `scripts/` | Utility scripts: vendor asset copying, font downloading, geometry processing (Python/Ruby/Node), the local pre-push check (`pre-push-checks.sh`) |
 | `spec/` | Ruby tests (RSpec + Rantly property-based tests) |
-| `_tests/` | JavaScript tests (Jest + fast-check): `unit/`, `property/`, `integration/` |
+| `_tests/` | JavaScript tests (Jest + fast-check): `unit/`, `property/`, `integration/`; Playwright browser tests (local only): `browser/` |
+| `tests/` | Python tests (pytest) run against the built `_site/` |
+| `.githooks/` | Opt-in `pre-push` hook that runs `scripts/pre-push-checks.sh` (`git config core.hooksPath .githooks`) |
 | `deploy/` | CloudFormation template for AWS Amplify deployment |
 | `docs/` | Project documentation: architecture, plugins, frontend, content model, testing |
 

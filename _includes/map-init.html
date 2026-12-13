@@ -17,7 +17,9 @@
 {% assign center_lon = include.center_lon | default: 8.226667 %}
 {% assign zoom = include.zoom | default: 8 %}
 
-<div id="{{ map_id }}" class="map"></div>
+<div id="{{ map_id }}" class="map" role="region" aria-label="{% t map.home_map_label %}"></div>
+
+{% include map-a11y-config.html %}
 
 <!-- Map configuration as CSP-safe JSON data element -->
 <script type="application/json" id="map-config">
@@ -33,6 +35,8 @@
   "zoomControl": false
 }
 </script>
+<script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/markers-in-view.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <!-- Home view memory: restores the view a visitor left from via a details page's close button (detail-close-button spec) -->
 <script src="{{ '/assets/js/home-view-memory.js' | relative_url }}"></script>

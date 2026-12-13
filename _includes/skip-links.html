@@ -1,0 +1,23 @@
+<!--
+  Skip Links
+
+  The first tab stops on the page, hidden until focused (Bootstrap's
+  .visually-hidden-focusable). Home: jump to the search box, which a keyboard
+  user otherwise reaches only after the header. Detail pages: jump to the
+  details pane next to the map. Other pages render nothing.
+
+  assets/js/skip-links.js moves focus to the target; without it the link is a
+  plain in-page anchor.
+-->
+{% assign skip_link_target = nil %}
+{% if page.pageName == 'home' and site.search_enabled %}
+  {% assign skip_link_target = 'spot-search-input' %}
+  {% capture skip_link_text %}{% t skip_links.search %}{% endcapture %}
+{% elsif page.pageName contains '-details' %}
+  {% assign skip_link_target = 'detail-pane' %}
+  {% capture skip_link_text %}{% t skip_links.details %}{% endcapture %}
+{% endif %}
+{% if skip_link_target %}
+<a class="skip-link visually-hidden-focusable" href="#{{ skip_link_target }}">{{ skip_link_text }}</a>
+<script src="{{ '/assets/js/skip-links.js' | relative_url }}" defer></script>
+{% endif %}
