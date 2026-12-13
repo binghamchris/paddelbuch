@@ -178,6 +178,8 @@ map:
   loading_failed: "Kartendaten konnten nicht geladen werden"
   loading_failed_hint: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   loading_retry: "Erneut versuchen"
+  filter_title: "Filter"
+  filter_close: "Filter schließen"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:

@@ -340,7 +340,9 @@
       loadingSlowHint: 'Bitte warten Sie noch einen Moment, oder versuchen Sie es erneut.',
       loadingFailed: 'Kartendaten konnten nicht geladen werden',
       loadingFailedHint: 'Pr\u00fcfen Sie Ihre Verbindung und versuchen Sie es erneut.',
-      loadingRetry: 'Erneut versuchen'
+      loadingRetry: 'Erneut versuchen',
+      filterTitle: 'Filter',
+      filterClose: 'Filter schlie\u00dfen'
     },
     en: {
       markerSpot: 'Spot: %{name}, %{type}',
@@ -357,7 +359,9 @@
       loadingSlowHint: 'Please wait a moment longer, or try again.',
       loadingFailed: 'Map data could not be loaded',
       loadingFailedHint: 'Check your connection and try again.',
-      loadingRetry: 'Try again'
+      loadingRetry: 'Try again',
+      filterTitle: 'Filters',
+      filterClose: 'Close filters'
     }
   };
 

@@ -172,6 +172,8 @@ map:
   loading_failed: "Map data could not be loaded"
   loading_failed_hint: "Check your connection and try again."
   loading_retry: "Try again"
+  filter_title: "Filters"
+  filter_close: "Close filters"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:

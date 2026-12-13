@@ -1,6 +1,26 @@
 @use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
 
 // Filter Panel - styled to match leaflet-control-zoom / leaflet-control-locate
+
+// Phones: below this width the open panel is a bottom sheet (C10).
+$filter-sheet-max-width: 767.98px;
+
+// The corner holding the filter panel (filter-panel.js adds the class) spans
+// the map's full height, so the panel can be capped at the map's own height
+// rather than the window's (C09: at 200% zoom and on short screens the old
+// 100vh-based cap ran past the map and clipped the lower sections). Leaflet
+// gives corners pointer-events: none, so the taller corner does not block
+// the map.
+.leaflet-top.leaflet-left.has-filter-panel {
+  bottom: 0;
+
+  // Above the other corners while the panel is open, so the phone sheet
+  // covers the zoom and locate controls instead of sitting under them.
+  &.filter-panel-open {
+    z-index: 1001;
+  }
+}
 
 .filter-panel {
   background: $white;
@@ -8,7 +28,8 @@
   border-radius: 0;
   box-shadow: none;
   font: 1.2em/1.4 $font-sans-serif;
-  max-height: calc(100vh - 120px);
+  // 10px Leaflet margin above, the same gap below.
+  max-height: calc(100% - 20px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -35,12 +56,31 @@
   }
 }
 
+// The scrolling part: everything below the toggle. It shrinks to the space
+// the panel has and scrolls inside it, so every section can be reached.
 .filter-panel-content {
   display: none;
   padding: 0.7em 0.7em 0.5em;
   overflow-y: auto;
-  max-height: calc(100vh - 160px);
+  overscroll-behavior: contain;
+  flex: 1 1 auto;
+  min-height: 0;
   min-width: 200px;
+  // Scroll cue: a soft shadow at the top or bottom edge while more content
+  // lies beyond it (the white covers scroll with the content, the shadows
+  // stay at the edges), so a cut-off list does not look complete.
+  background:
+    linear-gradient($white 30%, rgba($white, 0)) center top / 100% 2em no-repeat local,
+    linear-gradient(rgba($white, 0), $white 70%) center bottom / 100% 2em no-repeat local,
+    radial-gradient(farthest-side at 50% 0, $map-overlay-shadow, rgba($white, 0)) center top / 100% 0.6em no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, $map-overlay-shadow, rgba($white, 0)) center bottom / 100% 0.6em no-repeat scroll;
+  background-color: $white;
+}
+
+// Header of the phone bottom sheet: title and close button. Not shown on
+// wider screens, where the toggle above the panel closes it.
+.filter-panel-sheet-header {
+  display: none;
 }
 
 .filter-panel.expanded {
@@ -191,4 +231,84 @@
   margin-right: 0.4em;
   vertical-align: middle;
   flex-shrink: 0;
+}
+
+// Phones (C10): the open panel is a bottom sheet over the lower part of the
+// map, at most 55% of the window tall, with its own title and close button.
+// The toggle keeps its size and place, so the search box beside it does not
+// move. The search results pane (search-results.js) closes while the sheet
+// is open, so the two never share the screen.
+@media (max-width: $filter-sheet-max-width) {
+  .filter-panel.expanded {
+    overflow: visible;
+
+    .filter-panel-toggle {
+      width: 34px;
+      justify-content: center;
+      padding-left: 0;
+      border-bottom: none;
+      background-color: $secondary-blue;
+    }
+
+    .filter-panel-content {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1001;
+      max-height: 55dvh;
+      min-width: 0;
+      padding: 0 1rem 1rem;
+      border-top: 2px solid $swisscanoe-blue;
+      box-shadow: 0 -2px 8px $map-overlay-shadow;
+    }
+
+    .filter-panel-sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      margin: 0 -1rem 0.7em;
+      padding: 0.4rem 0.5rem 0.4rem 1rem;
+      background: $white;
+      border-bottom: 1px solid $secondary-blue;
+    }
+  }
+}
+
+.filter-panel-sheet-title {
+  margin: 0;
+  font-family: $font-brand;
+  font-size: 1.2em;
+  font-weight: 500;
+  color: $swisscanoe-blue;
+}
+
+// The same X as the details pane's close button (_detail-close-btn.scss).
+.filter-panel-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  color: $swisscanoe-blue;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+
+  svg {
+    pointer-events: none;
+  }
+
+  &:hover {
+    background-color: $secondary-blue-20;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
 }
