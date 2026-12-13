@@ -147,7 +147,6 @@ describe('list, keyboard and pane', () => {
     expect(el.hidden).toBe(false);
     expect(map.invalidateSize).toHaveBeenCalled();
     expect(el.querySelector('.search-results-count').textContent).toBe('3 Ergebnisse');
-    expect(el.querySelector('.search-results-scope').textContent).toBe(t('de', 'search.scope'));
     const rows = el.querySelectorAll('li.search-result');
     expect(rows).toHaveLength(3);
     const name = rows[0].querySelector('.search-result-name');
@@ -397,11 +396,25 @@ describe('list, keyboard and pane', () => {
 
 describe('templates', () => {
   test.each(['de', 'en'])('%s: every pane string exists', (loc) => {
-    for (const k of ['search.results_label', 'search.results_close', 'search.scope', 'search.hidden_by_filters', 'search.show_on_map', 'labels.more_details']) {
+    for (const k of ['search.results_label', 'search.results_close', 'search.hidden_by_filters', 'search.show_on_map', 'labels.more_details']) {
       expect(typeof t(loc, k)).toBe('string');
       expect(t(loc, k).trim()).not.toBe('');
     }
     expect(t(loc, 'search.hidden_by_filters')).toContain('%{count}');
+  });
+
+  test.each(['de', 'en'])('%s: the pane has no line on what is searched, only the count and the X in its header', (loc) => {
+    document.body.innerHTML = renderPane(loc);
+    const el = document.getElementById('search-results-pane');
+    expect(el.querySelector('.search-results-scope')).toBeNull();
+    expect(t(loc, 'search.scope')).toBeUndefined();
+    expect(read('_includes/search-results-pane.html')).not.toContain('search.scope');
+    const header = el.querySelector('.search-results-header');
+    expect([...header.children].map((c) => c.className)).toEqual(['search-results-count', 'search-results-close']);
+    expect(header.nextElementSibling.className).toBe('search-results-hidden');
+    for (const old of ['Gesucht wird in Name', 'Searches spot names', 'Alle Suchw\u00f6rter', 'Every search word']) {
+      expect(el.outerHTML).not.toContain(old);
+    }
   });
 
   test.each([

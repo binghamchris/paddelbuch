@@ -205,7 +205,6 @@ search:
   results_label: "Search results"
   results_close: "Close and clear search"
   show_on_map: "Show on map"
-  scope: "Searches spot names, descriptions, addresses, waterways and types. Every search word must match."
   hidden_by_filters: "%{count} more hidden by the filters"
 
 # Error pages

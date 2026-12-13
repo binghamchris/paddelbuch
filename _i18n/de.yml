@@ -211,7 +211,6 @@ search:
   results_label: "Suchergebnisse"
   results_close: "Suche schließen und löschen"
   show_on_map: "Auf der Karte zeigen"
-  scope: "Gesucht wird in Name, Beschreibung, Adresse, Gewässer und Typ der Einstiegsorte. Alle Suchwörter müssen vorkommen."
   hidden_by_filters: "%{count} weitere durch die Filter ausgeblendet"
 
 # Date formats
