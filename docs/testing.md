@@ -53,6 +53,8 @@ npm run test:browser
 
 `map-keyboard.browser.spec.js` checks keyboard access to the maps: search and filter within 12 Tab presses on home, markers named and not tab stops, skip links, the items-in-view list (its exact tab position with and without search, on detail pages and dashboards, obstacles, toggles, zoom 12 and search), the search notice's tab position, popup initial focus and Tab order, square unclipped focus rings, the map focus ring and keyboard hint, keyboard zoom as Swiss, US and numpad keys send it (trusted key events through the DevTools protocol; `6`, Ctrl++ and the search box do not zoom), Escape on popups and the filter panel, no focus move or ring on a mouse click, and no serious axe-core violation. Build with `SEARCH_API_ENDPOINT` set to any value (for example `https://search.paddelbuch.invalid`) so the search box renders; otherwise the search checks are skipped.
 
+`navbar-dropdown-keyboard.browser.spec.js` opens every header dropdown with Enter and walks it with ArrowDown, on desktop and in the collapsed mobile navbar, in German and English. Each keyboard-focused item must have the mouse-hover text colour and background (the current language keeps its blue background with white text), text contrast of at least 4.5:1, and the square two-tone ring with a band of at least 3:1 on the item. Mouse hover shows no ring, and holding Enter on a focused item does not change its look.
+
 `detail-pane-scroll.browser.spec.js` checks the wide-screen details layout and the unchanged stacked layout below 992px. On wide screens:
 
 - the header fits in `$menu-height`;
@@ -179,6 +181,7 @@ _tests/
 │   ├── dashboard-basemap.browser.spec.js   ← MapLibre 6 dashboard basemap loads under the deployed CSP (needs tiles.openfreemap.org)
 │   ├── detail-pane-scroll.browser.spec.js  ← Details pane scrolls on wide screens, stacked layout unchanged
 │   ├── map-keyboard.browser.spec.js        ← Tab count to search/filter, skip links, markers-in-view list, Escape, axe-core
+│   ├── navbar-dropdown-keyboard.browser.spec.js ← Keyboard-focused dropdown items look like hover, readable, with a ring
 │   └── site-from-disk.js                   ← Serves _site/ to the browser, blocks other origins, can send the deployed CSP
 ├── helpers/
 │   ├── css-cascade.js                      ← Resolves which CSS declaration wins at a given window size
@@ -205,6 +208,7 @@ _tests/
 │   ├── filter-panel-toggles.test.js        ← Filter panel UI tests
 │   ├── filter-system.test.js               ← Filter engine unit tests
 │   ├── geojson-utils.test.js               ← GeoJSON utility tests
+│   ├── header-dropdown-focus.test.js       ← Dropdown item focus = hover look, ring, .active and :active kept
 │   ├── home-map-restore.test.js            ← Home map view restore tests
 │   ├── home-view-memory.test.js            ← Home view memory tests
 │   ├── home-view-memory-source-guard.test.js ← Home view memory source guard
