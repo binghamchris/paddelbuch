@@ -144,7 +144,8 @@
 // no pointer events (the corner has pointer-events: none) and mouse and
 // touch users never meet it. It sits below the controls in both corner
 // layouts: stacked (float, clear) and the home map's row (a full-width flex
-// item wraps to its own line).
+// item wraps to its own line, packed at the top by _search-box.scss). Beside
+// the open filter panel on wider screens: _filter-panel.scss.
 .map-keyboard-hint {
   display: none;
   float: left;

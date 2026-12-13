@@ -31,6 +31,11 @@ $search-box-height: 36px;
   align-items: flex-start;
   // Wrap rather than overflow on narrow viewports.
   flex-wrap: wrap;
+  // Pack the lines at the top. The corner spans the map's full height when
+  // it holds the filter panel (_filter-panel.scss), and the default
+  // (stretch) would share that height out between the lines, so the second
+  // line (the keyboard hint, _a11y.scss) would drop to the middle of the map.
+  align-content: flex-start;
 }
 
 // A transparent wrapper: the input itself is the visible box, so its height can

@@ -316,6 +316,23 @@ describe('map-a11y: keyboard hint and map ring styles', () => {
     expect(css).toContain('.pb-map-keyboard-focus .map-keyboard-hint{display:block}');
     expect(css).toMatch(/\.leaflet-container\.pb-map-keyboard-focus::after\{[^}]*box-shadow:inset 0 0 0 2px #1b1e43,inset 0 0 0 4px #fff/);
   });
+
+  // PR #187 regression: the corner holding the filter panel spans the map's
+  // height (bottom: 0), so a wrapping corner with the default align-content
+  // (stretch) put the hint's line in the middle of the map.
+  test('every wrapping control corner packs its lines at the top, so the hint stays under the controls', () => {
+    expect(css).toContain('.leaflet-top.leaflet-left.has-filter-panel{bottom:0}');
+    const wrapping = css.match(/[^{}]*\.leaflet-top[^{}]*\{[^}]*flex-wrap:wrap[^}]*\}/g) || [];
+    expect(wrapping.length).toBeGreaterThan(0);
+    for (const rule of wrapping) expect(rule).toMatch(/align-content:flex-start/);
+    expect(css).toMatch(/\.map-keyboard-hint\{[^}]*clear:both;[^}]*flex-basis:100%/);
+  });
+
+  test('with the filter panel open on wider screens the hint moves beside it, not below it', () => {
+    expect(css).toContain('@media(min-width: 768px){.leaflet-top.leaflet-left.filter-panel-open>.map-keyboard-hint{clear:none;flex:1 1 0;min-width:12rem}}');
+    // Not on phones, where the panel is a bottom sheet.
+    expect(css).not.toMatch(/@media\(max-width: 767\.98px\)\{[^@]*filter-panel-open>\.map-keyboard-hint/);
+  });
 });
 
 

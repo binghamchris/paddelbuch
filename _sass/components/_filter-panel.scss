@@ -22,6 +22,20 @@ $filter-sheet-max-width: 767.98px;
   }
 }
 
+// Wider screens: the open panel can fill the map's height, so the keyboard
+// hint (_a11y.scss) cannot sit below it. While the panel is open the hint
+// moves beside it at the top: right of the panel (stacked corner), or right
+// of the search box (the home map's row; it shrinks to the space left on
+// that line rather than wrap below the panel). On phones the panel opens as
+// a sheet at the bottom and the hint stays below the controls.
+@media (min-width: $filter-sheet-max-width + 0.02px) {
+  .leaflet-top.leaflet-left.filter-panel-open > .map-keyboard-hint {
+    clear: none;
+    flex: 1 1 0;
+    min-width: 12rem;
+  }
+}
+
 .filter-panel {
   background: $white;
   border: 1px solid $secondary-blue !important;
