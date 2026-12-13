@@ -298,7 +298,13 @@ test('markers-in-view list: hidden until focused; entry opens popup with focus; 
     await expect(details).toBeFocused();
     expect(await page.evaluate(() => window.__pbEvents)).toEqual(['popup.details=' + slug, 'popup.navigate=' + slug]);
     // The buttons are where they always were: Navigate left, Details right, one row.
-    const nb = await navigate.boundingBox(); const db = await details.boundingBox();
+    // Both boxes in one synchronous read: two boundingBox() calls can straddle
+    // the popup's auto-pan animation and see the popup at different heights.
+    const [nb, db] = await page.evaluate(() => {
+      const c = document.querySelector('.leaflet-popup-content');
+      return [c.querySelector('a.popup-btn:not(.popup-btn-right)'), c.querySelector('a.popup-btn-right')]
+        .map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y }; });
+    });
     expect(nb.x).toBeLessThan(db.x);
     expect(Math.abs(nb.y - db.y)).toBeLessThanOrEqual(1);
   } else {
