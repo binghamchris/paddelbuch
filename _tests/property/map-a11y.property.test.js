@@ -10,6 +10,11 @@
  *    (a.popup-btn, some with .popup-btn-right), the focus target is the first
  *    'Weitere Details' link (.popup-btn-right), else the first action link,
  *    else the close button, else the content element; never the heading.
+ * P3 map keyboard focus: for any sequence of key presses (on the page or the
+ *    map), pointer presses, focus and blur of the map container, the
+ *    .pb-map-keyboard-focus class is on exactly when the model says: set by
+ *    focus after a key press or by a key press on the focused map, cleared by
+ *    blur or a pointer press.
  * P2 opener resolution: for any set of keyed elements, a disconnected opener
  *    resolves to the connected element with the same key, else to the map
  *    container; a connected opener always resolves to itself.
@@ -108,4 +113,46 @@ describe('map-a11y properties', () => {
       { numRuns: 200 }
     );
   });
+
+  test('P3: the map keyboard-focus class follows keyboard focus only', () => {
+    const stepArb = fc.constantFrom('keyPage', 'keyMap', 'mouse', 'touch', 'focus', 'blur');
+    fc.assert(
+      fc.property(fc.array(stepArb, { maxLength: 15 }), (steps) => {
+        document.body.innerHTML = '<button id="out">out</button><div id="map"></div>';
+        jest.resetModules();
+        window.L = require('leaflet');
+        const mod = require('../../assets/js/map-a11y.js');
+        const map = window.L.map('map').setView([46.8, 8.2], 10);
+        mod.attachKeyboard(map);
+        const c = map.getContainer();
+        let last = 'keyboard';
+        let on = false;
+        for (const step of steps) {
+          const focused = document.activeElement === c;
+          if (step === 'keyPage') {
+            document.getElementById('out').dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+            last = 'keyboard';
+          } else if (step === 'keyMap') {
+            c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+            last = 'keyboard';
+            if (focused) on = true;
+          } else if (step === 'mouse' || step === 'touch') {
+            c.dispatchEvent(step === 'mouse' ? new MouseEvent('mousedown', { bubbles: true }) : new Event('touchstart', { bubbles: true }));
+            last = 'pointer';
+            on = false;
+            // Leaflet focuses the container itself on mousedown.
+            if (step === 'mouse' && !focused) c.focus();
+          } else if (step === 'focus') {
+            if (!focused) { c.focus(); on = last === 'keyboard'; }
+          } else if (step === 'blur') {
+            if (focused) { c.blur(); on = false; }
+          }
+          expect(c.classList.contains(mod.MAP_KEYBOARD_FOCUS)).toBe(on);
+        }
+        map.remove();
+      }),
+      { numRuns: 200 }
+    );
+  });
 });
+

@@ -111,3 +111,28 @@
     border-radius: 0;
   }
 }
+
+// Keyboard focus ring for the map itself (the Leaflet container, a tab stop
+// on every map). Same two tones as the controls: the navy outer band is
+// 14.61:1 on the light basemap and 13.84:1 on Leaflet's blank #eceff1
+// background; the white inner band is 15.99:1 next to navy surroundings.
+// Drawn inside the map edge on a pseudo-element above the panes (markers
+// 600, popups 700) and below the controls (800 and up), because an outline
+// on the container would be painted under its positioned panes and tiles.
+// Keyboard only: map-a11y.js sets .pb-map-keyboard-focus while the map has
+// focus from the keyboard. :focus-visible would also match after a click,
+// since Leaflet focuses the container from script on mousedown, so the
+// browser's own ring is turned off for the container.
+.leaflet-container:focus,
+.leaflet-container:focus-visible {
+  outline: none;
+}
+
+.leaflet-container.pb-map-keyboard-focus::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 750;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px $focus-ring-outer, inset 0 0 0 4px $focus-ring-inner;
+}

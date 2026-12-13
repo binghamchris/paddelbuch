@@ -213,3 +213,48 @@ describe('filter panel: Escape collapses it and focuses the toggle', () => {
     expect(ev.defaultPrevented).toBe(false);
   });
 });
+
+describe('map-a11y: keyboard focus on the map itself', () => {
+  const key = (target, k) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k || 'Tab', bubbles: true }));
+
+  test('focus from the keyboard sets the class; blur clears it', () => {
+    const { map, a11y } = freshMap();
+    const c = map.getContainer();
+    key(document);
+    c.focus();
+    expect(c.classList.contains(a11y.MAP_KEYBOARD_FOCUS)).toBe(true);
+    c.blur();
+    expect(c.classList.contains(a11y.MAP_KEYBOARD_FOCUS)).toBe(false);
+  });
+
+  test('focus from a mouse press (as Leaflet does on mousedown) does not', () => {
+    const { map, a11y } = freshMap();
+    const c = map.getContainer();
+    c.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    c.focus();
+    expect(document.activeElement).toBe(c);
+    expect(c.classList.contains(a11y.MAP_KEYBOARD_FOCUS)).toBe(false);
+  });
+
+  test('a key press on the focused map turns it on; a later mouse press turns it off', () => {
+    const { map, a11y } = freshMap();
+    const c = map.getContainer();
+    c.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    c.focus();
+    key(c, 'ArrowUp');
+    expect(c.classList.contains(a11y.MAP_KEYBOARD_FOCUS)).toBe(true);
+    c.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(c.classList.contains(a11y.MAP_KEYBOARD_FOCUS)).toBe(false);
+  });
+
+  test('a key press inside a control does not light the map up', () => {
+    const { map, a11y } = freshMap();
+    const c = map.getContainer();
+    const btn = document.createElement('button');
+    map._controlContainer.appendChild(btn);
+    btn.focus();
+    key(btn, 'Enter');
+    expect(c.classList.contains(a11y.MAP_KEYBOARD_FOCUS)).toBe(false);
+  });
+});
+

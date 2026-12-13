@@ -17,6 +17,8 @@
  * - Escape closes the filter panel and returns focus to its toggle.
  * - The search box's central notice (no results, search unavailable) is,
  *   while shown, the tab stop after the clear button; hidden, it is none.
+ * - The map itself shows a square two-tone ring inside its edge on keyboard
+ *   focus (home, detail page, dashboard), and none after a mouse click.
  * - Keyboard focus rings: the filter button shows one on keyboard focus and
  *   none after a mouse click; popup action links get a square ring drawn
  *   inside the link, visible on all four sides.
@@ -499,6 +501,48 @@ test('filter button: a visible ring on keyboard focus, none after a mouse click'
   expect(mouse.outline).toBe('');
   expect(mouse.boxShadow).toBe('');
 });
+
+// The map container's ring lives on its ::after (see _a11y.scss).
+const mapRing = (page, sel) => page.locator(sel).evaluate(el => {
+  const cs = getComputedStyle(el, '::after');
+  return { content: cs.content, boxShadow: cs.boxShadow, keyboard: el.classList.contains('pb-map-keyboard-focus'),
+    outline: getComputedStyle(el).outlineStyle, focused: document.activeElement === el };
+});
+
+for (const [label, url, sel] of [['home', '/', '#map'], ['spot detail page', SPOT_PAGE, '#spot-map'],
+  ['dashboard', '/offene-daten/datenqualitaet/', '#dashboard-map']]) {
+  test(`map focus ring (${label}): visible on keyboard focus, none after a mouse click`, async ({ page }) => {
+    if (url === '/') await openHome(page); else await page.goto(ORIGIN + url, { waitUntil: 'load' });
+    await page.waitForSelector(sel + '.leaflet-container', { state: 'attached' });
+    // The dashboard page opens on its statistics tab; the map shows on the next one.
+    if (sel === '#dashboard-map') await page.locator('.dashboard-switcher-btn').nth(1).click();
+    await page.locator('body').focus();
+    expect(await tabsTo(page, sel, 120)).toBeGreaterThan(0);
+    const kb = await mapRing(page, sel);
+    expect(kb.keyboard).toBe(true);
+    expect(kb.content).not.toBe('none');
+    expect(kb.boxShadow).toContain('inset');
+    // Square and inside the map edge on all four sides: white 2-4 px in.
+    const sides = await ringWhiteBySide(page, page.locator(sel));
+    for (const side of ['top', 'right', 'bottom', 'left']) expect(sides[side]).toBeGreaterThan(0.6);
+
+    // A fresh page, then a mouse click on the map: Leaflet focuses the
+    // container, but no ring shows.
+    if (url === '/') await openHome(page); else await page.goto(ORIGIN + url, { waitUntil: 'load' });
+    if (sel === '#dashboard-map') await page.locator('.dashboard-switcher-btn').nth(1).click();
+    const box = await page.locator(sel).boundingBox();
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
+    await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5); await page.mouse.up();
+    const mouse = await mapRing(page, sel);
+    console.log(label + ': after a mouse click the map has focus: ' + mouse.focused + ', ring: ' + (mouse.content !== 'none'));
+    // (Leaflet focuses the container on mousedown unless the click lands on a
+    // layer that takes focus itself; either way no ring shows.)
+    expect(mouse.keyboard).toBe(false);
+    expect(mouse.content).toBe('none');
+    expect(mouse.outline).toBe('none');
+  });
+}
 
 test('popup action links: square ring, inside the popup, visible on all four sides', async ({ page }) => {
   await openHome(page);

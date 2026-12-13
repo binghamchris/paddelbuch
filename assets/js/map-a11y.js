@@ -100,6 +100,7 @@
   // programmatically focused title even after a click, and mouse and touch
   // users must see no change.
   var lastInput = 'keyboard';
+  var MAP_KEYBOARD_FOCUS = 'pb-map-keyboard-focus';
   if (typeof document !== 'undefined' && document.addEventListener) {
     var setPointer = function() { lastInput = 'pointer'; };
     document.addEventListener('keydown', function() { lastInput = 'keyboard'; }, true);
@@ -157,6 +158,25 @@
       if (!active || active === document.body) {
         focusWithoutScroll(resolveOpener(record, container));
       }
+    });
+
+    // Keyboard focus on the map itself: the class drives the map's focus
+    // ring and keyboard hint (_a11y.scss). :focus-visible cannot, because
+    // Leaflet focuses the container from script on mousedown, and Chromium
+    // counts that focus as visible. On when the container gains focus from
+    // the keyboard, or takes a key press while focused; off on blur and on
+    // any pointer press.
+    var setMapFocus = function(on) {
+      if (on) container.classList.add(MAP_KEYBOARD_FOCUS);
+      else container.classList.remove(MAP_KEYBOARD_FOCUS);
+    };
+    container.addEventListener('focus', function() { setMapFocus(lastInput === 'keyboard'); });
+    container.addEventListener('blur', function() { setMapFocus(false); });
+    container.addEventListener('mousedown', function() { setMapFocus(false); }, true);
+    container.addEventListener('pointerdown', function() { setMapFocus(false); }, true);
+    container.addEventListener('touchstart', function() { setMapFocus(false); }, true);
+    container.addEventListener('keydown', function(e) {
+      if (e.target === container && document.activeElement === container) setMapFocus(true);
     });
 
     container.addEventListener('keydown', function(e) {
@@ -313,7 +333,8 @@
     moveControlsFirst: moveControlsFirst,
     _resetStrings: function() { cachedStrings = null; },
     findPopupFocusTarget: findPopupFocusTarget,
-    resolveOpener: resolveOpener
+    resolveOpener: resolveOpener,
+    MAP_KEYBOARD_FOCUS: MAP_KEYBOARD_FOCUS
   };
 
   global.PaddelbuchMapA11y = api;
