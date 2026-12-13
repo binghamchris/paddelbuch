@@ -7,9 +7,11 @@
  *   - keep the production apex redirect first (production only);
  *   - serve /en/404.html for missing paths under /en/, before
  *   - serving /404.html for every other missing path,
- * both with Status "404", which Amplify applies only when no file matches
- * and which returns the target's content with HTTP 404 (not a redirect, not
- * a 200 rewrite).
+ * both with Status "404-200", Amplify's 404 rewrite: applied only when no
+ * file matches, it keeps the URL and returns the target's content with HTTP
+ * 404. Status "404" is the 404 redirect (a 302 to the target, which answers
+ * 200: a soft 404), seen live on dev in December 2026; "200" would rewrite
+ * existing files too.
  *
  * The page itself (404.html) must work under the CSP and at any depth.
  */
@@ -33,8 +35,8 @@ const CF_TAGS = [
 const CF_SCHEMA = yaml.Schema.create(CF_TAGS);
 
 const NOT_FOUND_RULES = [
-  { Source: '/en/<*>', Status: '404', Target: '/en/404.html' },
-  { Source: '/<*>', Status: '404', Target: '/404.html' }
+  { Source: '/en/<*>', Status: '404-200', Target: '/en/404.html' },
+  { Source: '/<*>', Status: '404-200', Target: '/404.html' }
 ];
 
 function rulesFor(production) {
@@ -62,12 +64,19 @@ describe('Amplify custom rules (C13)', () => {
     expect(rulesFor(false)).toEqual(NOT_FOUND_RULES);
   });
 
-  test('Status is the string "404" (a not-found rewrite with HTTP 404), never 404-200 or 200', () => {
-    for (const rule of rulesFor(true).concat(rulesFor(false))) {
-      if (rule.Target === '/404.html' || rule.Target === '/en/404.html') {
-        expect(rule.Status).toBe('404');
-      }
+  test('Status is the string "404-200" (404 rewrite), never "404" (404 redirect, a soft 404) or "200"', () => {
+    const notFound = rulesFor(true).concat(rulesFor(false))
+      .filter((rule) => rule.Target === '/404.html' || rule.Target === '/en/404.html');
+    expect(notFound).toHaveLength(4);
+    for (const rule of notFound) {
+      expect(rule.Status).toBe('404-200');
+      expect(rule.Status).not.toBe('404');
+      expect(rule.Status).not.toBe('200');
     }
+    // The raw template too: a plain "404" anywhere in CustomRules is the redirect type.
+    const raw = fs.readFileSync(TEMPLATE_PATH, 'utf8');
+    const block = raw.slice(raw.indexOf('      CustomRules:'), raw.indexOf('      Description:', raw.indexOf('      CustomRules:')));
+    expect(block).not.toMatch(/Status: "?404"?\s*$/m);
   });
 
   test('the /en/ rule comes before the catch-all, which would otherwise shadow it', () => {

@@ -657,7 +657,7 @@ Search results are listed in a pane drawn like a spot page's details pane (UX C0
 
 ## 404 page
 
-Amplify serves the site's own 404 page with HTTP 404 for a path with no file: `CustomRules` in `deploy/frontend-deploy.yaml` (every stage, after the production apex redirect) map `/en/<*>` to `/en/404.html` and `/<*>` to `/404.html` with `Status: "404"` (UX C13). `404.html` has a localised title (`title_key: errors.not_found_title`) and heading, links to the locale's map, keeps its styles in `_sass/pages/_error.scss` (an inline `<style>` is blocked by the CSP) and sets `map_scripts: false`, so `_layouts/default.html` leaves out the Leaflet, MapLibre and locate assets. The rules take effect only after the stack is deployed.
+Amplify serves the site's own 404 page with HTTP 404 for a path with no file: `CustomRules` in `deploy/frontend-deploy.yaml` (every stage, after the production apex redirect) map `/en/<*>` to `/en/404.html` and `/<*>` to `/404.html` with `Status: "404-200"` (UX C13). `404-200` is Amplify's 404 rewrite: the URL stays and the 404 page comes back with HTTP 404, only when no file matches. `404` is the 404 redirect, a 302 to `/404.html` that then answers 200 (a soft 404), which is what dev served until December 2026. `404.html` has a localised title (`title_key: errors.not_found_title`) and heading, links to the locale's map, keeps its styles in `_sass/pages/_error.scss` (an inline `<style>` is blocked by the CSP) and sets `map_scripts: false`, so `_layouts/default.html` leaves out the Leaflet, MapLibre and locate assets. The rules take effect only after the stack is deployed.
 
 ## Home map state (sessionStorage only)
 

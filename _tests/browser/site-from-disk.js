@@ -28,7 +28,7 @@ function assertSiteBuilt() {
   }
 }
 
-// The Amplify custom rules with Status "404" from deploy/frontend-deploy.yaml
+// The Amplify custom rules with Status "404-200" (404 rewrite) from deploy/frontend-deploy.yaml
 // (the non-production branch of CustomRules), in order: [{ prefix, target }].
 // A source "/x/<*>" matches every path under /x/.
 function notFoundRules() {
@@ -37,9 +37,10 @@ function notFoundRules() {
   if (!block) throw new Error('CustomRules not found in deploy/frontend-deploy.yaml');
   const text = '- Source: ' + block[1];
   const rules = [];
-  const re = /Source: (\S+)\s+Status: "404"\s+Target: (\S+)/g;
+  const re = /Source: (\S+)\s+Status: "404-200"\s+Target: (\S+)/g;
   let m;
   while ((m = re.exec(text)) !== null) rules.push({ prefix: m[1].replace('<*>', ''), target: m[2] });
+  if (!rules.length) throw new Error('No Status "404-200" rules found in deploy/frontend-deploy.yaml');
   return rules;
 }
 
