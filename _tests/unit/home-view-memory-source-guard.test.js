@@ -37,7 +37,16 @@ var FORBIDDEN = [
   ['sendBeacon', /sendBeacon/],
   ['fetch', /\bfetch\b/],
   ['XMLHttpRequest', /XMLHttpRequest/],
-  ['console', /\bconsole\s*\./]
+  ['console', /\bconsole\s*\./],
+  // C11/C12: the whole map state (filters, search term, popup) is held here
+  // now, so the history API and every way of writing a URL are ruled out too.
+  ['history', /\bhistory\s*\./],
+  ['location.assign', /location\s*\.\s*(assign|replace)/],
+  ['indexedDB', /indexedDB/],
+  ['caches', /\bcaches\s*\./],
+  ['postMessage', /postMessage/],
+  ['WebSocket', /WebSocket/],
+  ['dataset writes', /\.dataset\s*\./]
 ];
 
 describe('home-view-memory.js source guard', function() {
@@ -51,5 +60,22 @@ describe('home-view-memory.js source guard', function() {
 
   test.each(FORBIDDEN)('does not use %s', function(_name, pattern) {
     expect(code).not.toMatch(pattern);
+  });
+});
+
+describe('semantic-search.js keeps the search cache in sessionStorage only', function() {
+  var SEARCH = stripComments(fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'js', 'semantic-search.js'), 'utf-8'));
+
+  test('the cache tier reads global.sessionStorage', function() {
+    expect(SEARCH).toMatch(/global\.sessionStorage/);
+  });
+
+  test('localStorage is only enumerated and cleared (legacy clean-up), never read or written', function() {
+    var uses = SEARCH.match(/localStorage/g) || [];
+    expect(uses).toHaveLength(1);
+    expect(SEARCH).toMatch(/store = global\.localStorage;/);
+    var cleanup = /function removeLegacyEntries\(\) \{([\s\S]*?)\n  \}\n/.exec(SEARCH)[1];
+    expect(cleanup).not.toMatch(/setItem|getItem/);
+    expect(cleanup).toMatch(/removeItem/);
   });
 });

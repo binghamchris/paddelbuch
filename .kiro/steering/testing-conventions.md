@@ -58,4 +58,6 @@ fc.assert(
 - Ruby tests are not part of the Amplify build — run them locally before pushing plugin changes
 - Amplify runs only Jest. RSpec, pytest and the browser tests run locally through the pre-push check (`npm run test:all`, or the `.githooks/pre-push` hook once enabled with `git config core.hooksPath .githooks`)
 - Behaviour that needs a real browser (rendered sizes, Tab order, trusted key events, painted focus rings, axe-core) goes in `_tests/browser/`; also guard it in Jest where possible, since only Jest runs in Amplify
+- Any change to visitor state (what is stored, where, when) extends the privacy tests: the home-view privacy property, the source guard, the cookie scan and the Playwright storage session
+- CSS changes regenerate `_tests/fixtures/application.baseline.css` deliberately (`scss-compile-parity.test.js` compiles and compares byte for byte)
 - Reference `#[[file:docs/testing.md]]` for the full test structure and writing guide

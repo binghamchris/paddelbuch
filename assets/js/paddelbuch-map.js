@@ -68,10 +68,19 @@
 
     var map = L.map(elementId, mapOptions);
 
-    L.tileLayer(config.mapboxUrl, {
+    var tileLayer = L.tileLayer(config.mapboxUrl, {
       attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; <a href="http://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <strong><a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">Improve this map</a></strong>',
       maxZoom: config.maxZoom || 18
-    }).addTo(map);
+    });
+
+    // Loading notice (map-loading.js, optional): shown until the first view's
+    // tiles (here) and data (map-data-init.js) have loaded. Attached before
+    // the tile layer is added, so its first 'load' cannot be missed.
+    if (global.PaddelbuchMapLoading) {
+      global.PaddelbuchMapLoading.attach(map);
+      global.PaddelbuchMapLoading.trackTileLayer(map, tileLayer);
+    }
+    tileLayer.addTo(map);
 
     // Position zoom control bottom-right
     if (config.zoomControl === false) {

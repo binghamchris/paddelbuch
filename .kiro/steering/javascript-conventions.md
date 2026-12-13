@@ -58,6 +58,24 @@ Every map is keyboard-accessible through `map-a11y.js` and `markers-in-view.js`.
 - New strings for these modules go in `_i18n` (both locales), `map-a11y-config.html` and `DEFAULT_STRINGS` in `map-a11y.js`; a test requires them to match
 - See "Keyboard and screen-reader access" in `docs/frontend.md`
 
+## Visitor State and Privacy
+
+Visitor state (map view, filters, layer toggles, search terms, the open popup) is kept ONLY in the tab's `sessionStorage`, through `home-view-memory.js` (`pbhomeview:v2:*`) and the search cache (`pbsearch:v2:*`):
+
+- Never in a URL (path, query, hash), `history.state`, a cookie, `localStorage`, IndexedDB or analytics. The site never sets a cookie
+- Version storage keys (`<prefix>:v<N>:...`) and remove the old version's keys on load
+- Validate every stored part on read and drop a bad part on its own; blocked storage must degrade to "no restore", never an error
+- Restored state must not send analytics events (a restored search sends no `search.query`)
+- `_tests/property/home-view-privacy.property.test.js`, `_tests/unit/home-view-memory-source-guard.test.js`, `_tests/unit/no-cookies.test.js` and `_tests/browser/privacy-storage.browser.spec.js` enforce this; extend them with any new state
+- See "Home map state (sessionStorage only)" in `docs/frontend.md`
+
+## Map UI Additions (map usability round 2)
+
+- Every map container renders `_includes/map-loading.html`; load `map-loading.js` before the script that creates the map, and report a new loading step with `PaddelbuchMapLoading.get(map).expect(part)` / `.complete(part)` / `.fail(part)`
+- Open and close the filter panel only through `PaddelbuchFilterPanel.setExpanded`, which fires `pbfilterpanel`; on phones (below 768px) the filter sheet and the search results pane take turns
+- Search results membership is read from the map (`map.hasLayer` on registry markers), never from a copy of the filters
+- An element with `role="option"` must not contain a focusable child (axe nested-interactive); put a link beside it in a `role="none"` row, as the search results pane does
+
 ## Key Rules
 
 - Write browser-compatible ES5/ES6 — no transpilation available

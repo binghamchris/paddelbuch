@@ -1,0 +1,31 @@
+@use "../settings/settings" as *;
+
+// 404 page (404.html). Moved out of an inline <style> block, which the CSP
+// (style-src 'self') blocked, so the page rendered unstyled.
+
+.error-page-container {
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.error-page-row {
+  min-height: 75vh;
+}
+
+.error-title {
+  color: $swisscanoe-blue;
+}
+
+.error-message {
+  font-size: 1.1rem;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+// Scoped to the container so it outweighs .navigate-btn (float: right), which
+// comes later in the cascade.
+.error-page-container .error-page-btn {
+  float: none;
+  margin-top: 0;
+}

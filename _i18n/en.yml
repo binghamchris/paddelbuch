@@ -166,6 +166,14 @@ map:
   in_view_capped: "Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more."
   in_view_empty: "No items in map view."
   keyboard_hint: "Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items"
+  loading: "Loading map..."
+  loading_slow: "The map is loading slowly"
+  loading_slow_hint: "Please wait a moment longer, or try again."
+  loading_failed: "Map data could not be loaded"
+  loading_failed_hint: "Check your connection and try again."
+  loading_retry: "Try again"
+  filter_title: "Filters"
+  filter_close: "Close filters"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:
@@ -194,6 +202,10 @@ search:
   busy: "Search is very busy right now"
   busy_hint: "Please try again in a few seconds."
   retry_label: "Try again"
+  results_label: "Search results"
+  results_close: "Close search results"
+  scope: "Searches spot names, descriptions, addresses, waterways and types. Every search word must match."
+  hidden_by_filters: "%{count} more hidden by the filters"
 
 # Error pages
 errors:

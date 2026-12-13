@@ -453,6 +453,48 @@ describe('Filter Panel Toggles', () => {
       expect(mockMap._pannedBy).toEqual([0, -300]);
     });
 
+    // PR #187: the corner holding the filter panel spans the map's height, so
+    // the controls inside it are measured, not the corner.
+    test('a full-height corner: only its controls count, a popup below them does not move the map', () => {
+      setupLeafletMocks();
+      const panel = loadFilterPanel();
+      const mockMap = createMockMap();
+      panel.init(mockMap, [], []);
+
+      const control = document.querySelector('.filter-panel');
+      control.classList.add('leaflet-control'); // as Leaflet's addTo does
+      const corner = control.parentNode;
+      corner.getBoundingClientRect = () => ({ left: 0, top: 0, right: 300, bottom: 600, width: 300, height: 600 });
+      control.getBoundingClientRect = () => ({ left: 10, top: 10, right: 46, bottom: 46, width: 36, height: 36 });
+      const popupEl = document.createElement('div');
+      popupEl.getBoundingClientRect = () => ({ left: 0, top: 200, right: 300, bottom: 400, width: 300, height: 200 });
+      mockMap._handlers.popupopen({ popup: { getElement: () => popupEl } });
+      expect(mockMap._pannedBy).toBeNull();
+
+      // Under the control: panned by the overlap with the control (36px) plus the gap.
+      popupEl.getBoundingClientRect = () => ({ left: 0, top: 10, right: 300, bottom: 210, width: 300, height: 200 });
+      mockMap._handlers.popupopen({ popup: { getElement: () => popupEl } });
+      expect(mockMap._pannedBy).toEqual([0, -44]);
+    });
+
+    test('a popup that starts above the controls is panned until its top clears them', () => {
+      setupLeafletMocks();
+      const panel = loadFilterPanel();
+      const mockMap = createMockMap();
+      panel.init(mockMap, [], []);
+
+      const control = document.querySelector('.filter-panel');
+      control.classList.add('leaflet-control'); // as Leaflet's addTo does
+      control.getBoundingClientRect = () => ({ left: 10, top: 74, right: 46, bottom: 110, width: 36, height: 36 });
+      const popupEl = document.createElement('div');
+      // 200% zoom: Leaflet's autopan has not moved the popup yet; it starts
+      // above the map and overlaps the controls by only 36 px.
+      popupEl.getBoundingClientRect = () => ({ left: 0, top: -30, right: 400, bottom: 190, width: 400, height: 220 });
+      mockMap._handlers.popupopen({ popup: { getElement: () => popupEl } });
+      // 110 - (-30) + 8, not 36 + 8.
+      expect(mockMap._pannedBy).toEqual([0, -148]);
+    });
+
     test('a popupopen without a popup is handled without throwing', () => {
       setupLeafletMocks();
       const panel = loadFilterPanel();

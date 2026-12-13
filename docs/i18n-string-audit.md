@@ -60,7 +60,12 @@ Decision: **Keep.** Client-side popup HTML (reason 1); gated by Property 4.
   names (`map.marker_spot`, `map.marker_no_entry`, `map.marker_notice`,
   `map.marker_obstacle`, `map.marker_spot_age`), the items-in-view list
   (`map.in_view_toggle`, `map.in_view_capped`, `map.in_view_empty`) and the map keyboard
-  hint (`map.keyboard_hint`).
+  hint (`map.keyboard_hint`), the map loading notice (`map.loading`, `map.loading_slow`,
+  `map.loading_slow_hint`, `map.loading_failed`, `map.loading_failed_hint`,
+  `map.loading_retry`) and the filter panel labels (`map.filter_title`, `map.filter_close`).
+  `map-loading.js` and `filter-panel.js` read the same strings through
+  `PaddelbuchMapA11y.getStrings()`; their own one-line German fallbacks are used only on a
+  page without `map-a11y.js`.
 
 Decision: **Keep.** The strings come from `_i18n` through the `#map-a11y-config` JSON
 block (`_includes/map-a11y-config.html`), which overrides the fallbacks key by key. The
@@ -92,7 +97,12 @@ Requirement 5.5.
 | `obstacle-popup.js` | portage labels | Keep (client-side) |
 | `event-notice-popup.js` | date labels | Keep (client-side) |
 | `precompute_generator.rb` | filter/layer/dimension labels | Keep (deferred; mixed `_i18n` coverage) |
-| `map-a11y.js` | marker names, items list labels, keyboard hint (fallbacks) | Keep (test-enforced equal to `_i18n`) |
+| `map-a11y.js` | marker names, items list labels, keyboard hint, loading notice, filter labels (fallbacks) | Keep (test-enforced equal to `_i18n`) |
+
+The search results pane (`_includes/search-results-pane.html`) and the map loading notice
+(`_includes/map-loading.html`) render their strings with `{% t %}` at build time, so
+`search-results.js` holds no user-facing strings (its count reuses `search.results_one` and
+`search.results_many` from the search config block).
 
 No string literals were re-sourced, so no rendered user-facing text changes (Requirement 0).
 The enforceable invariant (key parity between the two `_i18n` files) is covered by the new test.

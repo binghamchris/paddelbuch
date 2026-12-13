@@ -28,7 +28,32 @@ function assertSiteBuilt() {
   }
 }
 
-async function serveSite(context) {
+// The Amplify custom rules with Status "404" from deploy/frontend-deploy.yaml
+// (the non-production branch of CustomRules), in order: [{ prefix, target }].
+// A source "/x/<*>" matches every path under /x/.
+function notFoundRules() {
+  const tpl = fs.readFileSync(path.join(PROJECT_ROOT, 'deploy/frontend-deploy.yaml'), 'utf-8');
+  const block = /CustomRules:\n[\s\S]*?\n {10}- - Source: ([\s\S]*?)\n {6}\S/.exec(tpl);
+  if (!block) throw new Error('CustomRules not found in deploy/frontend-deploy.yaml');
+  const text = '- Source: ' + block[1];
+  const rules = [];
+  const re = /Source: (\S+)\s+Status: "404"\s+Target: (\S+)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) rules.push({ prefix: m[1].replace('<*>', ''), target: m[2] });
+  return rules;
+}
+
+// What Amplify answers for a path with no file: the first matching 404 rule's
+// target with status 404, or (with no rule) an empty 404.
+function missingResponse(rel, extraHeaders) {
+  const rule = notFoundRules().find(r => rel.startsWith(r.prefix));
+  if (!rule) return { status: 404, body: '' };
+  const headers = Object.assign({ 'content-type': 'text/html' }, extraHeaders || {});
+  return { status: 404, body: fs.readFileSync(path.join(SITE, rule.target)), headers };
+}
+
+// options.amplify404: answer missing paths the way the deployed Amplify rules do.
+async function serveSite(context, options = {}) {
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin !== ORIGIN) return route.fulfill({ status: 204, body: '' });
@@ -36,7 +61,7 @@ async function serveSite(context) {
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(SITE, rel));
     if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      return route.fulfill({ status: 404, body: '' });
+      return route.fulfill(options.amplify404 ? missingResponse(rel) : { status: 404, body: '' });
     }
     return route.fulfill({
       status: 200,
@@ -74,7 +99,7 @@ function deployedCsp() {
 
 // Like serveSite, but HTML responses carry the deployed CSP, and requests to
 // the hosts in `allowHosts` go out to the network instead of getting a 204.
-async function serveSiteWithCsp(context, { allowHosts = [] } = {}) {
+async function serveSiteWithCsp(context, { allowHosts = [], amplify404 = false } = {}) {
   const csp = deployedCsp();
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -85,7 +110,9 @@ async function serveSiteWithCsp(context, { allowHosts = [] } = {}) {
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(SITE, rel));
     if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      return route.fulfill({ status: 404, body: '' });
+      return route.fulfill(amplify404
+        ? missingResponse(rel, { 'content-security-policy': csp })
+        : { status: 404, body: '' });
     }
     const headers = { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream' };
     if (rel.endsWith('.html')) headers['content-security-policy'] = csp;
@@ -98,4 +125,4 @@ function menuHeightPx() {
   return parseFloat(/\$menu-height:\s*([\d.]+)px/.exec(scss)[1]);
 }
 
-module.exports = { ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx };
+module.exports = { ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx, notFoundRules };

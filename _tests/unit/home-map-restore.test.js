@@ -65,7 +65,7 @@ afterEach(function() {
 
 describe('home-map.js restore wiring', function() {
   test('with a marker and a valid record, the map is created at the saved view (Req 3.4)', function() {
-    window.sessionStorage.setItem(memory.VIEW_KEY, JSON.stringify({ lat: 46.95, lng: 7.44, zoom: 13 }));
+    window.sessionStorage.setItem(memory.STATE_KEY, JSON.stringify({ view: { lat: 46.95, lng: 7.44, zoom: 13 } }));
     window.sessionStorage.setItem(memory.RESTORE_KEY, '1');
 
     loadHandler()();
@@ -78,7 +78,7 @@ describe('home-map.js restore wiring', function() {
   });
 
   test('without a marker, the map starts at the default view even with a record (Req 3.5)', function() {
-    window.sessionStorage.setItem(memory.VIEW_KEY, JSON.stringify({ lat: 46.95, lng: 7.44, zoom: 13 }));
+    window.sessionStorage.setItem(memory.STATE_KEY, JSON.stringify({ view: { lat: 46.95, lng: 7.44, zoom: 13 } }));
 
     loadHandler()();
 
@@ -86,7 +86,7 @@ describe('home-map.js restore wiring', function() {
   });
 
   test('with a marker but an invalid record, the map starts at the default view (Req 3.6)', function() {
-    window.sessionStorage.setItem(memory.VIEW_KEY, JSON.stringify({ lat: 52.52, lng: 13.4, zoom: 13 }));
+    window.sessionStorage.setItem(memory.STATE_KEY, JSON.stringify({ view: { lat: 52.52, lng: 13.4, zoom: 13 } }));
     window.sessionStorage.setItem(memory.RESTORE_KEY, '1');
 
     loadHandler()();
@@ -103,7 +103,7 @@ describe('home-map.js restore wiring', function() {
   test('validation limits come from #map-config (Req 6.3)', function() {
     var narrowed = Object.assign({}, HOME_CONFIG, { maxZoom: 12 });
     document.getElementById('map-config').textContent = JSON.stringify(narrowed);
-    window.sessionStorage.setItem(memory.VIEW_KEY, JSON.stringify({ lat: 46.95, lng: 7.44, zoom: 13 }));
+    window.sessionStorage.setItem(memory.STATE_KEY, JSON.stringify({ view: { lat: 46.95, lng: 7.44, zoom: 13 } }));
     window.sessionStorage.setItem(memory.RESTORE_KEY, '1');
 
     loadHandler()();
@@ -112,7 +112,7 @@ describe('home-map.js restore wiring', function() {
   });
 
   test('the marker-click target zoom stays default + 3 after a restore', function() {
-    window.sessionStorage.setItem(memory.VIEW_KEY, JSON.stringify({ lat: 46.95, lng: 7.44, zoom: 15 }));
+    window.sessionStorage.setItem(memory.STATE_KEY, JSON.stringify({ view: { lat: 46.95, lng: 7.44, zoom: 15 } }));
     window.sessionStorage.setItem(memory.RESTORE_KEY, '1');
 
     loadHandler()();
@@ -131,7 +131,7 @@ describe('home-map.js restore wiring', function() {
 
   test('without home-view-memory.js, behaviour is unchanged (Req 3.8)', function() {
     delete window.PaddelbuchHomeViewMemory;
-    window.sessionStorage.setItem(memory.VIEW_KEY, JSON.stringify({ lat: 46.95, lng: 7.44, zoom: 13 }));
+    window.sessionStorage.setItem(memory.STATE_KEY, JSON.stringify({ view: { lat: 46.95, lng: 7.44, zoom: 13 } }));
     window.sessionStorage.setItem(memory.RESTORE_KEY, '1');
 
     expect(function() { loadHandler()(); }).not.toThrow();

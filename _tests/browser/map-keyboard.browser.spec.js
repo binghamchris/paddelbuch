@@ -387,10 +387,16 @@ test('items in view: a search narrows the spots in the list to its results', asy
   await page.waitForTimeout(1500);
   const spotsBefore = (await listEntries(page)).filter(t => t.startsWith('Einstiegsort: '));
   expect(spotsBefore.length).toBeGreaterThan(1);
-  // One spot in view becomes the whole search result.
+  // One spot in view becomes the whole search result: the one nearest the
+  // map centre, so it stays in view when the results pane (C08) opens beside
+  // the map and narrows it (the centre is kept).
   slug = await page.evaluate(() => {
-    const m = window.paddelbuchMap; const b = m.getBounds(); let found = null;
-    window.PaddelbuchMarkerRegistry.forEach((s, marker) => { if (!found && m.hasLayer(marker) && b.contains(marker.getLatLng())) found = s; });
+    const m = window.paddelbuchMap; const b = m.getBounds(); const c = m.getCenter(); let found = null; let best = Infinity;
+    window.PaddelbuchMarkerRegistry.forEach((s, marker) => {
+      if (!m.hasLayer(marker) || !b.contains(marker.getLatLng())) return;
+      const d = c.distanceTo(marker.getLatLng());
+      if (d < best) { best = d; found = s; }
+    });
     return found;
   });
   await page.locator('#spot-search-input').fill('bootsrampe');

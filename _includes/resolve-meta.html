@@ -10,6 +10,8 @@
   {% capture _resolved_title %}{% t waterways.lakes %}{% endcapture %}
 {% elsif page.title_key == 'waterways.rivers' %}
   {% capture _resolved_title %}{% t waterways.rivers %}{% endcapture %}
+{% elsif page.title_key == 'errors.not_found_title' %}
+  {% capture _resolved_title %}{% t errors.not_found_title %}{% endcapture %}
 {% elsif page.title %}
   {% assign _resolved_title = page.title %}
 {% else %}

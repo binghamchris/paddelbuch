@@ -30,5 +30,6 @@ worker-src 'self' blob:
 - JSON data is passed to JS via `<script type="application/json">` blocks, never inline JS
 - External hosts permitted by the policy: `raw.githubusercontent.com` + `api.mapbox.com` (images), `tiles.openfreemap.org` (connect), `https://tinylytics.app` (script + connect)
 - Adding a new external service requires updating the CSP in the CloudFormation template
+- Page styles go in `_sass/` partials, never in a `<style>` block in a page (the old 404 page rendered unstyled because of one)
 
 See `docs/frontend.md` § Content Security Policy for full details.

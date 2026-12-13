@@ -1,4 +1,5 @@
 @use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
 
 .map {
 
@@ -17,19 +18,82 @@
 
 }
 
+// Map loading notice (UX C14, map-loading.js, _includes/map-loading.html).
+// Centred over the map like the search notice (_search-box.scss) and drawn
+// the same way: white surface, navy text and border, square corners. An
+// overlay, so nothing moves when it appears or goes; only its retry button
+// takes pointer events, so the map stays draggable underneath.
 .map-loading {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  color: $blue-grey-200;
-  font-family: $font-default;
-  width: 100%;
-  height: 4em;
-  line-height: 4em;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  // Above tiles, markers and popups, below the Leaflet controls (800+).
+  z-index: 700;
+  width: max-content;
+  max-width: min(22rem, calc(100% - 2rem));
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.map-loading-inner {
+  padding: 0.75rem 1.25rem;
+  // rem, not em: the notice shows before Leaflet sets its 12px container
+  // font, and must not change size when it does (0.9rem = the search
+  // notice's 1.2em of 12px).
+  font: 0.9rem/1.45 $font-sans-serif;
   text-align: center;
-  margin: auto;
+  color: $swisscanoe-blue;
+  background: $white;
+  border: 2px solid $swisscanoe-blue;
+  border-radius: 0;
+  box-shadow: 0 2px 8px $map-overlay-shadow;
+}
+
+.map-loading-title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.map-loading-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.8em;
+  color: $secondary-blue;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Same treatment as the search notice's button (.map-search-notice-clear).
+.map-loading-retry {
+  pointer-events: auto;
+  margin-top: 0.9rem;
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  font-size: 0.9em;
+  color: $white;
+  cursor: pointer;
+  background: $swisscanoe-blue;
+  border: 1px solid $swisscanoe-blue;
+  border-radius: 0;
+
+  &:hover {
+    color: $swisscanoe-blue;
+    background: $white;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 .map-marker {

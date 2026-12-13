@@ -176,6 +176,9 @@ graph TD
     B --> F["layer-control.js<br/>Map layer visibility toggles"]
     B --> G["zoom-layer-manager.js<br/>Show/hide layers based on zoom level"]
     A --> H["map-a11y.js, markers-in-view.js<br/>Keyboard and screen-reader access"]
+    A --> I["map-loading.js<br/>Loading notice until the first view has loaded"]
+    B --> J["semantic-search.js, search-results.js<br/>Search and its results pane"]
+    K["home-view-memory.js<br/>Home map state in sessionStorage"] --> A
 ```
 
 ### Key JavaScript Modules
@@ -186,6 +189,9 @@ graph TD
 | `map-a11y.js` | Keyboard access on every map: marker names, popup focus, Escape, `+` / `-` zoom, map focus ring and keyboard hint |
 | `markers-in-view.js` | Keyboard path to the map's items: a list of the named spots, notices and obstacles in view, shown only on keyboard focus |
 | `skip-links.js` | Moves focus to the target of the skip links |
+| `map-loading.js` | Loading notice on every map, with a slow or failed note and retry |
+| `search-results.js` | Search results pane beside the home map; the search input as a combobox |
+| `home-view-memory.js` | Keeps the home map state (view, filters, layers, search, popup) for the tab in `sessionStorage` only, restored after reload, Back and the details X |
 | `data-loader.js` | Fetches spatial tiles based on the current viewport |
 | `map-data-init.js` | Orchestrates layer creation, data loading, and filter setup |
 | `filter-engine.js` | Applies multi-dimension AND-logic filters to spot markers |

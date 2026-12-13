@@ -113,6 +113,7 @@ See [docs/architecture.md](docs/architecture.md) for a detailed architecture gui
 - No build toolchain (no Webpack, no Babel) — write browser-compatible ES5/ES6
 - Modules are loaded via `<script>` tags, not ES module imports
 - Write Jest tests for new logic, including property-based tests with fast-check where appropriate
+- Visitor state (map view, filters, search terms, the open spot) is kept only in the tab's `sessionStorage`: never in a URL, `history.state`, a cookie, `localStorage` or analytics, and the site never sets a cookie. See "Home map state (sessionStorage only)" in [docs/frontend.md](docs/frontend.md); the privacy tests enforce it
 
 ### SCSS
 

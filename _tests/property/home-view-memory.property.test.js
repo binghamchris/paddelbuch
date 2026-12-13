@@ -57,7 +57,8 @@ var validRecordArb = fc.record({ lat: latArb, lng: lngArb, zoom: zoomArb }).map(
 
 function restoreRaw(raw) {
   var store = makeStorage();
-  store.setItem(memory.VIEW_KEY, raw);
+  // The view is the state record's "view" part (schema v2).
+  store.setItem(memory.STATE_KEY, '{"view":' + raw + '}');
   memory.requestRestore(store);
   return memory.consumeRestore(LIMITS, store);
 }
@@ -187,7 +188,7 @@ describe('Property 3: arbitrary stored content', function() {
     fc.assert(
       fc.property(validRecordArb, fc.string().filter(function(s) { return s !== '1'; }), function(record, marker) {
         var store = makeStorage();
-        store.setItem(memory.VIEW_KEY, JSON.stringify(record));
+        store.setItem(memory.STATE_KEY, JSON.stringify({ view: record }));
         store.setItem(memory.RESTORE_KEY, marker);
 
         expect(memory.consumeRestore(LIMITS, store)).toBeNull();

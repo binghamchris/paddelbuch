@@ -26,7 +26,7 @@ pageName: obstacle-details
   <div class="row">
     <!-- Map Column (8 cols on large screens) -->
     <div class="col-lg-8 p-0">
-      <div id="obstacle-map" class="map" role="region" aria-label="{% t map.obstacle_map_label %}"></div>
+      <div id="obstacle-map" class="map" role="region" aria-label="{% t map.obstacle_map_label %}">{% include map-loading.html %}</div>
     </div>
     
     <!-- Details Panel (4 cols on large screens, full width on smaller) -->
@@ -66,6 +66,7 @@ pageName: obstacle-details
 </script>
 <script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/markers-in-view.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/map-loading.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/obstacle-map.js' | relative_url }}"></script>
 

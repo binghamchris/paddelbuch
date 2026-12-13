@@ -31,6 +31,11 @@ $search-box-height: 36px;
   align-items: flex-start;
   // Wrap rather than overflow on narrow viewports.
   flex-wrap: wrap;
+  // Pack the lines at the top. The corner spans the map's full height when
+  // it holds the filter panel (_filter-panel.scss), and the default
+  // (stretch) would share that height out between the lines, so the second
+  // line (the keyboard hint, _a11y.scss) would drop to the middle of the map.
+  align-content: flex-start;
 }
 
 // A transparent wrapper: the input itself is the visible box, so its height can
@@ -132,7 +137,8 @@ $search-box-height: 36px;
   // stay legible over the map.
   margin: 0.25rem 0 0;
   padding: 0.15rem 0.4rem;
-  font-size: 0.7em;
+  // Legible (C08: the count was about 10px): 0.9em of the control's 14.4px.
+  font-size: 0.9em;
   color: $swisscanoe-blue;
   background: $white;
   border: 1px solid $secondary-blue;
@@ -140,6 +146,21 @@ $search-box-height: 36px;
   // Collapse to nothing when empty so no empty box floats over the map.
   &:empty {
     display: none;
+  }
+
+  // While the results pane is open it shows the count in its header, so the
+  // line here is only for screen readers (it stays the input's live
+  // description, as Bootstrap's .visually-hidden does it).
+  &.search-box-status--pane-open {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
 }
 

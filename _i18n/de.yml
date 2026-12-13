@@ -172,6 +172,14 @@ map:
   in_view_capped: "%{shown} von %{total} angezeigt, die nächsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen."
   in_view_empty: "Keine Einträge im Kartenausschnitt."
   keyboard_hint: "Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schließen, Tab: Steuerung und Einträge"
+  loading: "Karte wird geladen..."
+  loading_slow: "Die Karte lädt langsam"
+  loading_slow_hint: "Bitte warten Sie noch einen Moment, oder versuchen Sie es erneut."
+  loading_failed: "Kartendaten konnten nicht geladen werden"
+  loading_failed_hint: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  loading_retry: "Erneut versuchen"
+  filter_title: "Filter"
+  filter_close: "Filter schließen"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:
@@ -200,6 +208,10 @@ search:
   busy: "Die Suche ist gerade sehr gefragt"
   busy_hint: "Bitte versuchen Sie es in wenigen Sekunden erneut."
   retry_label: "Erneut versuchen"
+  results_label: "Suchergebnisse"
+  results_close: "Suchergebnisse schließen"
+  scope: "Gesucht wird in Name, Beschreibung, Adresse, Gewässer und Typ der Einstiegsorte. Alle Suchwörter müssen vorkommen."
+  hidden_by_filters: "%{count} weitere durch die Filter ausgeblendet"
 
 # Date formats
 date:
