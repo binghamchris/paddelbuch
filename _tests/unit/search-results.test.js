@@ -404,6 +404,17 @@ describe('templates', () => {
     expect(t(loc, 'search.hidden_by_filters')).toContain('%{count}');
   });
 
+  test.each([
+    ['de', 'Suche schlie\u00dfen und l\u00f6schen'],
+    ['en', 'Close and clear search']
+  ])('%s: the X is named for what it does, closing and clearing the search', (loc, label) => {
+    expect(t(loc, 'search.results_close')).toBe(label);
+    document.body.innerHTML = renderPane(loc);
+    const x = document.querySelector('.search-results-close');
+    expect(x.getAttribute('aria-label')).toBe(label);
+    expect(x.getAttribute('title')).toBe(label);
+  });
+
   test.each(['de', 'en'])('%s: the script fallbacks equal _i18n', (loc) => {
     const { DEFAULT_STRINGS } = load();
     expect(DEFAULT_STRINGS[loc]).toEqual({ showOnMap: t(loc, 'search.show_on_map'), details: t(loc, 'labels.more_details') });
