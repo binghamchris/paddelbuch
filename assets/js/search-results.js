@@ -244,7 +244,9 @@
     if (statusEl) statusEl.classList.toggle('search-box-status--pane-open', open);
     if (was !== visible && map && typeof map.invalidateSize === 'function') {
       // The map's box changed; Leaflet must measure it again before any fit.
-      map.invalidateSize({ pan: false });
+      // The centre stays where it was (Leaflet pans by half the change), so
+      // a view restored on return (home-view-memory.js) is not shifted.
+      map.invalidateSize({ animate: false });
     }
   }
 

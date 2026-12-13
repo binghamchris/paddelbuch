@@ -175,6 +175,10 @@
       }
     }
 
+    // The filter panel and the search box exist now: home-view-memory.js
+    // restores the filters, layers and search term on this event.
+    if (typeof map.fire === 'function') map.fire('pbcontrolsready');
+
     // Initial data load for the current viewport. The map loading notice
     // (map-loading.js, optional) waits for it; a failed data tile shows its
     // retry button, which loads the current view again.
@@ -197,7 +201,7 @@
           }
           // The first view's data is on the map (home-view-memory.js waits
           // for this to reopen a popup).
-          map.fire('pbdataloaded');
+          if (typeof map.fire === 'function') map.fire('pbdataloaded');
         })
         .catch(function(err) {
           console.warn('Initial map data load failed:', err);

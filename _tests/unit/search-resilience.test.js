@@ -84,7 +84,7 @@ describe('search failure paths, retry and caching', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(console, 'warn').mockImplementation(() => {});
-    window.localStorage.clear();
+    window.sessionStorage.clear();
     document.body.innerHTML = '<div id="map"></div><div id="host"></div>';
 
     setDimensionSelection = jest.fn();
@@ -481,14 +481,14 @@ describe('search failure paths, retry and caching', () => {
   });
 
   describe('Requirement 12: persistence across navigation', () => {
-    test('a result is written to localStorage under a versioned key', async () => {
+    test('a result is written to sessionStorage under a versioned key', async () => {
       global.fetch = jest.fn(() => Promise.resolve(
         response(200, [{ slug: 'a', location: { lat: 46, lon: 7 } }], {})));
 
       await type('parking');
       await flush();
 
-      const keys = Object.keys(window.localStorage);
+      const keys = Object.keys(window.sessionStorage);
       expect(keys.some((k) => k.indexOf('pbsearch:v2:' + CONFIG.contentVersion) === 0)).toBe(true);
     });
 
@@ -515,14 +515,14 @@ describe('search failure paths, retry and caching', () => {
 
     test('an expired entry is a miss and is deleted', () => {
       search._rememberResultForTest('parking', { slugs: ['a'], locations: [] });
-      const key = Object.keys(window.localStorage).find((k) => k.indexOf('pbsearch:') === 0);
-      const entry = JSON.parse(window.localStorage.getItem(key));
+      const key = Object.keys(window.sessionStorage).find((k) => k.indexOf('pbsearch:') === 0);
+      const entry = JSON.parse(window.sessionStorage.getItem(key));
       entry.t = Date.now() - (8 * 24 * 60 * 60 * 1000);
-      window.localStorage.setItem(key, JSON.stringify(entry));
+      window.sessionStorage.setItem(key, JSON.stringify(entry));
 
       search._resetCachesForTest();
       expect(search._lookupResultForTest('parking')).toBeNull();
-      expect(window.localStorage.getItem(key)).toBeNull();
+      expect(window.sessionStorage.getItem(key)).toBeNull();
     });
 
     test('a changed content version orphans every entry', () => {
@@ -535,26 +535,26 @@ describe('search failure paths, retry and caching', () => {
 
     test('the purge removes superseded versions but keeps the current one', () => {
       search._rememberResultForTest('parking', { slugs: ['a'], locations: [] });
-      window.localStorage.setItem('pbsearch:v2:OLD-VERSION:whatever', JSON.stringify({ s: [], l: [], t: Date.now() }));
+      window.sessionStorage.setItem('pbsearch:v2:OLD-VERSION:whatever', JSON.stringify({ s: [], l: [], t: Date.now() }));
 
       search._purgeSupersededForTest();
 
-      const keys = Object.keys(window.localStorage);
+      const keys = Object.keys(window.sessionStorage);
       expect(keys.some((k) => k.indexOf('pbsearch:v2:OLD-VERSION') === 0)).toBe(false);
       expect(keys.some((k) => k.indexOf('pbsearch:v2:' + CONFIG.contentVersion) === 0)).toBe(true);
     });
 
     test('a corrupt entry is treated as a miss and removed', () => {
       const key = 'pbsearch:v2:' + CONFIG.contentVersion + ':' + search._buildUrl('parking');
-      window.localStorage.setItem(key, 'not json{');
+      window.sessionStorage.setItem(key, 'not json{');
 
       expect(search._lookupResultForTest('parking')).toBeNull();
-      expect(window.localStorage.getItem(key)).toBeNull();
+      expect(window.sessionStorage.getItem(key)).toBeNull();
     });
 
     test('a storage that throws on write degrades silently, search still working', async () => {
-      const original = window.localStorage.setItem;
-      window.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+      const original = window.sessionStorage.setItem;
+      window.sessionStorage.setItem = () => { throw new Error('QuotaExceededError'); };
       global.fetch = jest.fn(() => Promise.resolve(
         response(200, [{ slug: 'a', location: { lat: 46, lon: 7 } }], {})));
 
@@ -563,16 +563,16 @@ describe('search failure paths, retry and caching', () => {
 
       // The search itself must still have succeeded.
       expect(lastSelection()).toEqual(['search', ['a']]);
-      window.localStorage.setItem = original;
+      window.sessionStorage.setItem = original;
     });
 
     test('a storage that throws on read degrades silently', () => {
-      const original = window.localStorage.getItem;
-      window.localStorage.getItem = () => { throw new Error('SecurityError'); };
+      const original = window.sessionStorage.getItem;
+      window.sessionStorage.getItem = () => { throw new Error('SecurityError'); };
 
       expect(() => search._lookupResultForTest('parking')).not.toThrow();
 
-      window.localStorage.getItem = original;
+      window.sessionStorage.getItem = original;
     });
   });
 });

@@ -120,7 +120,7 @@ describe('search analytics dispatch', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(console, 'warn').mockImplementation(() => {});
-    window.localStorage.clear();
+    window.sessionStorage.clear();
     document.body.innerHTML = '<div id="map"></div><div id="host"></div>';
 
     dispatched = [];

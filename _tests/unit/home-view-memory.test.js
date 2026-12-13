@@ -71,13 +71,14 @@ function click(element, init) {
 }
 
 function storeValidRecord(store, record) {
-  store.setItem(memory.VIEW_KEY, JSON.stringify(record || { lat: 46.95, lng: 7.44, zoom: 12 }));
+  store.setItem(memory.STATE_KEY, JSON.stringify({ view: record || { lat: 46.95, lng: 7.44, zoom: 12 } }));
 }
 
 describe('keys and serialisation', function() {
-  test('storage keys follow the pbsearch:v1 style', function() {
-    expect(memory.VIEW_KEY).toBe('pbhomeview:v1:view');
-    expect(memory.RESTORE_KEY).toBe('pbhomeview:v1:restore');
+  test('storage keys follow the pbsearch:v2 style; v1 keys are legacy', function() {
+    expect(memory.STATE_KEY).toBe('pbhomeview:v2:state');
+    expect(memory.RESTORE_KEY).toBe('pbhomeview:v2:restore');
+    expect(memory.LEGACY_KEYS).toEqual(['pbhomeview:v1:view', 'pbhomeview:v1:restore']);
     expect(memory.RESTORE_VALUE).toBe('1');
   });
 
@@ -91,23 +92,23 @@ describe('keys and serialisation', function() {
     var store = makeStorage();
     expect(memory.saveView(fakeMap(46.80111149, 8.22666712, 11), store)).toBe(true);
 
-    var record = JSON.parse(store.data[memory.VIEW_KEY]);
+    var record = JSON.parse(store.data[memory.STATE_KEY]).view;
     expect(Object.keys(record).sort()).toEqual(['lat', 'lng', 'zoom']);
     expect(record).toEqual({ lat: 46.80111, lng: 8.22667, zoom: 11 });
-    expect(Object.keys(store.data)).toEqual([memory.VIEW_KEY]);
+    expect(Object.keys(store.data)).toEqual([memory.STATE_KEY]);
   });
 
   test('saveView replaces an earlier record', function() {
     var store = makeStorage();
     memory.saveView(fakeMap(46, 7, 9), store);
     memory.saveView(fakeMap(47, 8, 13), store);
-    expect(JSON.parse(store.data[memory.VIEW_KEY])).toEqual({ lat: 47, lng: 8, zoom: 13 });
+    expect(JSON.parse(store.data[memory.STATE_KEY]).view).toEqual({ lat: 47, lng: 8, zoom: 13 });
   });
 
   test('requestRestore writes the constant "1" and nothing else (Req 5.5, 5.6)', function() {
     var store = makeStorage();
     expect(memory.requestRestore(store)).toBe(true);
-    expect(store.data).toEqual({ 'pbhomeview:v1:restore': '1' });
+    expect(store.data).toEqual({ 'pbhomeview:v2:restore': '1' });
   });
 });
 
@@ -163,7 +164,7 @@ describe('consumeRestore', function() {
     storeValidRecord(store, { lat: 46.95, lng: 7.44, zoom: 12 });
     memory.requestRestore(store);
     memory.consumeRestore(LIMITS, store);
-    expect(store.getItem(memory.VIEW_KEY)).not.toBeNull();
+    expect(store.getItem(memory.STATE_KEY)).not.toBeNull();
 
     memory.requestRestore(store);
     expect(memory.consumeRestore(LIMITS, store)).toEqual({ center: [46.95, 7.44], zoom: 12 });
@@ -190,7 +191,7 @@ describe('consumeRestore', function() {
     ['zoom above maxZoom', '{"lat":46.9,"lng":7.4,"zoom":21}']
   ])('rejects a record that is %s (Req 6.2)', function(_label, raw) {
     var store = makeStorage();
-    store.setItem(memory.VIEW_KEY, raw);
+    store.setItem(memory.STATE_KEY, '{"view":' + raw + '}');
     memory.requestRestore(store);
     expect(memory.consumeRestore(LIMITS, store)).toBeNull();
   });
@@ -333,7 +334,7 @@ describe('wireHomePage (Req 2.1, 2.3, 2.6)', function() {
 
     click(link);
 
-    expect(JSON.parse(store.data[memory.VIEW_KEY])).toEqual({ lat: 46.68, lng: 7.86, zoom: 13 });
+    expect(JSON.parse(store.data[memory.STATE_KEY]).view).toEqual({ lat: 46.68, lng: 7.86, zoom: 13 });
     expect(seen.count).toBe(1);
     expect(seen.defaultPrevented).toBe(false);
   });
@@ -346,7 +347,7 @@ describe('wireHomePage (Req 2.1, 2.3, 2.6)', function() {
     guardNavigation(document.getElementById('details'));
     click(document.getElementById('inner'));
 
-    expect(JSON.parse(store.data[memory.VIEW_KEY])).toEqual({ lat: 47.37, lng: 8.54, zoom: 14 });
+    expect(JSON.parse(store.data[memory.STATE_KEY]).view).toEqual({ lat: 47.37, lng: 8.54, zoom: 14 });
   });
 
   test('saves on a middle click, not on a right click', function() {
@@ -357,10 +358,10 @@ describe('wireHomePage (Req 2.1, 2.3, 2.6)', function() {
     var link = document.getElementById('details');
 
     link.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 2 }));
-    expect(store.data[memory.VIEW_KEY]).toBeUndefined();
+    expect(store.data[memory.STATE_KEY]).toBeUndefined();
 
     link.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
-    expect(JSON.parse(store.data[memory.VIEW_KEY])).toEqual({ lat: 46.2, lng: 6.15, zoom: 12 });
+    expect(JSON.parse(store.data[memory.STATE_KEY]).view).toEqual({ lat: 46.2, lng: 6.15, zoom: 12 });
   });
 
   test('does not save for links that are not details links (Req 2.3)', function() {
@@ -412,7 +413,7 @@ describe('wireDetailsPage (Req 3.1, 3.2)', function() {
 
     click(button);
 
-    expect(store.data).toEqual({ 'pbhomeview:v1:restore': '1' });
+    expect(store.data).toEqual({ 'pbhomeview:v2:restore': '1' });
     expect(seen.defaultPrevented).toBe(false);
   });
 
@@ -459,5 +460,83 @@ describe('wireDetailsPage (Req 3.1, 3.2)', function() {
     document.body.innerHTML = '<p>no button</p>';
     expect(memory.wireDetailsPage(document, makeStorage())).toBe(0);
     expect(memory.wireDetailsPage(null, makeStorage())).toBe(0);
+  });
+});
+
+describe('state v2: what comes back, and when (C11, C12)', function() {
+  test('reload and Back restore without the marker; a plain navigation does not', function() {
+    var store = makeStorage();
+    storeValidRecord(store, { lat: 46.95, lng: 7.44, zoom: 12 });
+    expect(memory.consumeRestore(LIMITS, store, 'reload')).toEqual({ center: [46.95, 7.44], zoom: 12 });
+    expect(memory.consumeRestore(LIMITS, store, 'back_forward')).toEqual({ center: [46.95, 7.44], zoom: 12 });
+    expect(memory.consumeRestore(LIMITS, store, 'navigate')).toBeNull();
+    expect(memory.pendingState()).toBeNull();
+  });
+
+  test('sanitiseState drops each bad part on its own', function() {
+    var state = memory.sanitiseState({
+      view: { lat: 52.5, lng: 13.4, zoom: 12 },
+      off: { spotType: ['rasthalte', 7, ''], bad: 'x' },
+      layers: { noEntry: true, obstacles: 'yes' },
+      search: 's'.repeat(600),
+      popup: { label: 'Einstiegsort: A', lat: 46.9, lng: 7.4 },
+      extra: 'ignored'
+    }, LIMITS);
+    expect(state.view).toBeNull();
+    expect(state.off).toEqual({ spotType: ['rasthalte'] });
+    expect(state.layers).toEqual({ noEntry: true });
+    expect(state.search).toHaveLength(500);
+    expect(state.popup).toEqual({ label: 'Einstiegsort: A', lat: 46.9, lng: 7.4 });
+    expect(Object.keys(state).sort()).toEqual(['layers', 'off', 'popup', 'search', 'view']);
+    expect(memory.sanitiseState({ popup: { label: 'x', lat: 60, lng: 7 } }, LIMITS).popup).toBeNull();
+    expect(memory.sanitiseState('nope', LIMITS)).toBeNull();
+  });
+
+  test('a restore keeps the filters even when the view is invalid', function() {
+    var store = makeStorage();
+    store.setItem(memory.STATE_KEY, JSON.stringify({ view: { lat: 0, lng: 0, zoom: 3 }, off: { spotType: ['rasthalte'] } }));
+    expect(memory.consumeRestore(LIMITS, store, 'reload')).toBeNull();
+    expect(memory.pendingState().off).toEqual({ spotType: ['rasthalte'] });
+  });
+
+  test('cleanupLegacy removes the v1 keys only', function() {
+    var store = makeStorage();
+    store.setItem('pbhomeview:v1:view', '{}');
+    store.setItem('pbhomeview:v1:restore', '1');
+    store.setItem('pbsearch:v2:x', '{}');
+    memory.cleanupLegacy(store);
+    expect(Object.keys(store.data)).toEqual(['pbsearch:v2:x']);
+  });
+
+  test('snapshot reads the filter panel, the search term and the open popup', function() {
+    document.body.innerHTML = '<div class="filter-panel">' +
+      '<input type="checkbox" data-dimension="spotType" data-slug="a" checked>' +
+      '<input type="checkbox" data-dimension="spotType" data-slug="b">' +
+      '<input type="checkbox" data-layer="noEntry" checked></div>';
+    window.PaddelbuchSemanticSearch = { getQuery: function() { return 'see'; } };
+    var popup = { _source: { options: { alt: 'Hindernis: X' } }, getLatLng: function() { return { lat: 46.123456, lng: 7.654321 }; } };
+    var map = fakeMap(46.9, 7.4, 12);
+    map._popup = popup;
+    map.hasLayer = function(l) { return l === popup; };
+    expect(memory.snapshot(map, document)).toEqual({
+      view: { lat: 46.9, lng: 7.4, zoom: 12 },
+      off: { spotType: ['b'] },
+      layers: { noEntry: true },
+      search: 'see',
+      popup: { label: 'Hindernis: X', lat: 46.12346, lng: 7.65432 }
+    });
+    delete window.PaddelbuchSemanticSearch;
+  });
+
+  test('applyFilters sets only existing checkboxes, through change events', function() {
+    document.body.innerHTML = '<div class="filter-panel">' +
+      '<input type="checkbox" data-dimension="spotType" data-slug="a" checked>' +
+      '<input type="checkbox" data-layer="noEntry"></div>';
+    var changes = [];
+    document.querySelectorAll('input').forEach(function(i) { i.addEventListener('change', function() { changes.push(i.getAttribute('data-slug') || i.getAttribute('data-layer')); }); });
+    memory.applyFilters({ off: { spotType: ['a', 'gone'] }, layers: { noEntry: true, missing: false } }, document);
+    expect(document.querySelector('[data-slug="a"]').checked).toBe(false);
+    expect(document.querySelector('[data-layer="noEntry"]').checked).toBe(true);
+    expect(changes).toEqual(['a', 'noEntry']);
   });
 });
