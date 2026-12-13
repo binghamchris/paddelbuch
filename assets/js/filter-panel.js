@@ -322,7 +322,7 @@
       return;
     }
     var p = popupEl.getBoundingClientRect();
-    var c = corner.getBoundingClientRect();
+    var c = controlsRect(corner);
     if (!c.width || !c.height || !p.width || !p.height) {
       return;
     }
@@ -334,12 +334,45 @@
     // Cap the shift so a popup taller than the map cannot fling the marker off
     // screen; a partially covered popup beats losing the spot the user clicked.
     var limit = Math.floor(map.getSize().y / 2);
-    var shift = Math.min(Math.ceil(overlapY) + POPUP_CONTROL_GAP, limit);
+    // Far enough to bring the popup's top edge below the controls. Not just
+    // the overlap: a popup that starts above them (above the map, when
+    // Leaflet's own autopan is still running, which this pan replaces)
+    // would otherwise stay partly under them.
+    var shift = Math.min(Math.ceil(c.bottom - p.top) + POPUP_CONTROL_GAP, limit);
     if (shift > 0) {
       // Negative y pans the view up, which moves the popup DOWN the screen and
       // out from under the controls.
       map.panBy([0, -shift]);
     }
+  }
+
+  /**
+   * The box around the controls in a corner (its visible .leaflet-control
+   * children), not the corner itself: with the filter panel the corner spans
+   * the map's full height (_filter-panel.scss), so its own box would make
+   * every popup below the controls look covered. Falls back to the corner's
+   * box when no child has a size.
+   *
+   * @param {HTMLElement} corner
+   * @returns {Object} left, top, right, bottom, width and height in px
+   */
+  function controlsRect(corner) {
+    var box = null;
+    var children = corner.children || [];
+    for (var i = 0; i < children.length; i++) {
+      var el = children[i];
+      if (!el.classList || !el.classList.contains('leaflet-control')) continue;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      box = box ? {
+        left: Math.min(box.left, r.left), top: Math.min(box.top, r.top),
+        right: Math.max(box.right, r.right), bottom: Math.max(box.bottom, r.bottom)
+      } : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    }
+    if (!box) return corner.getBoundingClientRect();
+    box.width = box.right - box.left;
+    box.height = box.bottom - box.top;
+    return box;
   }
 
   global.PaddelbuchFilterPanel = {
