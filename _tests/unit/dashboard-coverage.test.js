@@ -184,6 +184,18 @@ describe('PaddelbuchCoverageDashboard', () => {
       expect(popupHtml).toContain('popup-title');
     });
 
+    test('popup title is an h2 styled as h1, never an h1 (UX finding C03)', () => {
+      setupDOM();
+      setupGlobals();
+      var mod = loadModule();
+
+      mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
+
+      var popupHtml = mockLayers[0].bindPopup.mock.calls[0][0];
+      expect(popupHtml).toContain('<span class="popup-title"><h2 class="h1">Aare</h2></span>');
+      expect(popupHtml).not.toMatch(/<h1[\s>]/);
+    });
+
     test('popup HTML does not contain popup-btn class (coverage has no detail link)', () => {
       setupDOM();
       setupGlobals();
