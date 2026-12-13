@@ -1,81 +1,33 @@
 ---
 layout: default
-title: Page Not Found
+title_key: errors.not_found_title
 pageName: error-404
 permalink: /404.html
+map_scripts: false
 ---
 <!--
   404 Error Page
-  
-  Displays a user-friendly error message when a page is not found.
-  Styled consistently with the site design.
-  
-  Requirements: 13.6
-  
-  When a URL is shared, the URL_System shall ensure the URL remains persistent 
-  and accessible as long as the content exists. This page handles cases where 
-  content no longer exists or URLs are invalid.
+
+  Amplify serves this page, with HTTP status 404, for any path that has no
+  file (custom rules in deploy/frontend-deploy.yaml): /en/404.html for
+  missing paths under /en/, /404.html for every other missing path.
+
+  The page has to work at any depth, so every link and asset is root-absolute.
+  It needs no map, so map_scripts: false keeps the Leaflet and MapLibre files
+  out of it (_layouts/default.html). Its styles live in _sass/pages/_error.scss:
+  the CSP (style-src 'self') blocks an inline <style> block.
 -->
 
-{% assign current_locale = site.lang | default: 'de' %}
+{% include locale-prefix.html %}
 
 <div class="container error-page-container">
-  <div class="row justify-content-center align-items-center min-vh-75">
+  <div class="row justify-content-center align-items-center error-page-row">
     <div class="col-lg-6 col-md-8 text-center">
-      
-      <!-- Error Title -->
-      <h2 class="error-title h3 mb-3">{% t errors.not_found_title %}</h2>
-      
-      <!-- Error Message -->
+      <h1 class="error-title h3 mb-3">{% t errors.not_found_title %}</h1>
+
       <p class="error-message text-muted mb-4">{% t errors.not_found_message %}</p>
-      
-      <!-- Back to Home Button -->
-      <a href="{{ '/' | relative_url }}" class="btn btn-sm navigate-btn error-page-btn">
-        {% if current_locale == 'en' %}
-          Return to the map
-        {% else %}
-          Zurück zur Karte
-        {% endif %}
-      </a>
+
+      <a href="{{ locale_prefix | append: '/' }}" class="btn btn-sm navigate-btn error-page-btn">{% t actions.back_to_map %}</a>
     </div>
   </div>
 </div>
-
-<style>
-.error-page-container {
-  padding-top: 2rem;
-  padding-bottom: 4rem;
-}
-
-.min-vh-75 {
-  min-height: 75vh;
-}
-
-.error-icon svg {
-  color: var(--bs-secondary);
-  opacity: 0.5;
-}
-
-.error-title {
-  color: var(--bs-dark);
-}
-
-.error-message {
-  font-size: 1.1rem;
-  max-width: 400px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.error-page-btn {
-  float: none;
-  margin-top: 0;
-}
-
-@media (max-width: 576px) {
-  .error-icon svg {
-    width: 80px;
-    height: 80px;
-  }
-}
-</style>
