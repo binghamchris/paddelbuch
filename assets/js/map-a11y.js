@@ -10,9 +10,10 @@
  * - Leaflet's controls move in front of the map pane in the DOM
  *   (moveControlsFirst), so the search box and filter button are reached
  *   before any map content.
- * - When a popup opens from the keyboard, focus moves into it (its title,
- *   which carries tabindex="-1"), so a keyboard or screen-reader user lands
- *   on the content they asked for. A mouse or touch open leaves focus alone.
+ * - When a popup opens from the keyboard, focus moves into it, onto its
+ *   primary action (findPopupFocusTarget: 'Weitere Details' / 'More
+ *   details'), or the close button when it has no action, never the
+ *   heading. A mouse or touch open leaves focus alone.
  * - Escape inside an open popup closes it, and focus returns to the element
  *   that opened it (for example an entry of the markers-in-view list). Closing
  *   a popup with its close button returns focus the same way.
@@ -24,7 +25,6 @@
 (function(global) {
   'use strict';
 
-  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]';
 
   /**
    * Focuses an element without scrolling any ancestor. Leaflet's container is
@@ -43,24 +43,26 @@
   }
 
   /**
-   * Picks the element inside an open popup that should receive focus: the
-   * popup title (tabindex="-1"), else the first focusable element that is not
-   * Leaflet's close button, else the content element made focusable.
+   * Picks the element inside an open popup that should receive focus:
+   * 1. the primary action, the 'Weitere Details' / 'More details' link
+   *    (a.popup-btn.popup-btn-right: spot, rejected spot, obstacle, notice and
+   *    dashboard popups);
+   * 2. else the first other action link (a.popup-btn);
+   * 3. else Leaflet's close button (popups with no action, such as protected
+   *    areas);
+   * 4. else the content element made focusable (a popup without a close
+   *    button and without actions).
+   * Never the heading: it has no action.
    *
    * @param {HTMLElement} popupEl - The popup's root element
    * @returns {HTMLElement|null}
    */
   function findPopupFocusTarget(popupEl) {
     if (!popupEl || typeof popupEl.querySelector !== 'function') return null;
-    var title = popupEl.querySelector('.popup-title [tabindex="-1"]');
-    if (title) return title;
-
-    var candidates = popupEl.querySelectorAll(FOCUSABLE);
-    for (var i = 0; i < candidates.length; i++) {
-      if (!candidates[i].classList.contains('leaflet-popup-close-button')) {
-        return candidates[i];
-      }
-    }
+    var target = popupEl.querySelector('.leaflet-popup-content a.popup-btn.popup-btn-right[href]') ||
+      popupEl.querySelector('.leaflet-popup-content a.popup-btn[href]') ||
+      popupEl.querySelector('.leaflet-popup-close-button');
+    if (target) return target;
 
     var content = popupEl.querySelector('.leaflet-popup-content');
     if (content) {

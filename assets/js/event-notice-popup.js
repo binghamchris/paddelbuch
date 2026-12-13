@@ -73,7 +73,7 @@
     var html = '<div>';
     
     // Title (Requirement 7.3)
-    html += '<span class="popup-title"><h2 class="h1" tabindex="-1">' + PaddelbuchHtmlUtils.escapeHtml(notice.name || '') + '</h2></span>';
+    html += '<span class="popup-title"><h2 class="h1">' + PaddelbuchHtmlUtils.escapeHtml(notice.name || '') + '</h2></span>';
     
     // Dates in a table matching the original Gatsby layout (Requirement 7.3)
     html += '<table class="popup-details-table popup-eventnotice-table"><tbody>';

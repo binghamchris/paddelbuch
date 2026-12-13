@@ -31,7 +31,7 @@
 </div>
 
 <!-- Title -->
-<span class="popup-title"><h2 class="h1" tabindex="-1">{{ spot.name | escape }}</h2></span>
+<span class="popup-title"><h2 class="h1">{{ spot.name | escape }}</h2></span>
 
 <!-- Description -->
 {% if spot.description %}
@@ -41,15 +41,17 @@
 </div>
 {% endif %}
 
-<!-- Action buttons -->
+<!-- Action buttons. 'Weitere Details' comes first in the DOM, so it is the
+     first tab stop (and the initial focus, map-a11y.js); it floats right
+     (.popup-btn-right), so 'Navigieren zu' still shows on the left. -->
+{% if spot.slug %}
+<a class="popup-btn popup-btn-right" href="{{ locale_prefix | append: '/einstiegsorte/' | append: spot.slug | append: '/' }}" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ spot.slug }}">{% t labels.more_details %}</a>
+{% endif %}
+
 {% if spot.location %}
 {% assign lat = spot.location.lat | default: spot.location.latitude %}
 {% assign lon = spot.location.lon | default: spot.location.lng | default: spot.location.longitude %}
 {% if lat and lon %}
 <a class="popup-btn" href="https://www.google.com/maps/dir/?api=1&destination={{ lat }},{{ lon }}" target="_blank" rel="noopener noreferrer" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="{{ spot.slug }}">{% t actions.navigate %}</a>
 {% endif %}
-{% endif %}
-
-{% if spot.slug %}
-<a class="popup-btn popup-btn-right" href="{{ locale_prefix | append: '/einstiegsorte/' | append: spot.slug | append: '/' }}" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ spot.slug }}">{% t labels.more_details %}</a>
 {% endif %}

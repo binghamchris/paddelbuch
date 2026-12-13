@@ -349,7 +349,7 @@ describe('Fallback popup HTML in layer-control.js (Task 10.4)', () => {
       spotType_slug: 'einstieg-ausstieg'
     });
 
-    expect(capturedPopupContent).toBe('<div><span class="popup-title"><h2 class="h1" tabindex="-1">Test Spot</h2></span></div>');
+    expect(capturedPopupContent).toBe('<div><span class="popup-title"><h2 class="h1">Test Spot</h2></span></div>');
   });
 
   test('obstacle fallback popup does NOT have marker.click event on wrapper (Req 2.6)', () => {
@@ -375,7 +375,7 @@ describe('Fallback popup HTML in layer-control.js (Task 10.4)', () => {
       geometry: JSON.stringify({ type: 'Point', coordinates: [8.0, 47.0] })
     });
 
-    expect(capturedPopupContent).toBe('<div><span class="popup-title"><h2 class="h1" tabindex="-1">Test Obstacle</h2></span></div>');
+    expect(capturedPopupContent).toBe('<div><span class="popup-title"><h2 class="h1">Test Obstacle</h2></span></div>');
     expect(capturedPopupContent).not.toContain('data-tinylytics-event="popup.details"');
   });
 
@@ -404,7 +404,7 @@ describe('Fallback popup HTML in layer-control.js (Task 10.4)', () => {
       endDate: '2099-12-31'
     });
 
-    expect(capturedPopupContent).toBe('<div><span class="popup-title"><h2 class="h1" tabindex="-1">Test Notice</h2></span></div>');
+    expect(capturedPopupContent).toBe('<div><span class="popup-title"><h2 class="h1">Test Notice</h2></span></div>');
     expect(capturedPopupContent).not.toContain('data-tinylytics-event="popup.details"');
   });
 });

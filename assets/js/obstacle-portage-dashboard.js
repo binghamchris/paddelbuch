@@ -225,7 +225,7 @@
     var locale = document.documentElement.lang || 'de';
     var localePrefix = (locale && locale !== 'de') ? '/' + locale : '';
 
-    var html = '<span class="popup-title"><h2 class="h1" tabindex="-1">' + escapeHtml(obstacle.name) + '</h2></span>';
+    var html = '<span class="popup-title"><h2 class="h1">' + escapeHtml(obstacle.name) + '</h2></span>';
 
     if (obstacle.slug) {
       html += '<a class="popup-btn popup-btn-right obstacle-details-btn" hreflang="' + escapeHtml(locale) + '" href="' +

@@ -67,7 +67,7 @@ describe('Spot Popup Content - Property 2 (real module)', () => {
     fc.assert(
       fc.property(spotArb, (spot) => {
         const html = generateSpotPopupContent(spot, 'de');
-        const expected = '<span class="popup-title"><h2 class="h1" tabindex="-1">' + escapeHtml(spot.name) + '</h2></span>';
+        const expected = '<span class="popup-title"><h2 class="h1">' + escapeHtml(spot.name) + '</h2></span>';
         return html.includes(expected);
       }),
       { numRuns: 100 }

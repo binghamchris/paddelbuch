@@ -166,7 +166,7 @@
       html.push('</div>');
 
       // Title (.popup-title > h2.h1: looks like the Gatsby h1, but the page keeps one h1)
-      html.push('<span class="popup-title"><h2 class="h1" tabindex="-1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
+      html.push('<span class="popup-title"><h2 class="h1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
 
       // Description
       var description = spot.description || spot.description_excerpt;
@@ -178,6 +178,15 @@
         }
       }
 
+      // More details link, styled as a button (a.popup-btn.popup-btn-right).
+      // First in the DOM, so it is the first tab stop and the initial focus
+      // (map-a11y.js); it floats right, so Navigate still shows on the left.
+      if (spot.slug) {
+        html.push('<a class="popup-btn popup-btn-right" href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/" ');
+        html.push('data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
+        html.push(labels.moreDetails + '</a>');
+      }
+
       // Navigate link, styled as a button (a.popup-btn; one tab stop per action)
       var lat = spot.location ? (spot.location.lat || spot.location.latitude) : null;
       var lon = spot.location ? (spot.location.lon || spot.location.lng || spot.location.longitude) : null;
@@ -185,13 +194,6 @@
         html.push('<a class="popup-btn" href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '" ');
         html.push('target="_blank" rel="noopener noreferrer" data-tinylytics-event="popup.navigate" data-tinylytics-event-value="' + escapedSlug + '">');
         html.push(labels.navigate + '</a>');
-      }
-
-      // More details link, styled as a button (a.popup-btn.popup-btn-right)
-      if (spot.slug) {
-        html.push('<a class="popup-btn popup-btn-right" href="' + localePrefix + '/einstiegsorte/' + PaddelbuchHtmlUtils.escapeHtml(spot.slug) + '/" ');
-        html.push('data-tinylytics-event="popup.details" data-tinylytics-event-value="' + escapedSlug + '">');
-        html.push(labels.moreDetails + '</a>');
       }
 
       html.push('</div>');
@@ -228,7 +230,7 @@
     html.push('</div>');
     
     // Title
-    html.push('<span class="popup-title"><h2 class="h1" tabindex="-1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
+    html.push('<span class="popup-title"><h2 class="h1">' + PaddelbuchHtmlUtils.escapeHtml(spot.name) + '</h2></span>');
     
     // Description (rejection reason)
     var description = spot.description || spot.description_excerpt;

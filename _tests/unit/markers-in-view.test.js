@@ -177,7 +177,7 @@ describe('markers-in-view list', () => {
     expect(note.textContent).toContain(miv.CAP + ' von ' + (miv.CAP + 7));
   });
 
-  test('activating an entry opens that popup and focuses its title; Escape returns', () => {
+  test('activating an entry opens that popup and focuses Weitere Details; Escape returns', () => {
     const { ctl, map } = setupWithSpots(4);
     ctl.element.querySelector('.markers-in-view-toggle').click();
     const item = ctl.element.querySelector('.markers-in-view-item');
@@ -186,7 +186,7 @@ describe('markers-in-view list', () => {
     item.click();
     const title = document.querySelector('.leaflet-popup .popup-title .h1');
     expect(title).not.toBeNull();
-    expect(document.activeElement).toBe(title);
+    expect(document.activeElement).toBe(document.querySelector('.leaflet-popup a.popup-btn-right'));
     expect(label).toContain(title.textContent);
 
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

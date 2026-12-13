@@ -6,7 +6,8 @@
  *   load (they were 643/644), markers are not tab stops and have names.
  * - Skip links are hidden until focused and move focus to their target.
  * - The markers-in-view list is hidden until it has keyboard focus; an entry
- *   opens the popup, focus moves into it, Escape closes it and focus returns.
+ *   opens the popup with focus on 'Weitere Details', Tab goes on to
+ *   'Navigieren zu', Escape closes it and focus returns to the entry.
  * - Tab order: the list toggle is the stop straight after the search box
  *   (case 1), after the filter button when there is no search box (case 2:
  *   home without search, detail pages), first in the map when there is
@@ -249,13 +250,51 @@ test('markers-in-view list: hidden until focused; entry opens popup with focus; 
   await expect(item).toBeFocused();
   const key = await item.getAttribute('data-pb-focus-key');
 
+  // Record what analytics would see: Tinylytics counts clicks on the element
+  // carrying data-tinylytics-event, and Enter on a link is such a click. The
+  // navigation itself is cancelled so the test stays on the page.
+  await page.evaluate(() => {
+    window.__pbEvents = [];
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest && e.target.closest('[data-tinylytics-event]');
+      if (el && el.closest('.leaflet-popup')) {
+        window.__pbEvents.push(el.getAttribute('data-tinylytics-event') + '=' + el.getAttribute('data-tinylytics-event-value'));
+        e.preventDefault();
+      }
+    }, true);
+  });
+
   await page.keyboard.press('Enter');
   await page.waitForSelector('.leaflet-popup-content');
-  await expect(page.locator('.leaflet-popup .popup-title .h1')).toBeFocused();
   expect(await page.evaluate(() => document.querySelector('.leaflet-popup .popup-title .h1').tagName)).toBe('H2');
-  // One tab stop per action: Tab from the title reaches a link, never a nested pair.
-  await page.keyboard.press('Tab');
-  expect(await page.evaluate(() => document.activeElement.closest('button') === null)).toBe(true);
+  // Initial focus: the primary action, 'Weitere Details', never the heading.
+  const details = page.locator('.leaflet-popup-content a.popup-btn-right');
+  await expect(details).toBeFocused();
+  await expect(details).toHaveText('Weitere Details');
+  await expect(page.locator('.leaflet-popup .popup-title .h1')).not.toHaveAttribute('tabindex', /.*/);
+  const slug = await details.getAttribute('data-tinylytics-event-value');
+  await page.keyboard.press('Enter');
+  const navigate = page.locator('.leaflet-popup-content a.popup-btn:not(.popup-btn-right)');
+  if (await navigate.count()) {
+    // Next stop: 'Navigieren zu', then the close button; Shift+Tab reverses.
+    await page.keyboard.press('Tab');
+    await expect(navigate).toBeFocused();
+    await expect(navigate).toHaveText('Navigieren zu');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.leaflet-popup-close-button')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(navigate).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(details).toBeFocused();
+    expect(await page.evaluate(() => window.__pbEvents)).toEqual(['popup.details=' + slug, 'popup.navigate=' + slug]);
+    // The buttons are where they always were: Navigate left, Details right, one row.
+    const nb = await navigate.boundingBox(); const db = await details.boundingBox();
+    expect(nb.x).toBeLessThan(db.x);
+    expect(Math.abs(nb.y - db.y)).toBeLessThanOrEqual(1);
+  } else {
+    expect(await page.evaluate(() => window.__pbEvents)).toEqual(['popup.details=' + slug]);
+  }
 
   await page.keyboard.press('Escape');
   await expect(page.locator('.leaflet-popup')).toHaveCount(0);

@@ -233,7 +233,7 @@
     html += '<span class="dashboard-popup-icon">' + shapeSvg + '</span>';
     html += strings.popup_age + ': ' + ageYears + ' ' + strings.popup_years;
     html += '</div>';
-    html += '<span class="popup-title"><h2 class="h1" tabindex="-1">' + escapeHtml(spot.name) + '</h2></span>';
+    html += '<span class="popup-title"><h2 class="h1">' + escapeHtml(spot.name) + '</h2></span>';
 
     if (spot.slug) {
       html += '<a class="popup-btn popup-btn-right" href="' + localePrefix + '/einstiegsorte/' + encodeURIComponent(spot.slug) + '/">';

@@ -68,7 +68,7 @@
     var html = '<div>';
 
     // Obstacle name -- .popup-title > h2.h1 (looks like Gatsby's h1)
-    html += '<span class="popup-title"><h2 class="h1" tabindex="-1">' + PaddelbuchHtmlUtils.escapeHtml(obstacle.name || 'Obstacle') + '</h2></span>';
+    html += '<span class="popup-title"><h2 class="h1">' + PaddelbuchHtmlUtils.escapeHtml(obstacle.name || 'Obstacle') + '</h2></span>';
     
     // Portage possibility status in a table -- matches Gatsby's table layout
     html += '<table><tbody>';

@@ -25,7 +25,7 @@ function freshMap() {
 }
 
 function popupHtml(name) {
-  return '<div><span class="popup-title"><h2 class="h1" tabindex="-1">' + name + '</h2></span>' +
+  return '<div><span class="popup-title"><h2 class="h1">' + name + '</h2></span>' +
     '<a class="popup-btn popup-btn-right" href="/einstiegsorte/x/">Weitere Details</a></div>';
 }
 
@@ -36,14 +36,30 @@ function pressEscape(target) {
 }
 
 describe('map-a11y: popup focus', () => {
-  test('opening a popup moves focus to its title', () => {
+  test('opening a popup moves focus to its primary action, not the heading', () => {
     const { L, map } = freshMap();
     const marker = L.marker([46.8, 8.2], { keyboard: false }).addTo(map);
     marker.bindPopup(popupHtml('Spot A'));
     marker.openPopup();
-    const title = document.querySelector('.leaflet-popup .popup-title .h1');
-    expect(title).not.toBeNull();
-    expect(document.activeElement).toBe(title);
+    const details = document.querySelector('.leaflet-popup a.popup-btn-right');
+    expect(document.activeElement).toBe(details);
+    expect(document.querySelector('.leaflet-popup .popup-title .h1').hasAttribute('tabindex')).toBe(false);
+  });
+
+  test('a spot popup: Weitere Details first (initial focus), then Navigieren zu', () => {
+    const { L, map } = freshMap();
+    require(path.join(ROOT, 'assets/js/html-utils.js'));
+    const sp = require(path.join(ROOT, 'assets/js/spot-popup.js'));
+    const html = sp.generateSpotPopupContent({ name: 'Speck', slug: 'speck', spotType_slug: 'einstieg-ausstieg',
+      location: { lat: 46.8, lon: 8.2 } }, 'de');
+    const marker = L.marker([46.8, 8.2], { keyboard: false }).addTo(map);
+    marker.bindPopup(html);
+    marker.openPopup();
+    const links = Array.prototype.map.call(document.querySelectorAll('.leaflet-popup-content a.popup-btn'),
+      a => a.getAttribute('data-tinylytics-event'));
+    expect(links).toEqual(['popup.details', 'popup.navigate']);
+    expect(document.activeElement.getAttribute('data-tinylytics-event')).toBe('popup.details');
+    expect(document.activeElement.getAttribute('data-tinylytics-event-value')).toBe('speck');
   });
 
   test('a popup opened by mouse or touch leaves focus where it was', () => {
@@ -59,21 +75,21 @@ describe('map-a11y: popup focus', () => {
     map.closePopup();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     marker.openPopup();
-    expect(document.activeElement).toBe(document.querySelector('.leaflet-popup .popup-title .h1'));
+    expect(document.activeElement).toBe(document.querySelector('.leaflet-popup a.popup-btn-right'));
   });
 
-  test('a popup without a titled heading focuses its first action, never the close button', () => {
+  test('a popup with no action link focuses the close button, never the heading', () => {
     const { L, map } = freshMap();
     const marker = L.marker([46.8, 8.2]).addTo(map);
-    marker.bindPopup('<p>Text</p><a href="/x/">Go</a>');
+    marker.bindPopup('<span class="popup-title"><h2 class="h1">Schutzgebiet</h2></span><p>Text</p>');
     marker.openPopup();
-    expect(document.activeElement.textContent).toBe('Go');
+    expect(document.activeElement.classList.contains('leaflet-popup-close-button')).toBe(true);
   });
 
-  test('a popup with no focusable content focuses the content element', () => {
+  test('a popup with no action and no close button focuses the content element', () => {
     const { L, map } = freshMap();
     const marker = L.marker([46.8, 8.2]).addTo(map);
-    marker.bindPopup('<p>Only text</p>');
+    marker.bindPopup('<p>Only text</p>', { closeButton: false });
     marker.openPopup();
     const content = document.querySelector('.leaflet-popup-content');
     expect(document.activeElement).toBe(content);
