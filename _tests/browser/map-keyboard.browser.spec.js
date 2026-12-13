@@ -7,6 +7,10 @@
  * - Skip links are hidden until focused and move focus to their target.
  * - The markers-in-view list is hidden until it has keyboard focus; an entry
  *   opens the popup, focus moves into it, Escape closes it and focus returns.
+ * - Tab order: the list toggle is the stop straight after the search box
+ *   (case 1), after the filter button when there is no search box (case 2:
+ *   home without search, detail pages), first in the map when there is
+ *   neither (case 3: dashboards); zoom, locate and attribution come after it.
  * - Escape closes the filter panel and returns focus to its toggle.
  * - A mouse click on a marker leaves focus alone (no ring for mouse users).
  * - axe-core finds no serious or critical violation on home and a spot page.
@@ -92,6 +96,112 @@ test('home: search and filter are a few Tab presses away; markers are named and 
   console.log('Tab presses from load to the search box: ' + toSearch);
   expect(toSearch).toBeGreaterThan(0);
   expect(toSearch).toBeLessThanOrEqual(12);
+});
+
+// A short name for the focused element, for the logged tab sequence.
+const describeFocus = (page) => page.evaluate(() => {
+  const el = document.activeElement;
+  if (!el || el === document.body) return 'body';
+  const name = (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') ||
+    el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '';
+  return el.tagName.toLowerCase() + (el.id ? '#' + el.id : cls) + (name ? ' "' + name + '"' : '');
+});
+
+// Tabs `count` times from the current focus; returns each stop as
+// { name, toggle, attribution, inMap }.
+async function tabSequence(page, count) {
+  const stops = [];
+  for (let i = 0; i < count; i++) {
+    await page.keyboard.press('Tab');
+    const info = await page.evaluate(() => {
+      const el = document.activeElement;
+      return {
+        toggle: !!el && el.matches('.markers-in-view-toggle'),
+        attribution: !!el && !!el.closest('.leaflet-control-attribution'),
+        inMap: !!el && !!el.closest('.leaflet-container')
+      };
+    });
+    stops.push(Object.assign({ name: await describeFocus(page) }, info));
+  }
+  return stops;
+}
+
+// The search-disabled home page: what a build with SEARCH_DISABLED=true or
+// without SEARCH_API_ENDPOINT renders. Those builds leave out the two blocks
+// gated by site.search_enabled (the search config JSON in map-init.html and
+// the home skip link in skip-links.html), so removing them from the built
+// page gives the same markup without a second build.
+async function serveHomeWithoutSearch(page) {
+  await page.route(ORIGIN + '/', async route => {
+    const fs = require('fs');
+    let html = fs.readFileSync(path.join(__dirname, '..', '..', '_site', 'index.html'), 'utf-8');
+    html = html
+      .replace(/<script type="application\/json" id="semantic-search-config">[\s\S]*?<\/script>/, '')
+      .replace(/<a class="skip-link[^"]*" href="#spot-search-input">[\s\S]*?<\/a>/, '')
+      .replace(/<script src="[^"]*skip-links\.js"[^>]*><\/script>/, '');
+    await route.fulfill({ status: 200, contentType: 'text/html', body: html });
+  });
+}
+
+test('tab order, case 1: search box, then the spots list, then zoom, locate and attribution', async ({ page }) => {
+  await openHome(page);
+  test.skip(!(await page.locator('#spot-search-input').count()), 'no search box in this build');
+  await page.locator('body').focus();
+  expect(await tabsTo(page, '.filter-panel-toggle', 30)).toBeGreaterThan(0);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#spot-search-input')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.markers-in-view-toggle')).toBeFocused();
+
+  // The whole sequence from page load, for the record.
+  await page.reload({ waitUntil: 'load' });
+  await page.locator('body').focus();
+  const stops = await tabSequence(page, 20);
+  console.log('Home tab sequence (case 1):\n' + stops.map((s, i) => '  ' + (i + 1) + '. ' + s.name).join('\n'));
+  const at = stops.findIndex(s => s.toggle);
+  expect(at).toBeGreaterThan(0);
+  expect(stops[at - 1].name).toMatch(/^input#spot-search-input/);
+  expect(stops[at - 2].name).toMatch(/^button\.filter-panel-toggle/);
+  const firstAttribution = stops.findIndex(s => s.attribution);
+  expect(firstAttribution).toBeGreaterThan(at);
+  // In the map before the list: only the map region itself, the filter button and the search box.
+  expect(stops.slice(0, at).filter(s => s.inMap).map(s => s.name.split(' ')[0]))
+    .toEqual(['div#map', 'button.filter-panel-toggle', 'input#spot-search-input']);
+});
+
+test('tab order, case 2: without a search box the spots list follows the filter button', async ({ page }) => {
+  await serveHomeWithoutSearch(page);
+  await openHome(page);
+  await expect(page.locator('#spot-search-input')).toHaveCount(0);
+  await expect(page.locator('.skip-link')).toHaveCount(0);
+  await page.locator('body').focus();
+  const stops = await tabSequence(page, 20);
+  console.log('Home tab sequence (case 2, no search):\n' + stops.map((s, i) => '  ' + (i + 1) + '. ' + s.name).join('\n'));
+  const at = stops.findIndex(s => s.toggle);
+  expect(at).toBeGreaterThan(0);
+  expect(stops[at - 1].name).toMatch(/^button\.filter-panel-toggle/);
+  expect(stops.findIndex(s => s.attribution)).toBeGreaterThan(at);
+});
+
+test('tab order, case 2: on a detail page the spots list follows the filter button', async ({ page }) => {
+  await page.goto(ORIGIN + SPOT_PAGE, { waitUntil: 'load' });
+  await page.waitForSelector('#spot-map .filter-panel-toggle');
+  await page.locator('#spot-map .filter-panel-toggle').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#spot-map .markers-in-view-toggle')).toBeFocused();
+});
+
+test('tab order, case 3: on the dashboard map the spots list is the first stop in the map', async ({ page }) => {
+  await page.goto(ORIGIN + '/offene-daten/datenqualitaet/', { waitUntil: 'load' });
+  await page.waitForSelector('#dashboard-map .markers-in-view-toggle', { state: 'attached' });
+  const firstInMap = await page.evaluate(() => {
+    const sel = 'a[href], button, input, select, textarea, [tabindex]';
+    const all = Array.prototype.filter.call(document.querySelectorAll('#dashboard-map ' + sel.split(', ').join(', #dashboard-map ')),
+      el => el.getAttribute('tabindex') !== '-1' && !el.closest('[hidden]') && !el.disabled);
+    return all.length ? all[0].className : null;
+  });
+  expect(firstInMap).toBe('markers-in-view-toggle');
 });
 
 test('home: the skip link is hidden until focused and jumps to the search box', async ({ page }) => {

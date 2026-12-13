@@ -15,6 +15,11 @@
  *    ", " and keeps every non-empty value.
  * P4 skip links: follow() focuses any target id that exists and reports
  *    false for one that does not.
+ * P5 tab order: whatever controls a map has, in any corner, and whether the
+ *    top-left ones are added before or after the list, the list toggle is the
+ *    stop straight after the search box (case 1), else after the filter
+ *    button (case 2), else after the last top-left control or first in the
+ *    map (case 3); every control in another corner comes after it.
  */
 
 const fs = require('fs');
@@ -143,6 +148,53 @@ describe('markers-in-view properties', () => {
         if (present) expect(document.activeElement.id).toBe('target');
       }),
       { numRuns: 50 }
+    );
+  });
+
+  test('P5: the list follows the search box, else the filter button, else the top-left corner', () => {
+    const L = require('leaflet');
+    const otherArb = fc.array(fc.constantFrom('topright', 'bottomleft', 'bottomright'), { maxLength: 4 });
+    fc.assert(
+      fc.property(fc.boolean(), fc.boolean(), fc.integer({ min: 0, max: 2 }), otherArb, fc.boolean(),
+        (withFilter, withSearch, extraTopLeft, others, attachFirst) => {
+          document.body.innerHTML = '<div id="map"></div>';
+          window.L = L;
+          require(js('map-a11y.js'));
+          const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([46.8, 8.2], 9);
+          const add = (pos, html, cls) => {
+            const Ctl = L.Control.extend({
+              options: { position: pos },
+              onAdd: () => {
+                const d = L.DomUtil.create('div', 'leaflet-control ' + (cls || ''));
+                d.innerHTML = html;
+                return d;
+              }
+            });
+            new Ctl().addTo(map);
+          };
+          others.forEach((pos, i) => add(pos, '<a href="#o' + i + '">o</a>', 'other'));
+          window.PaddelbuchMapA11y.moveControlsFirst(map);
+          let ctl = attachFirst ? miv.attach(map) : null;
+          // Only these use topleft; any other top-left control comes first.
+          for (let i = 0; i < extraTopLeft; i++) add('topleft', '<button type="button">x</button>', 'extra');
+          if (withFilter) add('topleft', '<button type="button" class="filter-panel-toggle">F</button>');
+          if (withSearch) add('topleft', '<input id="spot-search-input">');
+          if (!ctl) ctl = miv.attach(map);
+
+          const order = Array.prototype.filter.call(
+            map.getContainer().querySelectorAll('a[href], button, input'),
+            el => !el.closest('[hidden]'));
+          const at = order.indexOf(ctl.element.querySelector('.markers-in-view-toggle'));
+          const prev = at > 0 ? order[at - 1] : null;
+          if (withSearch) expect(prev && prev.id).toBe('spot-search-input');
+          else if (withFilter) expect(prev && prev.className).toBe('filter-panel-toggle');
+          else if (extraTopLeft > 0) expect(prev && prev.closest('.extra')).toBeTruthy();
+          else expect(at).toBe(0);
+          order.slice(0, at).forEach(el => expect(el.closest('.leaflet-top.leaflet-left')).toBeTruthy());
+          expect(order.slice(at + 1).filter(el => el.closest('.other')).length).toBe(others.length);
+          map.remove();
+        }),
+      { numRuns: 100 }
     );
   });
 });

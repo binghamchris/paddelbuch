@@ -142,12 +142,14 @@ describe('markers-in-view list', () => {
     return Object.assign(env, { ctl });
   }
 
-  test('sits after the controls and before the map pane', () => {
+  test('sits right after the top-left corner, before the other corners and the map pane', () => {
     const { map, ctl } = setupWithSpots(3);
     const kids = Array.prototype.slice.call(map.getContainer().children);
     expect(kids.indexOf(map._controlContainer)).toBe(0);
-    expect(kids.indexOf(ctl.element)).toBe(1);
-    expect(kids.indexOf(map.getPane('mapPane'))).toBeGreaterThan(1);
+    expect(kids.indexOf(map.getPane('mapPane'))).toBeGreaterThan(0);
+    expect(ctl.element.parentNode).toBe(map._controlContainer);
+    expect(ctl.element.previousSibling).toBe(map._controlCorners.topleft);
+    expect(map._controlContainer.lastChild).toBe(map._controlCorners.bottomright);
   });
 
   test('is visually hidden until focused and has a single tab stop while collapsed', () => {
@@ -230,3 +232,77 @@ describe('markers-in-view list', () => {
 function miv_cap() {
   return require(js('markers-in-view.js')).CAP;
 }
+
+// Tab order of the map's focusable elements, in document order (jsdom has no
+// layout, so this is the order a browser tabs through them).
+function tabOrder(map) {
+  const sel = 'a[href], button, input, select, textarea, [tabindex]';
+  return Array.prototype.filter.call(map.getContainer().querySelectorAll(sel), (el) =>
+    el.getAttribute('tabindex') !== '-1' && !el.closest('[hidden]') && !el.disabled);
+}
+
+// Stand-ins for the real controls: same positions and the same focusable
+// element as the filter panel (filter-panel.js) and search box
+// (semantic-search.js).
+function addControl(L, map, position, html) {
+  const Ctl = L.Control.extend({
+    options: { position: position },
+    onAdd: function() {
+      const div = L.DomUtil.create('div', 'leaflet-control');
+      div.innerHTML = html;
+      return div;
+    }
+  });
+  new Ctl().addTo(map);
+}
+const FILTER = '<button type="button" class="filter-panel-toggle">Filter</button>';
+const SEARCH = '<input type="search" id="spot-search-input">';
+
+describe('markers-in-view tab order', () => {
+  // Mirrors paddelbuch-map.js + map-data-init.js: zoom, locate and attribution
+  // bottom-right, then the list is attached, then filter and search are added.
+  function homeLike(withFilter, withSearch) {
+    const env = setupPage('de');
+    const { L, map } = env;
+    map.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+    map.zoomControl.setPosition('bottomright');
+    addControl(L, map, 'bottomright', '<a href="#" class="leaflet-bar-part">Locate</a>');
+    const ctl = env.miv.attach(map);
+    if (withFilter) addControl(L, map, 'topleft', FILTER);
+    if (withSearch) addControl(L, map, 'topleft', SEARCH);
+    const order = tabOrder(map);
+    const toggle = ctl.element.querySelector('.markers-in-view-toggle');
+    return { order, at: order.indexOf(toggle), map };
+  }
+
+  test('case 1, search box: filter button, search box, then the list', () => {
+    const { order, at } = homeLike(true, true);
+    expect(order[0].className).toBe('filter-panel-toggle');
+    expect(order[1].id).toBe('spot-search-input');
+    expect(at).toBe(2);
+    // zoom, locate and attribution all come after the list
+    expect(order.length).toBeGreaterThan(at + 3);
+    expect(order.slice(at + 1).some(el => /openstreetmap/.test(el.getAttribute('href') || ''))).toBe(true);
+  });
+
+  test('case 2, no search box: the list straight after the filter button', () => {
+    const { order, at } = homeLike(true, false);
+    expect(order[0].className).toBe('filter-panel-toggle');
+    expect(at).toBe(1);
+  });
+
+  test('case 3, no filter or search: the list is the first stop in the map', () => {
+    const { order, at } = homeLike(false, false);
+    expect(at).toBe(0);
+    expect(order.length).toBeGreaterThan(1);
+  });
+
+  test('attaching twice does not move or duplicate the list', () => {
+    const env = setupPage('de');
+    const first = env.miv.attach(env.map);
+    const again = env.miv.attach(env.map);
+    expect(again).toBe(first);
+    expect(env.map.getContainer().querySelectorAll('.markers-in-view').length).toBe(1);
+  });
+});
+

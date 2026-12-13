@@ -5,8 +5,10 @@
  * Markers are created with keyboard:false, so they are not tab stops; instead
  * every map gets one list of the named markers currently inside the map view.
  *
- * - The list sits in the map container, after the controls and before the map
- *   panes, so it follows the search box and filter button in the tab order.
+ * - The list sits in Leaflet's control container right after the top-left
+ *   corner (placeList), so it is the tab stop straight after the search box,
+ *   or after the filter button when there is no search box, and before the
+ *   zoom, locate and attribution controls and the map panes.
  * - It is visually hidden (Bootstrap's .visually-hidden-focusable) until it, or
  *   something in it, has keyboard focus, like a skip link. Mouse and touch
  *   users never see it.
@@ -79,6 +81,40 @@
   }
 
   /**
+   * Puts the list in the DOM, and so in the tab order, right after the
+   * top-left control corner and before the other corners (zoom, locate and
+   * attribution sit bottom-right):
+   * - search box present: filter button, search box, list;
+   * - no search box, filter button present: filter button, list;
+   * - neither: after the last top-left control, or first in the map when the
+   *   corner is empty (dashboard maps).
+   * The control container is not positioned, so the list's absolute position
+   * (_a11y.scss) still resolves against the map container and it looks and
+   * stacks as before. Controls added to the corner later (the filter panel
+   * and search box are added after this runs) still land before the list.
+   *
+   * shortcut: relies on the search box being the last top-left control and
+   * the filter button the one before it (map-data-init.js adds them in that
+   * order and nothing else uses topleft); if another top-left control is ever
+   * added after them, place the list after the anchor control instead.
+   *
+   * @param {L.Map} map
+   * @param {HTMLElement} root - the list element
+   */
+  function placeList(map, root) {
+    var container = map.getContainer();
+    var controls = map._controlContainer;
+    var corner = map._controlCorners && map._controlCorners.topleft;
+    if (controls && corner && corner.parentNode === controls) {
+      controls.insertBefore(root, corner.nextSibling);
+    } else if (controls && controls.parentNode === container) {
+      container.insertBefore(root, controls.nextSibling);
+    } else {
+      container.insertBefore(root, container.firstChild);
+    }
+  }
+
+  /**
    * Adds the markers-in-view list to a map. Safe to call more than once.
    *
    * @param {L.Map} map
@@ -93,7 +129,6 @@
 
     var cap = (options && typeof options.cap === 'number') ? options.cap : CAP;
     var strings = a11y.getStrings();
-    var container = map.getContainer();
     var mapId = L.stamp(map);
     var toggleKey = 'miv-toggle-' + mapId;
     var panelId = 'pb-markers-in-view-' + mapId;
@@ -125,13 +160,7 @@
     listEl.className = 'markers-in-view-list';
     panel.appendChild(listEl);
 
-    // After the controls, before the panes: see map-a11y.moveControlsFirst.
-    var controls = map._controlContainer;
-    if (controls && controls.parentNode === container) {
-      container.insertBefore(root, controls.nextSibling);
-    } else {
-      container.insertBefore(root, container.firstChild);
-    }
+    placeList(map, root);
 
     var byKey = {};
 
@@ -247,6 +276,7 @@
 
   var api = {
     attach: attach,
+    placeList: placeList,
     selectEntries: selectEntries,
     collect: collect,
     CAP: CAP
