@@ -17,7 +17,10 @@
 {% assign center_lon = include.center_lon | default: 8.226667 %}
 {% assign zoom = include.zoom | default: 8 %}
 
+<div class="home-map-layout">
 <div id="{{ map_id }}" class="map" role="region" aria-label="{% t map.home_map_label %}">{% include map-loading.html %}</div>
+{% if site.search_enabled %}{% include search-results-pane.html %}{% endif %}
+</div>
 
 {% include map-a11y-config.html %}
 
@@ -114,6 +117,7 @@
   }
 }
 </script>
+<script src="{{ '/assets/js/search-results.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/semantic-search.js' | relative_url }}"></script>
 {% endif %}
 

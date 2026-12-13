@@ -489,7 +489,7 @@ describe('search failure paths, retry and caching', () => {
       await flush();
 
       const keys = Object.keys(window.localStorage);
-      expect(keys.some((k) => k.indexOf('pbsearch:v1:' + CONFIG.contentVersion) === 0)).toBe(true);
+      expect(keys.some((k) => k.indexOf('pbsearch:v2:' + CONFIG.contentVersion) === 0)).toBe(true);
     });
 
     test('a fresh module instance answers from storage without a request', async () => {
@@ -535,17 +535,17 @@ describe('search failure paths, retry and caching', () => {
 
     test('the purge removes superseded versions but keeps the current one', () => {
       search._rememberResultForTest('parking', { slugs: ['a'], locations: [] });
-      window.localStorage.setItem('pbsearch:v1:OLD-VERSION:whatever', JSON.stringify({ s: [], l: [], t: Date.now() }));
+      window.localStorage.setItem('pbsearch:v2:OLD-VERSION:whatever', JSON.stringify({ s: [], l: [], t: Date.now() }));
 
       search._purgeSupersededForTest();
 
       const keys = Object.keys(window.localStorage);
-      expect(keys.some((k) => k.indexOf('pbsearch:v1:OLD-VERSION') === 0)).toBe(false);
-      expect(keys.some((k) => k.indexOf('pbsearch:v1:' + CONFIG.contentVersion) === 0)).toBe(true);
+      expect(keys.some((k) => k.indexOf('pbsearch:v2:OLD-VERSION') === 0)).toBe(false);
+      expect(keys.some((k) => k.indexOf('pbsearch:v2:' + CONFIG.contentVersion) === 0)).toBe(true);
     });
 
     test('a corrupt entry is treated as a miss and removed', () => {
-      const key = 'pbsearch:v1:' + CONFIG.contentVersion + ':' + search._buildUrl('parking');
+      const key = 'pbsearch:v2:' + CONFIG.contentVersion + ':' + search._buildUrl('parking');
       window.localStorage.setItem(key, 'not json{');
 
       expect(search._lookupResultForTest('parking')).toBeNull();

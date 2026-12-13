@@ -708,6 +708,8 @@
   function parseResults(payload) {
     var slugs = [];
     var locations = [];
+    // Names in rank order, parallel to slugs, for the results pane.
+    var names = [];
 
     if (!Array.isArray(payload)) {
       throw new Error('Search API returned a non-array body');
@@ -719,6 +721,7 @@
         continue;
       }
       slugs.push(item.slug);
+      names.push(typeof item.name === 'string' ? item.name : '');
 
       var loc = item.location;
       if (loc && isFiniteNumber(loc.lat) && isFiniteNumber(loc.lon)) {
@@ -726,7 +729,7 @@
       }
     }
 
-    return { slugs: slugs, locations: locations };
+    return { slugs: slugs, locations: locations, names: names };
   }
 
   /**
@@ -769,7 +772,9 @@
   // localStorage measured at 9.88 MB in Chromium, but mobile Safari provides less,
   // so the persisted tier budgets 4 MB.
   var STORAGE_PREFIX = 'pbsearch';
-  var STORAGE_SCHEMA = 'v1';
+  // v2 added the result names (entry.n) for the results pane; v1 entries
+  // lack them and are purged as superseded.
+  var STORAGE_SCHEMA = 'v2';
   var STORAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
   // Insertion-ordered, and re-inserted on every hit, which makes it LRU. FIFO
@@ -904,7 +909,8 @@
 
     var parsed = {
       slugs: entry.s,
-      locations: Array.isArray(entry.l) ? entry.l : []
+      locations: Array.isArray(entry.l) ? entry.l : [],
+      names: Array.isArray(entry.n) ? entry.n : []
     };
     rememberInMemory(url, parsed);
     return parsed;
@@ -996,7 +1002,7 @@
       // per-query positional indices measured 15.8x smaller and was rejected --
       // two tabs appending to it concurrently diverge, after which one tab's
       // indices resolve to the other tab's spots.
-      payload = JSON.stringify({ s: parsed.slugs, l: parsed.locations, t: Date.now() });
+      payload = JSON.stringify({ s: parsed.slugs, l: parsed.locations, n: parsed.names || [], t: Date.now() });
     } catch (e) {
       return;
     }
@@ -1410,6 +1416,40 @@
   }
 
   /**
+   * The results pane (search-results.js), or null when it is not on the page.
+   * Every call into it is guarded: a pane problem may cost the list, never
+   * the search.
+   */
+  function resultsPane() {
+    var pane = global.PaddelbuchSearchResults;
+    return pane && typeof pane.show === 'function' ? pane : null;
+  }
+
+  function showResultsPane(parsed) {
+    var pane = resultsPane();
+    if (!pane) return;
+    try {
+      var items = [];
+      for (var i = 0; i < parsed.slugs.length; i++) {
+        items.push({ slug: parsed.slugs[i], name: (parsed.names && parsed.names[i]) || '' });
+      }
+      pane.show(items);
+    } catch (e) {
+      console.warn('semantic-search: results pane failed', e);
+    }
+  }
+
+  function clearResultsPane() {
+    var pane = resultsPane();
+    if (!pane) return;
+    try {
+      pane.clear();
+    } catch (e) {
+      // The list is gone either way; search carries on.
+    }
+  }
+
+  /**
    * Apply a successful result set, from the network or from a cache.
    *
    * @param {Object} parsed - { slugs, locations }
@@ -1428,6 +1468,7 @@
       // marker shows, and say so -- an empty selection would instead reveal
       // every spot, which reads as "search ignored".
       applyNoMatches();
+      clearResultsPane();
       setStatus('');
       showNotice(strings.noResults, strings.noResultsHint, ACTION_CLEAR);
       // A zero-result search is the highest-value case here: a content gap, not a fault.
@@ -1438,6 +1479,9 @@
     hideNotice();
     applySelection(parsed.slugs);
     setStatus(formatCount(parsed.slugs.length));
+    // Before the fit: on wide screens the pane narrows the map, and the fit
+    // must use the narrower map.
+    showResultsPane(parsed);
     fitToResults();
     scheduleAnalytics(query, parsed.slugs.length);
   }
@@ -1472,6 +1516,7 @@
     // Deactivate rather than leaving a stale result set filtering the map,
     // so a failed search degrades to "no search" instead of a wrong view.
     applySelection(null);
+    clearResultsPane();
     setStatus('');
     var message = failureMessage(verdict, parseRetryAfter(retryAfterRaw));
     showNotice(message.title, message.hint, ACTION_RETRY);
@@ -1586,6 +1631,7 @@
     }
     lastResultLocations = [];
     applySelection(null);
+    clearResultsPane();
     hideNotice();
     setStatus('');
     updateClearVisibility();
@@ -1618,6 +1664,7 @@
       abortInFlight();
       lastResultLocations = [];
       applySelection(null);
+      clearResultsPane();
       hideNotice();
       setStatus('');
       return;
@@ -1665,6 +1712,16 @@
    * @param {KeyboardEvent} event
    */
   function onKeyDown(event) {
+    // The results pane goes first: arrows, Enter, and an Escape that only
+    // closes the pane. A second Escape clears the search, as before.
+    var pane = resultsPane();
+    if (pane) {
+      try {
+        if (pane.handleKeydown(event)) return;
+      } catch (e) {
+        // Fall through to the search box's own keys.
+      }
+    }
     if (event.key === 'Escape' || event.key === 'Esc') {
       inputEl.value = '';
       clearSearch();
@@ -1838,6 +1895,17 @@
     var instance = new SearchControl();
     instance.addTo(mapInstance);
     buildNotice(mapInstance);
+    var pane = global.PaddelbuchSearchResults;
+    if (pane && typeof pane.attach === 'function') {
+      try {
+        pane.attach(mapInstance, inputEl, {
+          locale: config.locale,
+          strings: { resultsOne: strings.resultsOne, resultsMany: strings.resultsMany }
+        });
+      } catch (e) {
+        console.warn('semantic-search: results pane unavailable', e);
+      }
+    }
     // Deferred to idle: enumeration touches every storage key, so it never runs
     // during initialisation.
     schedulePurge();

@@ -1,0 +1,17 @@
+{% comment %}
+  Search results pane (UX C08), filled by assets/js/search-results.js.
+  Drawn like a spot page's details pane (_sass/components/_search-results.scss):
+  beside the map on wide screens, below it on narrow ones. Hidden until a
+  search has results. The strings are rendered here, so the script needs no
+  copies of them; %{count} in data-template is filled by the script.
+{% endcomment %}<aside id="search-results-pane" class="search-results-pane" aria-label="{% t search.results_label %}" data-details-label="{% t labels.more_details %}" hidden>
+  <div class="search-results-header">
+    <p class="search-results-count" id="search-results-count"></p>
+    <button type="button" class="search-results-close" aria-label="{% t search.results_close %}" title="{% t search.results_close %}">
+      <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
+    </button>
+  </div>
+  <p class="search-results-scope">{% t search.scope %}</p>
+  <p class="search-results-hidden" data-template="{% t search.hidden_by_filters %}" hidden></p>
+  <ul class="search-results-list" id="search-results-listbox" role="listbox" aria-label="{% t search.results_label %}"></ul>
+</aside>
