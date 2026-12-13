@@ -46,6 +46,12 @@
   // Pending fetch promises to prevent duplicate requests
   var pendingFetches = {};
 
+  // Cache keys of tiles whose fetch failed (network error or a non-404
+  // error status). Their empty result stays cached, as before, so a failing
+  // tile is not refetched on every pan; the map loading notice (map-loading.js)
+  // reads the count and its retry button forgets them so they are fetched again.
+  var failedKeys = {};
+
   // Debounce timer reference
   var debounceTimer = null;
 
@@ -198,6 +204,7 @@
         delete pendingFetches[key];
         // Cache empty result to prevent repeated failed requests
         cacheTile(layer, x, y, locale, { data: [] });
+        failedKeys[key] = true;
         console.warn('Error fetching tile ' + key + ':', error);
         return { data: [] };
       });
@@ -345,6 +352,27 @@
   function clearCache() {
     tileCache = {};
     pendingFetches = {};
+    failedKeys = {};
+  }
+
+  /**
+   * How many tiles have failed to load and are still cached as empty.
+   *
+   * @returns {number}
+   */
+  function failedTileCount() {
+    return Object.keys(failedKeys).length;
+  }
+
+  /**
+   * Drops the cached empty results of failed tiles, so the next load fetches
+   * them again (the map loading notice's retry).
+   */
+  function forgetFailedTiles() {
+    Object.keys(failedKeys).forEach(function(key) {
+      delete tileCache[key];
+    });
+    failedKeys = {};
   }
 
   /**
@@ -405,6 +433,8 @@
     getCachedTile: getCachedTile,
     clearCache: clearCache,
     getCacheStats: getCacheStats,
+    failedTileCount: failedTileCount,
+    forgetFailedTiles: forgetFailedTiles,
     
     // Callbacks
     onDataUpdate: onDataUpdate,

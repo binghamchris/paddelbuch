@@ -34,10 +34,43 @@
   // joins when MapLibre is ready. It draws in Leaflet's tile pane, below the
   // dashboards' overlay and marker panes, so adding it later does not change
   // the stacking order.
+  //
+  // The loading notice (map-loading.js, optional) waits for the basemap's
+  // style. An error also ends the wait: the dashboards' own layers are drawn
+  // without the basemap, so they are what the visitor came for.
+  var loading = global.PaddelbuchMapLoading ? global.PaddelbuchMapLoading.attach(map) : null;
+  var basemap = null;
+  var basemapDone = false;
+  if (loading) loading.expect('basemap');
+
+  function basemapSettled() {
+    basemapDone = true;
+    if (loading) loading.complete('basemap');
+  }
+
   function addBasemap() {
-    L.maplibreGL({
+    basemap = L.maplibreGL({
       style: 'https://tiles.openfreemap.org/styles/positron'
     }).addTo(map);
+    var gl = typeof basemap.getMaplibreMap === 'function' ? basemap.getMaplibreMap() : null;
+    if (!gl || typeof gl.once !== 'function') {
+      basemapSettled();
+      return;
+    }
+    if (typeof gl.loaded === 'function' && gl.loaded()) {
+      basemapSettled();
+      return;
+    }
+    gl.once('load', basemapSettled);
+    gl.once('error', basemapSettled);
+  }
+
+  if (loading) {
+    loading.onRetry(function() {
+      if (basemapDone || !basemap) return;
+      map.removeLayer(basemap);
+      addBasemap();
+    });
   }
 
   if (global.PaddelbuchMaplibreReady && typeof L.maplibreGL === 'function') {

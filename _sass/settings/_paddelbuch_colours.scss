@@ -28,6 +28,11 @@ $secondary-blue-20:#60658920;
 // Text colours
 $text-muted: $secondary-blue;
 
+// Shadow under the notices and panes that float over the map (loading
+// notice, search results pane, filter sheet): the same value the search
+// notice has always used.
+$map-overlay-shadow: rgba(0, 0, 0, 0.25);
+
 // Focus indicators
 // Keyboard focus ring on the navy header (logo, nav items, dropdown toggles).
 // $water-blue on $swisscanoe-blue is 7.9:1, above the 3:1 WCAG minimum for

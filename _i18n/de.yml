@@ -172,6 +172,12 @@ map:
   in_view_capped: "%{shown} von %{total} angezeigt, die nächsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen."
   in_view_empty: "Keine Einträge im Kartenausschnitt."
   keyboard_hint: "Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schließen, Tab: Steuerung und Einträge"
+  loading: "Karte wird geladen..."
+  loading_slow: "Die Karte lädt langsam"
+  loading_slow_hint: "Bitte warten Sie noch einen Moment, oder versuchen Sie es erneut."
+  loading_failed: "Kartendaten konnten nicht geladen werden"
+  loading_failed_hint: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  loading_retry: "Erneut versuchen"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:

@@ -334,7 +334,13 @@
       inViewToggle: 'Eintr\u00e4ge im Kartenausschnitt (%{count})',
       inViewCapped: '%{shown} von %{total} angezeigt, die n\u00e4chsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen.',
       inViewEmpty: 'Keine Eintr\u00e4ge im Kartenausschnitt.',
-      keyboardHint: 'Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schlie\u00dfen, Tab: Steuerung und Eintr\u00e4ge'
+      keyboardHint: 'Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schlie\u00dfen, Tab: Steuerung und Eintr\u00e4ge',
+      loading: 'Karte wird geladen...',
+      loadingSlow: 'Die Karte l\u00e4dt langsam',
+      loadingSlowHint: 'Bitte warten Sie noch einen Moment, oder versuchen Sie es erneut.',
+      loadingFailed: 'Kartendaten konnten nicht geladen werden',
+      loadingFailedHint: 'Pr\u00fcfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+      loadingRetry: 'Erneut versuchen'
     },
     en: {
       markerSpot: 'Spot: %{name}, %{type}',
@@ -345,7 +351,13 @@
       inViewToggle: 'Items in map view (%{count})',
       inViewCapped: 'Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more.',
       inViewEmpty: 'No items in map view.',
-      keyboardHint: 'Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items'
+      keyboardHint: 'Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items',
+      loading: 'Loading map...',
+      loadingSlow: 'The map is loading slowly',
+      loadingSlowHint: 'Please wait a moment longer, or try again.',
+      loadingFailed: 'Map data could not be loaded',
+      loadingFailedHint: 'Check your connection and try again.',
+      loadingRetry: 'Try again'
     }
   };
 
