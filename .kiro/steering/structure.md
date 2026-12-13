@@ -34,7 +34,7 @@ paddelbuch/
 | `assets/` | Static assets: `js/` (browser JS modules), `css/`, `images/`, `fonts/` |
 | `scripts/` | Utility scripts: vendor asset copying, font downloading, geometry processing (Python/Ruby/Node), the local pre-push check (`pre-push-checks.sh`) |
 | `spec/` | Ruby tests (RSpec + Rantly property-based tests) |
-| `_tests/` | JavaScript tests (Jest + fast-check): `unit/`, `property/`, `integration/`; Playwright browser tests (local only): `browser/` |
+| `_tests/` | JavaScript tests (Jest + fast-check): `unit/`, `property/`, `integration/`; Playwright browser tests (local only): `browser/`; shared `helpers/` (CSS cascade resolver, details page DOM, search page) and `fixtures/` (CSS baseline, map overlay anchors) |
 | `tests/` | Python tests (pytest) run against the built `_site/` |
 | `.githooks/` | Opt-in `pre-push` hook that runs `scripts/pre-push-checks.sh` (`git config core.hooksPath .githooks`) |
 | `deploy/` | CloudFormation template for AWS Amplify deployment, including the custom rules that serve `404.html` / `en/404.html` for missing paths |

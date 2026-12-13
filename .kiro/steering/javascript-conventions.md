@@ -75,6 +75,8 @@ Visitor state (map view, filters, layer toggles, search terms, the open popup) i
 - Open and close the filter panel only through `PaddelbuchFilterPanel.setExpanded`, which fires `pbfilterpanel`; on phones (below 768px) the filter sheet and the search results pane take turns
 - Search results membership is read from the map (`map.hasLayer` on registry markers), never from a copy of the filters
 - An element with `role="option"` must not contain a focusable child (axe nested-interactive). When each entry needs its own actions, use a plain list with real buttons and links instead of a listbox, as the search results pane does
+- Every close of the search results pane by the visitor (its X, Escape in the pane, Escape in the input) goes through `closeToInput` in `search-results.js`, which calls `onClose` (`clearBox` in `semantic-search.js`, the clear button's path), so closing clears the search. Selecting a result and the phone filter sheet are not closes; `clear()` closes without `onClose`
+- Analytics values carry a slug or a count, never a search term (only `search.query` carries the query), and restored state sends no event. The search events are listed in `docs/frontend.md`, "Search events"
 
 ## Key Rules
 

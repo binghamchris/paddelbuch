@@ -87,7 +87,9 @@ npm run test:browser
 
 `filter-panel-fit.browser.spec.js` checks that at 200% zoom (640x400) and on a 1280x657 window every filter option can be scrolled to and used inside the map, and that on a phone the open panel is a bottom sheet of at most 55% of the window that leaves the filter button and search box in place, covers the zoom controls, and closes with its X and with Escape, returning focus to the filter button.
 
-`search-results.browser.spec.js` answers the search API from the site's own spots JSON and checks the results pane: a plain list (no combobox or listbox), the keyboard (ArrowDown and Tab reach each result's "Auf der Karte zeigen" and "Weitere Details", the button opens the popup with focus on "Weitere Details", Escape steps back out), the Tab order with the pane open (search box, each result's two actions, the X, then the items list; Shift+Tab reverses), mouse selection and the details link, the pane widths beside the map (4 and 5 of 12 columns) and below it on a phone, the filters applied to the list, the phone rule shared with the filter sheet, and no serious or nested-interactive axe-core violation.
+`search-results.browser.spec.js` answers the search API from the site's own spots JSON and checks the results pane: a plain list (no combobox or listbox), the keyboard (ArrowDown and Tab reach each result's "Auf der Karte zeigen" and "Weitere Details", the button opens the popup with focus on "Weitere Details", Escape steps back out), the Tab order with the pane open (search box, each result's two actions, the X, then the items list; Shift+Tab reverses), mouse selection and the details link, the pane widths beside the map (4 and 5 of 12 columns) and below it on a phone, the filters applied to the list, the phone rule shared with the filter sheet, and no serious or nested-interactive axe-core violation. It also checks that each close (a click on the X, Enter on the X, Escape in the pane, Escape in the input, and a tap on the X on a phone after the filter sheet) clears the search as the clear button does, focuses the empty input and leaves a reload empty, and that selecting a result and opening the phone filter sheet keep the search.
+
+Only Jest runs in Amplify, so each of these browser behaviours also has a Jest guard of its rule where jsdom can check it: `map-overlay-cascade.test.js` and `map-usability-look.test.js` resolve the CSS through `_tests/helpers/css-cascade.js`, `map-loading-scripts.test.js` runs the real map scripts, and `search-clear-on-close.test.js` the real search modules. Overlap, clipping and coverage, the real Tab traversal, axe-core and the 404 rules' file-first matching stay browser-only.
 
 `privacy-storage.browser.spec.js` drives a whole session: it sets a view, filters, layers, a search and a popup, then checks they come back after a reload, after Back from a details page and after the details X (the search from the session cache, with no new request), that the logo starts fresh, and at the end that no cookie exists, `localStorage` is empty (old search cache entries are removed), only `pbhomeview:v2:*` and `pbsearch:v2:*` keys are in `sessionStorage`, and no URL had a query or a hash.
 
@@ -221,14 +223,23 @@ _tests/
 │   ├── dashboard-basemap.browser.spec.js   ← MapLibre 6 dashboard basemap loads under the deployed CSP (needs tiles.openfreemap.org)
 │   ├── detail-button-focus.browser.spec.js ← Details pane buttons show the site focus ring from the keyboard only
 │   ├── detail-pane-scroll.browser.spec.js  ← Details pane scrolls on wide screens, stacked layout unchanged
+│   ├── filter-panel-fit.browser.spec.js    ← Filter panel fits at 200% zoom and short windows; phone bottom sheet
 │   ├── map-keyboard.browser.spec.js        ← Tab count to search/filter, skip links, markers-in-view list, Escape, axe-core
+│   ├── map-keyboard-hint.browser.spec.js   ← Keyboard hint position on every map type, panel and pane open
+│   ├── map-loading.browser.spec.js         ← Loading notice with the data held back; failed tiles and retry
+│   ├── map-overlay-layout.browser.spec.js  ← Every overlay against its anchor; no overlap, clipping or covering
 │   ├── navbar-dropdown-keyboard.browser.spec.js ← Keyboard-focused dropdown items look like hover, readable, with a ring
-│   └── site-from-disk.js                   ← Serves _site/ to the browser, blocks other origins, can send the deployed CSP
+│   ├── not-found-page.browser.spec.js      ← 404 page under the Amplify rules and the deployed CSP, de and en
+│   ├── privacy-storage.browser.spec.js     ← Home map state round trip; no cookie, localStorage, query or hash
+│   ├── search-results.browser.spec.js      ← Results pane: list, keys, Tab order, close clears the search, axe-core
+│   └── site-from-disk.js                   ← Serves _site/ to the browser, blocks other origins, can send the deployed CSP, applies the 404 rules
 ├── helpers/
 │   ├── css-cascade.js                      ← Resolves which CSS declaration wins at a given window size
-│   └── detail-page-dom.js                  ← jsdom page built from the real details layouts + includes
+│   ├── detail-page-dom.js                  ← jsdom page built from the real details layouts + includes
+│   └── search-page.js                      ← jsdom home search box and results pane wired as on the page (clear-on-close tests)
 ├── fixtures/
-│   └── application.baseline.css            ← Baseline stylesheet for CSS tests
+│   ├── application.baseline.css            ← Baseline stylesheet for CSS tests
+│   └── map-overlay-anchors.json            ← Where each map overlay belongs (docs/frontend.md, "Map overlay layout")
 ├── unit/
 │   ├── ascii-compliance.test.js            ← ASCII-only character compliance tests
 │   ├── copy-vendor-assets.test.js          ← Vendor asset copy script tests
@@ -258,7 +269,11 @@ _tests/
 │   ├── no-cookies.test.js                  ← No served script sets a cookie
 │   ├── amplify-not-found-rules.test.js     ← Amplify 404 rules and the 404 page
 │   ├── map-loading.test.js                 ← Map loading notice and failed-tile retry
+│   ├── map-loading-scripts.test.js         ← Loading notice through the real map-data-init.js and dashboard-map.js; restore events
+│   ├── map-overlay-cascade.test.js         ← CSS contract and z-index of every map overlay, through the cascade
+│   ├── map-usability-look.test.js          ← Results pane header like the details pane; 404 page styles
 │   ├── filter-panel-sheet.test.js          ← Filter panel phone sheet and its CSS
+│   ├── search-clear-on-close.test.js       ← Closing the results pane clears the search like the clear button
 │   ├── search-results.test.js              ← Search results pane, list keyboard and Tab order
 │   ├── search-session-state.test.js        ← Search cache in sessionStorage, restoreQuery
 │   ├── jest-config.test.js                 ← Jest configuration tests
@@ -310,7 +325,8 @@ _tests/
 │   ├── geo-constants-parity.property.test.js         ← Geo constants parity
 │   ├── home-view-*.property.test.js                  ← Home map state and privacy (2 files)
 │   ├── map-loading.property.test.js                  ← Map loading reducer
-│   ├── search-results.property.test.js               ← Results membership and keyboard steps
+│   ├── search-clear-on-close.property.test.js        ← Box empty and search filter gone exactly after a close
+│   ├── search-results.property.test.js               ← Results membership, keyboard steps and Tab order
 │   ├── layer-*.property.test.js                      ← Layer control and styles (3 files)
 │   ├── layout-cdn-free.property.test.js              ← No CDN URLs in layouts
 │   ├── locale-filtering.property.test.js             ← Locale filter correctness
