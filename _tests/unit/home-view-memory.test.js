@@ -528,6 +528,51 @@ describe('state v2: what comes back, and when (C11, C12)', function() {
     delete window.PaddelbuchSemanticSearch;
   });
 
+  test('the state is saved when the page is hidden or left (pagehide), without waiting for the save timer', function() {
+    memory._resetForTest();
+    document.body.innerHTML = '<div class="filter-panel"><input type="checkbox" data-layer="noEntry" checked></div>';
+    var map = fakeMap(46.5, 8.1, 11);
+    map.on = function() {};
+    map.hasLayer = function() { return false; };
+    var store = makeStorage();
+    expect(memory.wireHomePage(document, function() { return map; }, store)).toBe(true);
+    expect(store.getItem(memory.STATE_KEY)).toBeNull();
+    window.dispatchEvent(new Event('pagehide'));
+    var saved = JSON.parse(store.getItem(memory.STATE_KEY));
+    expect(saved.view).toEqual({ lat: 46.5, lng: 8.1, zoom: 11 });
+    expect(saved.layers).toEqual({ noEntry: true });
+
+    store.removeItem(memory.STATE_KEY);
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.visibilityState;
+    expect(JSON.parse(store.getItem(memory.STATE_KEY)).view).toEqual({ lat: 46.5, lng: 8.1, zoom: 11 });
+  });
+
+  test('reopenPopup opens the layer with the saved name AND position, without panning', function() {
+    function layer(alt, lat, lng) {
+      var popup = { options: { autoPan: true } };
+      return {
+        options: { alt: alt },
+        getPopup: function() { return popup; },
+        getLatLng: function() { return { lat: lat, lng: lng }; },
+        openPopup: jest.fn(function() { this.autoPanWhenOpened = popup.options.autoPan; })
+      };
+    }
+    var elsewhere = layer('Einstiegsort: Steg, Einstieg', 47.1, 8.6);
+    var here = layer('Einstiegsort: Steg, Einstieg', 46.12346, 7.65432);
+    var map = { eachLayer: function(fn) { [elsewhere, here].forEach(fn); } };
+    expect(memory.reopenPopup(map, { label: 'Einstiegsort: Steg, Einstieg', lat: 46.12346, lng: 7.65432 })).toBe(true);
+    expect(elsewhere.openPopup).not.toHaveBeenCalled();
+    expect(here.openPopup).toHaveBeenCalledTimes(1);
+    expect(here.autoPanWhenOpened).toBe(false);
+    expect(here.getPopup().options.autoPan).toBe(true);
+
+    // Same name, no layer at the saved position: nothing opens.
+    var onlyElsewhere = { eachLayer: function(fn) { [layer('Einstiegsort: Steg, Einstieg', 47.1, 8.6)].forEach(fn); } };
+    expect(memory.reopenPopup(onlyElsewhere, { label: 'Einstiegsort: Steg, Einstieg', lat: 46.12346, lng: 7.65432 })).toBe(false);
+  });
+
   test('applyFilters sets only existing checkboxes, through change events', function() {
     document.body.innerHTML = '<div class="filter-panel">' +
       '<input type="checkbox" data-dimension="spotType" data-slug="a" checked>' +
