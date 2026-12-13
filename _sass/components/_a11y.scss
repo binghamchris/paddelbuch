@@ -136,3 +136,36 @@
   pointer-events: none;
   box-shadow: inset 0 0 0 2px $focus-ring-outer, inset 0 0 0 4px $focus-ring-inner;
 }
+
+// Keyboard hint: the keys that work on the focused map (map-a11y.js
+// addKeyboardHint), in the top-left control corner below its controls, shown
+// only while the map has keyboard focus. Not a .leaflet-control, so it takes
+// no pointer events (the corner has pointer-events: none) and mouse and
+// touch users never meet it. It sits below the controls in both corner
+// layouts: stacked (float, clear) and the home map's row (a full-width flex
+// item wraps to its own line).
+.map-keyboard-hint {
+  display: none;
+  float: left;
+  clear: both;
+  flex-basis: 100%;
+  margin: 10px 0 0 10px;
+}
+
+.pb-map-keyboard-focus .map-keyboard-hint {
+  display: block;
+}
+
+.map-keyboard-hint-text {
+  display: inline-block;
+  max-width: min(34rem, calc(100vw - 40px));
+  margin: 0;
+  padding: 0.4em 0.6em;
+  font-family: $font-default;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: $white;
+  background-color: $swisscanoe-blue;
+  border: 1px solid $white-40pc;
+  border-radius: 0;
+}

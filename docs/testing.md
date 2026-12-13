@@ -51,7 +51,7 @@ npm run test:browser
 - Set `PW_NO_SANDBOX=1` only where the sandboxed Chromium cannot start, such as some agent sandboxes. It is not needed in a normal terminal.
 - Output goes to `test-results/`, which git ignores.
 
-`map-keyboard.browser.spec.js` checks keyboard access to the maps: search and filter within 12 Tab presses on home, markers named and not tab stops, skip links, the markers-in-view list, Escape on popups and the filter panel, no focus move on a mouse click, and no serious axe-core violation. Build with `SEARCH_API_ENDPOINT` set to any value (for example `https://search.paddelbuch.invalid`) so the search box renders; otherwise the search checks are skipped.
+`map-keyboard.browser.spec.js` checks keyboard access to the maps: search and filter within 12 Tab presses on home, markers named and not tab stops, skip links, the items-in-view list (its exact tab position with and without search, on detail pages and dashboards, obstacles, toggles, zoom 12 and search), the search notice's tab position, popup initial focus and Tab order, square unclipped focus rings, the map focus ring and keyboard hint, Escape on popups and the filter panel, no focus move or ring on a mouse click, and no serious axe-core violation. Build with `SEARCH_API_ENDPOINT` set to any value (for example `https://search.paddelbuch.invalid`) so the search box renders; otherwise the search checks are skipped.
 
 `detail-pane-scroll.browser.spec.js` checks the wide-screen details layout and the unchanged stacked layout below 992px. On wide screens:
 

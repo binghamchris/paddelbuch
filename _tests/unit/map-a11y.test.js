@@ -258,3 +258,63 @@ describe('map-a11y: keyboard focus on the map itself', () => {
   });
 });
 
+describe('map-a11y: keyboard hint', () => {
+  test('one hint per map, in the top-left corner, described-by, not focusable, not live', () => {
+    const { map, a11y } = freshMap();
+    const c = map.getContainer();
+    const hints = c.querySelectorAll('.map-keyboard-hint');
+    expect(hints.length).toBe(1);
+    const hint = hints[0];
+    expect(hint.parentNode).toBe(map._controlCorners.topleft);
+    expect(c.getAttribute('aria-describedby').split(' ')).toContain(hint.id);
+    expect(hint.querySelector('[tabindex], a, button, input')).toBeNull();
+    expect(hint.hasAttribute('tabindex')).toBe(false);
+    expect(hint.getAttribute('aria-live')).toBeNull();
+    expect(hint.getAttribute('role')).toBeNull();
+    expect(hint.textContent).toBe('Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schlie\u00dfen, Tab: Steuerung und Eintr\u00e4ge');
+    // A second attach adds nothing.
+    a11y.attachKeyboard(map);
+    a11y.addKeyboardHint(map);
+    expect(c.querySelectorAll('.map-keyboard-hint').length).toBe(1);
+  });
+
+  test('keeps an existing aria-describedby', () => {
+    document.body.innerHTML = '<p id="desc">d</p><div id="map" aria-describedby="desc"></div>';
+    jest.resetModules();
+    window.L = require('leaflet');
+    const a11y = require(path.join(ROOT, 'assets/js/map-a11y.js'));
+    const map = window.L.map('map').setView([46.8, 8.2], 10);
+    a11y.attachKeyboard(map);
+    expect(map.getContainer().getAttribute('aria-describedby')).toMatch(/^desc pb-map-keyboard-hint-\d+$/);
+  });
+
+  test('on keyboard focus it moves below controls added later (filter, search)', () => {
+    const { L, map } = freshMap();
+    const corner = map._controlCorners.topleft;
+    const Ctl = L.Control.extend({ options: { position: 'topleft' }, onAdd: () => L.DomUtil.create('div', 'leaflet-control late') });
+    new Ctl().addTo(map);
+    expect(corner.lastChild.classList.contains('late')).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    map.getContainer().focus();
+    expect(corner.lastChild.classList.contains('map-keyboard-hint')).toBe(true);
+  });
+
+  test('English text in English', () => {
+    document.documentElement.lang = 'en';
+    const { map } = freshMap();
+    expect(map.getContainer().querySelector('.map-keyboard-hint').textContent)
+      .toBe('Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items');
+    document.documentElement.lang = 'de';
+  });
+});
+
+describe('map-a11y: keyboard hint and map ring styles', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'application.baseline.css'), 'utf-8');
+  test('the hint is hidden unless the map has keyboard focus', () => {
+    expect(css).toMatch(/\.map-keyboard-hint\{display:none;/);
+    expect(css).toContain('.pb-map-keyboard-focus .map-keyboard-hint{display:block}');
+    expect(css).toMatch(/\.leaflet-container\.pb-map-keyboard-focus::after\{[^}]*box-shadow:inset 0 0 0 2px #1b1e43,inset 0 0 0 4px #fff/);
+  });
+});
+

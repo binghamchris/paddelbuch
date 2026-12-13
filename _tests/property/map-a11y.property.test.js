@@ -15,6 +15,9 @@
  *    .pb-map-keyboard-focus class is on exactly when the model says: set by
  *    focus after a key press or by a key press on the focused map, cleared by
  *    blur or a pointer press.
+ * P4 keyboard hint: however many top-left controls are added before or after
+ *    the hint, keyboard focus on the map leaves the hint as the corner's last
+ *    child (below every control) and exactly one hint exists.
  * P2 opener resolution: for any set of keyed elements, a disconnected opener
  *    resolves to the connected element with the same key, else to the map
  *    container; a connected opener always resolves to itself.
@@ -152,6 +155,30 @@ describe('map-a11y properties', () => {
         map.remove();
       }),
       { numRuns: 200 }
+    );
+  });
+
+  test('P4: on keyboard focus the hint is the last thing in the top-left corner', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 3 }), fc.integer({ min: 0, max: 3 }), (before, after) => {
+        document.body.innerHTML = '<div id="map"></div>';
+        jest.resetModules();
+        const L = window.L = require('leaflet');
+        const mod = require('../../assets/js/map-a11y.js');
+        const map = L.map('map', { zoomControl: false }).setView([46.8, 8.2], 10);
+        const Ctl = L.Control.extend({ options: { position: 'topleft' }, onAdd: () => L.DomUtil.create('div', 'leaflet-control') });
+        for (let i = 0; i < before; i++) new Ctl().addTo(map);
+        mod.attachKeyboard(map);
+        for (let i = 0; i < after; i++) new Ctl().addTo(map);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        map.getContainer().focus();
+        const corner = map._controlCorners.topleft;
+        expect(corner.querySelectorAll('.map-keyboard-hint').length).toBe(1);
+        expect(corner.lastChild.classList.contains('map-keyboard-hint')).toBe(true);
+        expect(corner.querySelectorAll('.leaflet-control').length).toBe(before + after);
+        map.remove();
+      }),
+      { numRuns: 50 }
     );
   });
 });

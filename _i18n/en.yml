@@ -165,6 +165,7 @@ map:
   in_view_toggle: "Items in map view (%{count})"
   in_view_capped: "Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more."
   in_view_empty: "No items in map view."
+  keyboard_hint: "Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:

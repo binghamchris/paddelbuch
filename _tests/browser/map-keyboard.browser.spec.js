@@ -19,6 +19,8 @@
  *   while shown, the tab stop after the clear button; hidden, it is none.
  * - The map itself shows a square two-tone ring inside its edge on keyboard
  *   focus (home, detail page, dashboard), and none after a mouse click.
+ * - The keyboard hint shows only while the map has keyboard focus, sits below
+ *   the top-left controls, and each key it lists works.
  * - Keyboard focus rings: the filter button shows one on keyboard focus and
  *   none after a mouse click; popup action links get a square ring drawn
  *   inside the link, visible on all four sides.
@@ -543,6 +545,80 @@ for (const [label, url, sel] of [['home', '/', '#map'], ['spot detail page', SPO
     expect(mouse.outline).toBe('none');
   });
 }
+
+const hintVisible = (page, sel) => page.locator(sel + ' .map-keyboard-hint').evaluate(el => {
+  const r = el.getBoundingClientRect(); return getComputedStyle(el).display !== 'none' && r.width > 0 && r.height > 0;
+});
+
+test('keyboard hint: shown on Tab to the map, below the controls; hidden after a mouse click', async ({ page }) => {
+  await openHome(page);
+  await page.locator('body').focus();
+  expect(await tabsTo(page, '#map', 40)).toBeGreaterThan(0);
+  expect(await hintVisible(page, '#map')).toBe(true);
+  const hintId = await page.locator('#map .map-keyboard-hint').getAttribute('id');
+  expect((await page.locator('#map').getAttribute('aria-describedby')).split(' ')).toContain(hintId);
+  // Below the filter button and search box, not over them.
+  const geo = await page.evaluate(() => {
+    const h = document.querySelector('#map .map-keyboard-hint-text').getBoundingClientRect();
+    const bottoms = Array.prototype.map.call(document.querySelectorAll('#map .leaflet-top.leaflet-left > .leaflet-control'),
+      el => el.getBoundingClientRect().bottom);
+    return { top: h.top, controlsBottom: Math.max.apply(null, bottoms) };
+  });
+  expect(geo.top).toBeGreaterThanOrEqual(geo.controlsBottom);
+  // Not a tab stop: the next Tab goes to the filter button.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.filter-panel-toggle')).toBeFocused();
+  expect(await hintVisible(page, '#map')).toBe(false);
+
+  // Mouse: a click on the map shows neither the hint nor a ring.
+  await openHome(page);
+  const box = await page.locator('#map').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
+  expect(await hintVisible(page, '#map')).toBe(false);
+});
+
+test('keyboard hint: every listed key does what it says on the focused map', async ({ page }) => {
+  await openHome(page);
+  await page.locator('body').focus();
+  expect(await tabsTo(page, '#map', 40)).toBeGreaterThan(0);
+  const state = () => page.evaluate(() => { const c = window.paddelbuchMap.getCenter(); return { lat: c.lat, lng: c.lng, zoom: window.paddelbuchMap.getZoom() }; });
+  const settle = () => page.waitForTimeout(600);
+
+  // Arrow keys move the map.
+  let s0 = await state();
+  await page.keyboard.press('ArrowRight'); await settle();
+  let s1 = await state();
+  expect(s1.lng).toBeGreaterThan(s0.lng);
+  await page.keyboard.press('ArrowDown'); await settle();
+  const s2 = await state();
+  expect(s2.lat).toBeLessThan(s1.lat);
+
+  // + and - zoom (numpad keys, and - on the main keyboard).
+  s0 = await state();
+  await page.keyboard.press('NumpadAdd'); await settle();
+  expect((await state()).zoom).toBe(s0.zoom + 1);
+  await page.keyboard.press('Minus'); await settle();
+  expect((await state()).zoom).toBe(s0.zoom);
+  await page.keyboard.press('NumpadSubtract'); await settle();
+  expect((await state()).zoom).toBe(s0.zoom - 1);
+
+  // Esc closes a popup while the map has focus.
+  await page.evaluate(() => {
+    const m = window.paddelbuchMap; let marker = null;
+    m.eachLayer(l => { if (!marker && l instanceof L.Marker && l.getPopup && l.getPopup()) marker = l; });
+    marker.openPopup();
+  });
+  await expect(page.locator('.leaflet-popup')).toHaveCount(1);
+  await page.locator('#map').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+
+  // Tab goes on to the controls (the filter button) and, after the search box, the list of items.
+  await page.locator('#map').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.filter-panel-toggle')).toBeFocused();
+  expect(await tabsTo(page, '#map .markers-in-view-toggle', 3)).toBeGreaterThan(0);
+});
 
 test('popup action links: square ring, inside the popup, visible on all four sides', async ({ page }) => {
   await openHome(page);

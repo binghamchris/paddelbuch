@@ -166,9 +166,18 @@
     // counts that focus as visible. On when the container gains focus from
     // the keyboard, or takes a key press while focused; off on blur and on
     // any pointer press.
+    var hint = addKeyboardHint(map);
     var setMapFocus = function(on) {
-      if (on) container.classList.add(MAP_KEYBOARD_FOCUS);
-      else container.classList.remove(MAP_KEYBOARD_FOCUS);
+      if (on) {
+        // Keep the hint below every top-left control, including ones added
+        // after this ran (filter panel, search box). It is display:none until
+        // the class is set, so moving it changes nothing on screen.
+        var corner = map._controlCorners && map._controlCorners.topleft;
+        if (hint && corner && corner.lastChild !== hint) corner.appendChild(hint);
+        container.classList.add(MAP_KEYBOARD_FOCUS);
+      } else {
+        container.classList.remove(MAP_KEYBOARD_FOCUS);
+      }
     };
     container.addEventListener('focus', function() { setMapFocus(lastInput === 'keyboard'); });
     container.addEventListener('blur', function() { setMapFocus(false); });
@@ -198,6 +207,37 @@
     return map;
   }
 
+  /**
+   * Adds the keyboard hint to a map: a short note of the keys that work on
+   * the focused map, in the top-left control corner below its controls. It
+   * is hidden (_a11y.scss) except while the map has keyboard focus
+   * (.pb-map-keyboard-focus), is never a tab stop and is not a live region;
+   * the map container points at it with aria-describedby, so a screen
+   * reader reads it once, when the map gets focus.
+   *
+   * @param {L.Map} map
+   * @returns {HTMLElement|null} the hint element
+   */
+  function addKeyboardHint(map) {
+    var container = map.getContainer();
+    var corner = map._controlCorners && map._controlCorners.topleft;
+    if (!container || !corner) return null;
+    var id = 'pb-map-keyboard-hint-' + (global.L && global.L.stamp ? global.L.stamp(map) : '0');
+    var hint = document.getElementById(id);
+    if (hint) return hint;
+    hint = document.createElement('div');
+    hint.className = 'map-keyboard-hint';
+    hint.id = id;
+    var text = document.createElement('p');
+    text.className = 'map-keyboard-hint-text';
+    text.textContent = getStrings().keyboardHint;
+    hint.appendChild(text);
+    corner.appendChild(hint);
+    var describedBy = container.getAttribute('aria-describedby');
+    container.setAttribute('aria-describedby', describedBy ? describedBy + ' ' + id : id);
+    return hint;
+  }
+
   // Fallbacks for a page without the #map-a11y-config block. The block
   // (_includes/map-a11y-config.html) carries the same strings from _i18n.
   var DEFAULT_STRINGS = {
@@ -209,7 +249,8 @@
       markerSpotAge: 'Einstiegsort: %{name}, %{age}',
       inViewToggle: 'Eintr\u00e4ge im Kartenausschnitt (%{count})',
       inViewCapped: '%{shown} von %{total} angezeigt, die n\u00e4chsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen.',
-      inViewEmpty: 'Keine Eintr\u00e4ge im Kartenausschnitt.'
+      inViewEmpty: 'Keine Eintr\u00e4ge im Kartenausschnitt.',
+      keyboardHint: 'Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schlie\u00dfen, Tab: Steuerung und Eintr\u00e4ge'
     },
     en: {
       markerSpot: 'Spot: %{name}, %{type}',
@@ -219,7 +260,8 @@
       markerSpotAge: 'Spot: %{name}, %{age}',
       inViewToggle: 'Items in map view (%{count})',
       inViewCapped: 'Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more.',
-      inViewEmpty: 'No items in map view.'
+      inViewEmpty: 'No items in map view.',
+      keyboardHint: 'Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items'
     }
   };
 
@@ -334,6 +376,7 @@
     _resetStrings: function() { cachedStrings = null; },
     findPopupFocusTarget: findPopupFocusTarget,
     resolveOpener: resolveOpener,
+    addKeyboardHint: addKeyboardHint,
     MAP_KEYBOARD_FOCUS: MAP_KEYBOARD_FOCUS
   };
 

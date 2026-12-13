@@ -122,6 +122,10 @@ The list sits in Leaflet's control container right after the top-left corner, so
 
 Focus moves into a popup only after keyboard input. A popup opened by mouse or touch leaves focus where it was, so mouse and touch users see no focus ring.
 
+The map itself is a tab stop (Leaflet's keyboard handler: arrow keys pan, `+` / `-` zoom, Esc closes a popup). While it has keyboard focus, `map-a11y.js` sets `.pb-map-keyboard-focus` on the container, which draws a square two-tone ring inside the map edge and shows a short keyboard hint (`map.keyboard_hint` in `_i18n`) in the top-left corner below the controls. The container's `aria-describedby` points at the hint, so screen readers read it once when the map gets focus; it is not a tab stop and not a live region. A mouse click shows neither (Leaflet focuses the container on mousedown, so `:focus-visible` is not used for this).
+
+Keyboard focus rings on the map controls, the items list, popup actions and the popup close button use the same two tones (`$focus-ring-outer`, `$focus-ring-inner` in `_paddelbuch_colours.scss`), drawn inside the element with square corners so overflowing containers cannot clip them (`_sass/components/_a11y.scss`). A popup opened from the keyboard focuses its primary action ("Weitere Details"); spot popups put that link first in the DOM, then "Navigieren zu", while keeping the visual order. The search box's central notice sits right after the clear button in the tab order while shown.
+
 Skip links (`_includes/skip-links.html`) are the first tab stops: "Zur Suche springen" on home (when search is enabled) and "Zu den Details springen" on detail pages. Maps carry `role="region"` with a localised label. Header focus uses `$header-focus-ring` on `:focus-visible` only.
 
 ## Map Initialisation Flow
