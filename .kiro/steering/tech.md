@@ -32,7 +32,7 @@ description: Describes the ptechnology stack, dependencies, pipeline, and key re
 ## Node Dependencies (package.json)
 
 Runtime: `bootstrap`, `chart.js`, `leaflet`, `leaflet.locatecontrol`, `maplibre-gl`, `@maplibre/maplibre-gl-leaflet`
-Dev: `jest ^30`, `jest-environment-jsdom`, `fast-check ^4.6`
+Dev: `jest ^30`, `jest-environment-jsdom`, `fast-check ^4.6`, `@playwright/test` (browser tests), `axe-core` (accessibility scan in the browser tests)
 
 ## Build Pipeline
 
@@ -60,6 +60,9 @@ source /opt/homebrew/share/chruby/chruby.sh && chruby ruby-4.0.9
 | Run Ruby tests | `bundle exec rspec` |
 | Run JS tests | `npm test` |
 | Run JS property tests | `npm run test:property` |
+| Run Python tests | `python3 -m pytest tests/` |
+| Run browser tests (needs a built `_site/`) | `npm run test:browser` |
+| Run every suite (pre-push check) | `npm run test:all` |
 | Audit Ruby gems | `bundle exec rake audit` |
 | Audit all deps | `bundle exec rake audit:all` |
 | Force full CMS sync | `CONTENTFUL_FORCE_SYNC=true bundle exec jekyll build` |
@@ -73,3 +76,5 @@ Required: `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ACCESS_TOKEN`, `CONTENTFUL_ENVIRONM
 ## CI/CD
 
 AWS Amplify runs `amplify.yml` on push or Contentful webhook. The build installs deps, copies vendor assets, downloads fonts, runs `rake build:site`, then `npm test`.
+
+Amplify runs only Jest. RSpec, pytest and the Playwright browser tests run locally through `scripts/pre-push-checks.sh` (`npm run test:all`), which the opt-in `.githooks/pre-push` hook runs on every push.

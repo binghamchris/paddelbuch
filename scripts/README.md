@@ -44,7 +44,7 @@ Runs every test suite locally (Jest, RSpec, a site build, pytest, Playwright), s
 scripts/pre-push-checks.sh
 ```
 
-`PRE_PUSH_SKIP_BROWSER=1` skips the build and browser steps.
+Needs chruby with Ruby 4.0.9, a `.env.development`, `pytest` and `hypothesis` for `python3`, and the Playwright Chromium shell (`npx playwright install --only-shell chromium`); each missing one stops the run with a message saying how to fix it. `PRE_PUSH_SKIP_BROWSER=1` skips the build and browser steps.
 
 ## Contentful Data Scripts
 

@@ -33,9 +33,10 @@ $text-muted: $secondary-blue;
 // $water-blue on $swisscanoe-blue is 7.9:1, above the 3:1 WCAG minimum for
 // focus indicators; Bootstrap's default ring rendered at 1.32:1 there (C04).
 $header-focus-ring: $water-blue;
-// Two-tone keyboard focus ring for the map controls, popup actions and skip
-// links (_a11y.scss), the details page buttons and the dashboard switcher
-// (all through the focus-ring-inset mixin, util/_focus-ring.scss) and,
+// Two-tone keyboard focus ring for the map controls, popup actions and the
+// items-in-view list (_a11y.scss), the details page buttons and the dashboard
+// switcher (all through the focus-ring-inset mixin, util/_focus-ring.scss),
+// the map itself (.pb-map-keyboard-focus in _a11y.scss) and,
 // bands swapped, the header dropdown items
 // (_header.scss; white 15.99:1 on the navy menu, navy 15.17:1 on the light
 // item): a dark outer band and a white inner band, drawn inside

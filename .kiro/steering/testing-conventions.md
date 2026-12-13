@@ -15,12 +15,15 @@ Property-based testing is a core practice in this project, not an afterthought. 
 | JS unit | Jest | `_tests/unit/` | `npm test` |
 | JS property | Jest + fast-check | `_tests/property/` | `npm run test:property` |
 | Python | pytest | `tests/` | `python3 -m pytest tests/` |
+| Browser (local only) | Playwright + axe-core | `_tests/browser/` | `npm run test:browser` (needs a built `_site/`) |
+| All of the above | `scripts/pre-push-checks.sh` | | `npm run test:all` |
 
 ## Naming Conventions
 
 - Ruby: `spec/*_spec.rb` or `spec/plugins/*_spec.rb`
 - JS unit: `_tests/unit/*.test.js`
 - JS property: `_tests/property/*.property.test.js`
+- Browser: `_tests/browser/*.browser.spec.js`
 
 ## Property-Based Testing Patterns
 
@@ -53,4 +56,6 @@ fc.assert(
 - New JS modules must have Jest tests in `_tests/unit/` and fast-check property tests in `_tests/property/`
 - JS DOM tests need `@jest-environment jsdom` at the top of the file
 - Ruby tests are not part of the Amplify build — run them locally before pushing plugin changes
+- Amplify runs only Jest. RSpec, pytest and the browser tests run locally through the pre-push check (`npm run test:all`, or the `.githooks/pre-push` hook once enabled with `git config core.hooksPath .githooks`)
+- Behaviour that needs a real browser (rendered sizes, Tab order, trusted key events, painted focus rings, axe-core) goes in `_tests/browser/`; also guard it in Jest where possible, since only Jest runs in Amplify
 - Reference `#[[file:docs/testing.md]]` for the full test structure and writing guide

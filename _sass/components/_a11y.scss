@@ -1,10 +1,12 @@
 @use "../settings/settings" as *;
 @use "../util/focus-ring" as *;
 
-// Keyboard-only helpers (UX findings C01, C03). Both elements carry Bootstrap's
-// .visually-hidden-focusable, which hides them until they, or something inside
-// them, have focus. The rules below only take effect while they are shown, so
-// mouse and touch users never see them.
+// Keyboard-only helpers (UX findings C01, C03). The skip link and the
+// markers-in-view list carry Bootstrap's .visually-hidden-focusable, which
+// hides them until they, or something inside them, have focus. Their rules
+// below only take effect while they are shown, so mouse and touch users never
+// see them. The focus rings, the map ring and the keyboard hint further down
+// are keyboard-only too (:focus-visible or .pb-map-keyboard-focus).
 
 // Skip links: the first tab stop on the page, shown over the header.
 // Keyboard focus ring: the header's ($header-focus-ring, 7.93:1 on the navy
