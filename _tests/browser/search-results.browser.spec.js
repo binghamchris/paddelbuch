@@ -10,7 +10,13 @@
  *   focuses the first result's button, arrows move between results, Tab
  *   reaches the details link; the button opens the spot's popup with focus
  *   on "Weitere Details", Escape returns to the button, Escape in the pane
- *   closes it and focuses the input, the next Escape clears the search.
+ *   closes it, clears the search and focuses the empty input.
+ * - Closing the pane clears the search like the box's clear button: the X
+ *   (mouse and keyboard), Escape in the pane and Escape in the input. The box
+ *   is empty, the map shows every spot again, the count is gone, the term is
+ *   gone from sessionStorage and a reload starts with an empty box. No
+ *   request is sent. Selecting a result keeps the search; on phones the
+ *   filter sheet only steps the pane aside.
  * - Tab order with the pane open: filter, input, clear, every result's two
  *   actions, the pane's X, then the items-in-view list; Shift+Tab reverses.
  * - Mouse: a click on a result opens its popup; the entry's link goes to the
@@ -126,12 +132,10 @@ for (const locale of ['de', 'en']) {
     await page.keyboard.press('Escape');
     await expect.poll(() => focused(page)).toBe(slugs[1] + ':show');
     await expect(page.locator('#search-results-pane')).toBeVisible();
-    // Escape in the pane closes it and focuses the input, which keeps the search.
+    // Escape in the pane closes it, clears the search and focuses the input.
     await page.keyboard.press('Escape');
     await expect(page.locator('#search-results-pane')).toBeHidden();
     await expect(input).toBeFocused();
-    await expect(input).toHaveValue(QUERY[locale]);
-    await page.keyboard.press('Escape');
     await expect(input).toHaveValue('');
   });
 }
@@ -162,19 +166,20 @@ test('Tab order with the pane open: search box, each result\'s two actions, the 
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => !!document.activeElement.closest('#search-results-pane'))).toBe(false);
 
-  // Escape from the X closes the pane and focuses the input.
+  // Escape from the X closes the pane, clears the search and focuses the input.
   await page.locator('.search-results-close').focus();
   await page.keyboard.press('Escape');
   await expect(page.locator('#search-results-pane')).toBeHidden();
   await expect(page.locator('#spot-search-input')).toBeFocused();
-  // Closed: the items list follows the search box again.
+  // Closed: the items list follows the search box again (the box is empty,
+  // so its clear button is hidden).
   await page.locator('.filter-panel-toggle').focus();
   const closed = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     await page.keyboard.press('Tab');
     closed.push(await focused(page));
   }
-  expect(closed).toEqual(['spot-search-input', 'search-box-clear', 'markers-in-view-toggle']);
+  expect(closed).toEqual(['spot-search-input', 'markers-in-view-toggle']);
 });
 
 test('mouse: a click opens the popup; the entry links to the details page', async ({ page, context }) => {
@@ -264,4 +269,139 @@ test('axe-core: no serious, critical or nested-interactive violations with the p
   console.log('search pane axe violations: ' + JSON.stringify(violations));
   expect(violations.filter(v => v.id === 'nested-interactive' || v.id === 'aria-required-children')).toEqual([]);
   expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+});
+
+// ---- Closing the pane clears the search ------------------------------------
+
+function markersOnMap(page) {
+  return page.locator('#map .leaflet-marker-pane .leaflet-marker-icon').count();
+}
+
+function storedSearch(page) {
+  return page.evaluate(() => {
+    const raw = sessionStorage.getItem('pbhomeview:v2:state');
+    return raw ? JSON.parse(raw).search : null;
+  });
+}
+
+// Every search request the page sends, counted by routeSearch's host.
+function countSearches(page) {
+  const seen = { n: 0 };
+  page.on('request', (r) => {
+    if (r.url().startsWith('https://search.paddelbuch.invalid/') && r.method() === 'GET') seen.n++;
+  });
+  return seen;
+}
+
+async function expectCleared(page, unsearched) {
+  const input = page.locator('#spot-search-input');
+  await expect(page.locator('#search-results-pane')).toBeHidden();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.search-box-clear')).toBeHidden();
+  await expect(page.locator('#spot-search-status')).toHaveText('');
+  await expect(page.locator('.map-search-notice')).toBeHidden();
+  // The map shows whatever the other filters allow, as before the search.
+  await expect.poll(() => markersOnMap(page)).toBe(unsearched);
+  await expect.poll(() => storedSearch(page)).toBe('');
+}
+
+// Home, settled, with the number of markers shown before any search.
+async function homeBeforeSearch(page, context) {
+  await serveSite(context);
+  await routeSearch(context);
+  await page.goto(ORIGIN + '/', { waitUntil: 'load' });
+  await expect.poll(() => page.evaluate(() => window.PaddelbuchMarkerRegistry && window.PaddelbuchMarkerRegistry.size())).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  const unsearched = await markersOnMap(page);
+  const view = await page.evaluate(() => { const c = window.paddelbuchMap.getCenter(); return [c.lat, c.lng, window.paddelbuchMap.getZoom()]; });
+  await page.locator('#spot-search-input').fill(QUERY.de);
+  await expect(page.locator('#search-results-pane')).toBeVisible({ timeout: 10000 });
+  await expect.poll(() => storedSearch(page)).toBe(QUERY.de);
+  // Searching fits the map to the results; go back to the first view so the
+  // marker count after clearing compares like with like.
+  await page.evaluate((v) => window.paddelbuchMap.setView([v[0], v[1]], v[2], { animate: false }), view);
+  return unsearched;
+}
+
+const CLOSE_PATHS = {
+  'a click on the X': async (page) => { await page.locator('.search-results-close').click(); },
+  'Enter on the X': async (page) => {
+    await page.locator('.search-results-close').focus();
+    await page.keyboard.press('Enter');
+  },
+  'Escape in the pane': async (page) => {
+    await page.locator('#spot-search-input').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#search-results-pane .search-result-details').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+  },
+  'Escape in the input': async (page) => {
+    await page.locator('#spot-search-input').focus();
+    await page.keyboard.press('Escape');
+  }
+};
+
+for (const [name, close] of Object.entries(CLOSE_PATHS)) {
+  test(`closing with ${name} clears the search like the clear button, focuses the input, and a reload starts empty`, async ({ page, context }) => {
+    const searches = countSearches(page);
+    const unsearched = await homeBeforeSearch(page, context);
+    const sent = searches.n;
+    await close(page);
+    await expectCleared(page, unsearched);
+    await expect(page.locator('#spot-search-input')).toBeFocused();
+    expect(searches.n).toBe(sent);
+    await page.reload({ waitUntil: 'load' });
+    await expect.poll(() => page.evaluate(() => window.PaddelbuchMarkerRegistry && window.PaddelbuchMarkerRegistry.size())).toBeGreaterThan(0);
+    await page.waitForTimeout(800);
+    await expect(page.locator('#spot-search-input')).toHaveValue('');
+    await expect(page.locator('#search-results-pane')).toBeHidden();
+    expect(searches.n).toBe(sent);
+  });
+}
+
+test('the X and the clear button end in the same place, focus included', async ({ page, context }) => {
+  const unsearched = await homeBeforeSearch(page, context);
+  await page.locator('.search-box-clear').click();
+  await expectCleared(page, unsearched);
+  await expect(page.locator('#spot-search-input')).toBeFocused();
+  const byClear = await page.evaluate(() => document.activeElement.matches(':focus-visible'));
+  await page.locator('#spot-search-input').fill(QUERY.de);
+  await expect(page.locator('#search-results-pane')).toBeVisible({ timeout: 10000 });
+  await page.locator('.search-results-close').click();
+  await expectCleared(page, unsearched);
+  await expect(page.locator('#spot-search-input')).toBeFocused();
+  expect(await page.evaluate(() => document.activeElement.matches(':focus-visible'))).toBe(byClear);
+});
+
+test('selecting a result keeps the search: its button, its name and Enter in the input', async ({ page, context }) => {
+  await searchHome(page, context);
+  const input = page.locator('#spot-search-input');
+  await page.locator('#search-results-pane .search-result-show').nth(1).click();
+  await page.locator('#search-results-pane .search-result-name').nth(2).click();
+  await input.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.leaflet-popup-content').first()).toBeVisible();
+  await expect(input).toHaveValue(QUERY.de);
+  await expect(page.locator('#search-results-pane')).toBeVisible();
+  await expect.poll(() => storedSearch(page)).toBe(QUERY.de);
+});
+
+test.describe('phone: clearing on close', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test('the filter sheet steps the pane aside without clearing; a tap on the X then clears', async ({ page, context }) => {
+    await searchHome(page, context);
+    const input = page.locator('#spot-search-input');
+    await page.click('.filter-panel-toggle');
+    await expect(page.locator('#search-results-pane')).toBeHidden();
+    await expect(input).toHaveValue(QUERY.de);
+    await page.click('.filter-panel-close');
+    await expect(page.locator('#search-results-pane')).toBeVisible();
+    await expect(input).toHaveValue(QUERY.de);
+    await page.locator('.search-results-close').tap();
+    await expect(page.locator('#search-results-pane')).toBeHidden();
+    await expect(input).toHaveValue('');
+    await expect(input).toBeFocused();
+    await expect.poll(() => storedSearch(page)).toBe('');
+  });
 });

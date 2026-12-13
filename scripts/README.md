@@ -44,7 +44,7 @@ Runs every test suite locally (Jest, RSpec, a site build, pytest, Playwright), s
 scripts/pre-push-checks.sh
 ```
 
-Needs chruby with Ruby 4.0.9, a `.env.development`, `pytest` and `hypothesis` for `python3`, and the Playwright Chromium shell (`npx playwright install --only-shell chromium`); each missing one stops the run with a message saying how to fix it. `PRE_PUSH_SKIP_BROWSER=1` skips the build and browser steps.
+Needs chruby with Ruby 4.0.9, a `.env.development`, `pytest` and `hypothesis` for `python3`, and the Playwright Chromium shell (`npx playwright install --only-shell chromium`); each missing one stops the run with a message saying how to fix it. When `SEARCH_API_ENDPOINT` is set neither in the environment nor in `.env.development`, the build uses `https://search.paddelbuch.invalid`, so the search box renders for the browser tests. `PRE_PUSH_SKIP_BROWSER=1` skips the build and browser steps.
 
 ## Contentful Data Scripts
 

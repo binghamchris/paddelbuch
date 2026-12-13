@@ -124,9 +124,9 @@ The list sits in Leaflet's control container right after the top-left corner, so
 
 Focus moves into a popup only after keyboard input. A popup opened by mouse or touch leaves focus where it was, so mouse and touch users see no focus ring.
 
-Escape closes what is open, innermost first: inside a popup it closes the popup and returns focus to the element that opened it (`map-a11y.js`); inside the expanded items list it collapses the list and focuses its toggle (`markers-in-view.js`); inside the open filter panel it collapses the panel and focuses the filter button (`filter-panel.js`); anywhere in the results pane it closes the pane and focuses the search input; in the search input with the pane open it closes the pane, and a second Escape clears the search (`search-results.js`, `semantic-search.js`).
+Escape closes what is open, innermost first: inside a popup it closes the popup and returns focus to the element that opened it (`map-a11y.js`); inside the expanded items list it collapses the list and focuses its toggle (`markers-in-view.js`); inside the open filter panel it collapses the panel and focuses the filter button (`filter-panel.js`); anywhere in the results pane, and in the search input, it closes the pane, clears the search and focuses the empty input (`search-results.js`, `semantic-search.js`; see "Search results pane").
 
-The search input is a plain search field; the results pane is a plain list (`ul role="list"`), not a listbox, so each entry can hold two real tab stops: a button "Auf der Karte zeigen" / "Show on map" and a link "Weitere Details" / "More details" to the details page (both `aria-describedby` the spot name). The button centres the map on the spot and opens its popup through the marker's own click path, so focus moves to the popup's "Weitere Details" after keyboard input, and Escape there returns to the button. ArrowDown in the input focuses the first result's button (ArrowUp the last one's) and reopens a closed pane; in the pane ArrowDown and ArrowUp move between the results' buttons, Home and End go to the first and last, and ArrowUp from the first returns to the input. Enter in the input opens the first result.
+The search input is a plain search field; the results pane is a plain list (`ul role="list"`), not a listbox, so each entry can hold two real tab stops: a button "Auf der Karte zeigen" / "Show on map" and a link "Weitere Details" / "More details" to the details page (both `aria-describedby` the spot name). The button centres the map on the spot, zooming in to at least the marker-click zoom (default + 3, `paddelbuchHomeTargetZoom`), and opens its popup through the marker's own click path, so focus moves to the popup's "Weitere Details" after keyboard input, and Escape there returns to the button. ArrowDown in the input focuses the first result's button (ArrowUp the last one's) and reopens a closed pane; in the pane ArrowDown and ArrowUp move between the results' buttons, Home and End go to the first and last, and ArrowUp from the first returns to the input. Enter in the input opens the first result.
 
 Tab order on home: skip link, header, the map itself, filter button, search input, clear button (when there is text), the search notice's button (while shown), then, while the results pane is open, each result's button and link in result order and the pane's X, then the items-in-view list, locate, zoom and attribution. The pane sits after the map in the DOM, so `search-results.js` applies this order with a capture-phase Tab handler (`tabOrder`): it moves the pane's stops to just before the items-in-view toggle, leaves every step the browser would take anyway to the browser, and goes round to the first stop instead of visiting the pane again after the map. Closed or suspended, the pane is out of the Tab order and the items list follows the search box again.
 
@@ -168,7 +168,7 @@ On the homepage, the map initialisation follows this sequence:
    - Creates the `filter-panel` UI
    - Attaches the `layer-control` with toggle checkboxes
    - Registers the `zoom-layer-manager` to show detail layers at zoom ≥ 12
-   - Fires `pbcontrolsready` on the map once the filter panel and search box exist (the state restore applies filters, layers and the search term then) and `pbdataloaded` once the first view's data is on the map (the restore reopens the popup; the loading notice's `data` part completes)
+   - Fires `pbcontrolsready` on the map once the filter panel and search box exist (the state restore applies filters, layers and the search term then) and `pbdataloaded` once the first view's data is on the map (the restore reopens the popup). The loading notice's `data` part completes then, or fails when a data tile failed
 3. On map move/zoom, `data-loader.js` calculates which tiles overlap the viewport, fetches any unfetched tiles, and passes the data to marker creation functions
 4. `marker-registry.js` deduplicates markers (same slug = same marker) and adds them to the appropriate layer group
 5. `filter-engine.js` applies active filters by showing/hiding markers based on their spot type, paddle craft type, and spot tip type attributes
@@ -260,7 +260,7 @@ The `_includes/map-loading.html` partial renders the map loading notice inside a
 
 ### search-results-pane.html
 
-The `_includes/search-results-pane.html` partial renders the empty results pane next to the home map, with its strings (`search.results_label`, `search.results_close`, `search.scope`, `search.hidden_by_filters`, `search.show_on_map`, `labels.more_details`). `_includes/map-init.html` renders it only when `site.search_enabled`, inside `.home-map-layout`. See "Search results pane".
+The `_includes/search-results-pane.html` partial renders the empty results pane next to the home map, with its strings (`search.results_label`, `search.results_close`, `search.hidden_by_filters`, `search.show_on_map`, `labels.more_details`). `_includes/map-init.html` renders it only when `site.search_enabled`, inside `.home-map-layout`. See "Search results pane".
 
 ### map-a11y-config.html
 
@@ -482,13 +482,14 @@ img-src 'self' data: raw.githubusercontent.com api.mapbox.com;
 style-src 'self';
 script-src 'self' https://tinylytics.app;
 font-src 'self' data:;
-connect-src 'self' tiles.openfreemap.org https://tinylytics.app ${SearchApiCspHost};
+connect-src 'self' tiles.openfreemap.org https://tinylytics.app ${SearchCspHostEffective};
 worker-src 'self' blob:
 ```
 
-`${SearchApiCspHost}` is substituted by CloudFormation from the `SearchApiCspHost`
-template parameter, which must hold the scheme and host of the search API (no
-path) whenever semantic search is enabled. The `CustomHeaders` block is a `!Sub`
+`${SearchCspHostEffective}` is substituted by CloudFormation: it is the
+`SearchApiCspHost` template parameter, or empty when `SearchDisabled` is `true`.
+`SearchApiCspHost` must hold the scheme and host of the search API (no path)
+whenever semantic search is enabled. The `CustomHeaders` block is a `!Sub`
 block for this reason; it is the only placeholder in it, and a test pins that so
 a stray `${` cannot silently break every header on the site. When the parameter
 is empty the directive simply has no extra source.
@@ -523,6 +524,8 @@ The CloudFormation template also sets these headers on all responses (`**/*`):
 | `X-Content-Type-Options` | `nosniff` | Prevents MIME-type sniffing |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Limits referrer information to external sites |
 | `Permissions-Policy` | (restrictive) | Only `fullscreen`, `geolocation`, and `vertical-scroll` are allowed for `self`; all other browser features are disabled |
+
+The Permissions-Policy is long on purpose. A feature the header does not name keeps the browser's default, which for most features is allowed for the site itself, so the header names 38 features one by one, including some that current browsers do not know or no longer support. A browser ignores a name it does not know (Chrome logs a console warning), and the feature is already off when a browser adds it. Do not trim the list to silence the warnings. UX finding C15 (about 120 tile 404s per home load, and this header) was left out of the map usability work on purpose: the header and the tile sources stay as they are.
 
 ## Search analytics
 
@@ -599,13 +602,34 @@ Failed searches are **not** reported: no results were returned, so there is no c
 refusal codes (`quota_exceeded`, `rate_limited`, `throttled`) is deferred — see
 `.kiro/specs/search-event-analytics/`.
 
+### Search events
+
+Every Tinylytics event the search box and the results pane can send. A value is a slug or
+a count, never the query, except `search.query` itself.
+
+| Event | Sent by | Value |
+|---|---|---|
+| `search.focus` | a click into the search input (`data-tinylytics-event` on the input) | none |
+| `search.query` | a settled search (`PaddelbuchTinylyticsBeacon.dispatch`, see above) | `query\|count` |
+| `search.clear` | the clear button | none |
+| `search.clear-from-notice` | "Suche loeschen" in the no-results notice | none |
+| `search.retry-from-notice` | "Erneut versuchen" in the unavailable notice | none |
+| `search.clear-from-pane` | the results pane's X (it clears the search, see "Search results pane") | none |
+| `search.details` | a result's "Weitere Details" link | the spot slug |
+| `marker.click` | a result's "Auf der Karte zeigen" button, a click on its type or name, or Enter in the input. These open the popup through the marker's own click path (`layer-control.js`), so they count as a marker click | the spot slug |
+
+Escape in the input or the pane clears or closes without an event, as before. A restored
+state sends nothing: the search is re-applied without `search.query` (`restoreQuery`), the
+filters through `change` events (Tinylytics counts clicks), and the popup is reopened with
+`openPopup`, which fires no `marker.click`.
+
 ## Map loading notice
 
 Every map shows "Karte wird geladen..." / "Loading map..." in its centre until its first view has loaded (UX C14).
 
 - The notice is server-rendered in the map container (`_includes/map-loading.html`), so it shows before any script, even when the scripts themselves are slow. On the data quality page it sits inside `#dashboard-map` under the page heading, and hides with the map on the statistics tab.
 - `map-loading.js` adopts it (`PaddelbuchMapLoading.attach(map)`) and waits for named parts: `tiles` (the raster tile layer's first `load`, from `paddelbuch-map.js`), `data` (the first viewport's data tiles, from `map-data-init.js`) and, on the dashboards, `basemap` (the MapLibre style's `load` or `error`, from `dashboard-map.js`). When all expected parts are complete, the notice is hidden.
-- After 15 s (`SLOW_MS`) it changes to "Die Karte laedt langsam" with a hint and an "Erneut versuchen" button; when a data tile fails (`PaddelbuchDataLoader.failedTileCount()`), to "Kartendaten konnten nicht geladen werden". The button forgets the failed tiles (`forgetFailedTiles`), loads the view again and redraws the raster tiles.
+- After 15 s (`SLOW_MS`) it changes to "Die Karte laedt langsam" with a hint and an "Erneut versuchen" button; when a data tile fails (`PaddelbuchDataLoader.failedTileCount()`), to "Kartendaten konnten nicht geladen werden". The button forgets the failed tiles (`forgetFailedTiles`), loads the view again and redraws the raster tiles; on the dashboards it removes the basemap and adds it again while the basemap has not loaded. `map-data-init.js` fails the `data` part when a data tile failed and completes it otherwise; it fires `pbdataloaded` either way.
 - The text is a polite live region (`role="status"`). The notice is an overlay (absolute, centred, `pointer-events: none` except the button), so nothing moves when it appears or goes. Only the button is a tab stop, last in the map, and only while shown. It is styled like the search notice; the shadow is `$map-overlay-shadow`.
 - The state logic is a pure reducer (`reduce`, `statusOf`) with Jest and fast-check tests; `_tests/browser/map-loading.browser.spec.js` holds the data back with delayed routes.
 
@@ -651,15 +675,20 @@ Known issue, reported by the spec as an annotation instead of a failure: on a 39
 Search results are listed in a pane drawn like a spot page's details pane (UX C08; `search-results.js`, `_includes/search-results-pane.html`, `_search-results.scss`).
 
 - Layout: `.home-map-layout` holds the map and the pane. From 992px the pane is beside the map at the details pane's widths (5 of 12 columns, 4 of 12 from 1200px); below 992px it is under the map, at most half the height. Hidden, the map fills the space as before. Opening or closing the pane keeps the map centre (`invalidateSize` with panning), and a new search fits the map after the pane has opened.
-- Header: the count in the type-row style (brand font 1.2em), the X (`.search-results-close`, the details pane's X; not `.detail-close-btn`, which would set the restore marker) and one line on what is searched. The scope line follows the search engine: name, description, approximate address, waterway and spot type (also paddling environment and craft type), and every word must match (`paddelbuch-searchengine` `src/lexical_search.py`). The old status line keeps the count for screen readers (`.search-box-status--pane-open`, visually hidden) and is larger when shown.
+- Header: only the count in the type-row style (brand font 1.2em) and the X (`.search-results-close`, the details pane's X; not `.detail-close-btn`, which would set the restore marker); the list follows the header rule. The line on what is searched (`search.scope`) was removed in PR #189. The old status line keeps the count for screen readers (`.search-box-status--pane-open`, visually hidden) and is larger when shown.
 - Entries: type (icon and localised name from `PaddelbuchSpotPopup`), spot name, then two actions styled like the details page's Copy and Navigate buttons, with the `focus-ring-inset` ring: "Auf der Karte zeigen" (`search.show_on_map`) and the "Weitere Details" link (`labels.more_details`, `data-tinylytics-event="search.details"` with the spot slug, never the query). The pane renders both labels as `data-show-label` and `data-details-label`; `DEFAULT_STRINGS` in the script is the fallback and a test requires it to equal `_i18n`. A click on an entry's type or name does what its button does. The list is redrawn only when its membership changes, so a focused action or a popup's opener survives map moves (`map-a11y.js` finds a redrawn opener by `data-pb-focus-key` on the page as well as in the map). Earlier the pane was a listbox with the link `aria-hidden` and out of the Tab order, because a link inside an option is nested-interactive; keyboard users could not reach it.
 - Membership is read from the map: a result is listed when its spot marker is on the map, so every filter dimension applies as it does to the map; results whose marker is filtered out are counted ("3 weitere durch die Filter ausgeblendet"). Results without a loaded marker appear when their tile loads. Rejected spots are not in the marker registry and are not listed. Order is the search ranking. The list refreshes on `layeradd` and `layerremove`.
 - Phones (below 768px): the filter sheet and the pane never share the screen. While the sheet is open the pane steps aside (`.is-suspended`); new results close the sheet; ArrowDown in the input reopens the pane and closes the sheet.
+- Closing the pane clears the search, so the box never holds a term whose results are not shown. Every close by the visitor goes through `closeToInput` in `search-results.js`, which calls `onClose`, the clear button's own path (`clearBox` in `semantic-search.js`): the box is emptied, the search dimension is removed from the filter engine (the map shows whatever the other filters allow), the count and any no-results or unavailable notice are hidden, a pending `search.query` is cancelled, and a `change` event on the box makes `home-view-memory.js` save the empty term, so a reload does not bring the search back. No request is sent. Focus then goes to the empty input, as after the clear button (which also focuses it after a mouse click). The paths are:
+  - the X ("Suche schließen und löschen" / "Close and clear search", `search.results_close`, as `aria-label` and `title`), by click, tap, Enter or Space; it carries `data-tinylytics-event="search.clear-from-pane"` (no value), as the clear button carries `search.clear` and the notice's button `search.clear-from-notice`;
+  - Escape anywhere in the pane;
+  - Escape in the input while the pane is shown. Earlier a first Escape only closed the pane and a second cleared; now one Escape clears.
+- Not a close, so the search stays: selecting a result ("Auf der Karte zeigen", a click on its type or name, Enter in the input), following "Weitere Details", and on phones opening the filter sheet. The sheet only steps the pane aside: the visitor is narrowing the results, and the pane comes back when the sheet closes. With the sheet open the pane is not shown, so Escape in the input is the search box's own Escape, which clears as before. `clear()` (search cleared, no matches, a failure, a term below the minimum length) closes the pane without calling `onClose`.
 - Unchanged: the AND with the filters, `limit` 500 and `fields=slim`, the no-results and error notices and their tab placement, and the `search.focus` and `search.query` events.
 
 ## 404 page
 
-Amplify serves the site's own 404 page with HTTP 404 for a path with no file: `CustomRules` in `deploy/frontend-deploy.yaml` (every stage, after the production apex redirect) map `/en/<*>` to `/en/404.html` and `/<*>` to `/404.html` with `Status: "404-200"` (UX C13). `404-200` is Amplify's 404 rewrite: the URL stays and the 404 page comes back with HTTP 404, only when no file matches. `404` is the 404 redirect, a 302 to `/404.html` that then answers 200 (a soft 404), which is what dev served until December 2026. `404.html` has a localised title (`title_key: errors.not_found_title`) and heading, links to the locale's map, keeps its styles in `_sass/pages/_error.scss` (an inline `<style>` is blocked by the CSP) and sets `map_scripts: false`, so `_layouts/default.html` leaves out the Leaflet, MapLibre and locate assets. The rules take effect only after the stack is deployed.
+Amplify serves the site's own 404 page with HTTP 404 for a path with no file: `CustomRules` in `deploy/frontend-deploy.yaml` (every stage, after the production apex redirect) map `/en/<*>` to `/en/404.html` and `/<*>` to `/404.html` with `Status: "404-200"` (UX C13). `404-200` is Amplify's 404 rewrite: the URL stays and the 404 page comes back with HTTP 404, only when no file matches. `404` is the 404 redirect, a 302 to `/404.html` that then answers 200 (a soft 404); the first version of these rules (PR #187) used it, and PR #188 changed both rules in both branches to `404-200`. `404.html` has a localised title (`title_key: errors.not_found_title`) and heading, links to the locale's map, keeps its styles in `_sass/pages/_error.scss` (an inline `<style>` is blocked by the CSP) and sets `map_scripts: false`, so `_layouts/default.html` leaves out the Leaflet, MapLibre and locate assets. The rules take effect only after the stack is deployed: dev first, then prod after dev is merged into main. The steps, the checks and a fallback for slashless directory URLs are in `deploy/README.md`, "Custom rules: the 404 page". `_tests/unit/amplify-not-found-rules.test.js` pins the rules and `_tests/browser/not-found-page.browser.spec.js` serves missing paths the way they do.
 
 ## Home map state (sessionStorage only)
 
@@ -674,9 +703,9 @@ The state is the map's centre and zoom, the filter options switched off (per dim
 
 A plain navigation to the home page (the logo, a typed address, the language switch) starts at the default view, and the stored state is then replaced by the new page's. When Chrome restores the page from its back/forward cache, the page is simply as it was.
 
-The restore runs in steps. The view is used to create the map (no jump, and the first data load targets it). On `pbcontrolsready` the filters and layers are applied through the filter panel's own checkboxes (`change` events, so the panel, the filter engine and the layers stay in step; Tinylytics fires on clicks, so nothing is reported), and the search term through `PaddelbuchSemanticSearch.restoreQuery`: from the session cache when it can, otherwise from the API, without fitting the map and without a `search.query` event. On `pbdataloaded`, after the search has settled, the popup is reopened without moving the map. Nothing is saved until the restore is finished.
+The restore runs in steps. The view is used to create the map (no jump, and the first data load targets it). On `pbcontrolsready` the filters and layers are applied through the filter panel's own checkboxes (`change` events, so the panel, the filter engine and the layers stay in step; Tinylytics fires on clicks, so nothing is reported), and the search term through `PaddelbuchSemanticSearch.restoreQuery`: from the session cache when it can, otherwise from the API, without fitting the map and without a `search.query` event. On `pbdataloaded`, after the search has settled, the popup is reopened without moving the map. Nothing is saved until the restore is finished, or for at most 15 s (`RESTORE_TIMEOUT_MS`), whatever happens.
 
-Saving: the whole state is written (debounced 250 ms) on map moves, popup open and close, filter, layer and search input changes, at once on a click or middle click on a details link, and when the page is hidden or left (`visibilitychange`, `pagehide`).
+Saving: the whole state is written (debounced 250 ms) on map moves, popup open and close, filter, layer and search input changes (including a cleared search: the clear button, Escape and closing the results pane fire `change` on the box), at once on a click or middle click on a details link, and when the page is hidden or left (`visibilitychange`, `pagehide`).
 
 ### Storage
 

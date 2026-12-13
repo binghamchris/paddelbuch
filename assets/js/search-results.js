@@ -24,10 +24,15 @@
  * - Keyboard: ArrowDown in the input focuses the first result's button
  *   (ArrowUp the last's); in the pane, ArrowDown / ArrowUp move between the
  *   results' buttons, Home / End go to the first / last, ArrowUp from the
- *   first returns to the input; Escape anywhere in the pane closes it and
- *   focuses the input (in the input, a first Escape closes the pane and a
- *   second clears the search, as before); Enter in the input opens the first
+ *   first returns to the input; Escape anywhere in the pane, or in the input
+ *   while the pane is shown, closes it; Enter in the input opens the first
  *   result.
+ * - Closing the pane (its X, Escape in the pane, Escape in the input) clears
+ *   the search: attach's options.onClose is semantic-search.js's clear
+ *   button path (empty box, no search filter, no count or notice, the term
+ *   dropped from the tab's state). Focus then goes to the empty input.
+ *   Selecting a result never closes the pane. The phone filter sheet only
+ *   suspends the pane (below) and is not a close.
  * - Tab order: the pane sits after the map in the DOM, but while it is open
  *   its stops (each result's button and link in order, then the X) come
  *   straight after the search box's stops and before the items-in-view list,
@@ -138,6 +143,7 @@
   var open = false;
   var suspended = false;
   var refreshTimer = null;
+  var onClose = null;
 
   function registry() {
     return global.PaddelbuchMarkerRegistry || null;
@@ -313,7 +319,16 @@
     applyVisibility();
   }
 
+  // Every close of the pane by the visitor goes through here.
   function closeToInput() {
+    if (onClose) {
+      try {
+        // Clears the search, which empties and closes the pane (clear()).
+        onClose();
+      } catch (e) {
+        // The pane still closes.
+      }
+    }
     setOpen(false);
     focusWithoutScroll(input);
   }
@@ -427,7 +442,7 @@
     }
     if (!visible) return false;
     if (event.key === 'Escape' || event.key === 'Esc') {
-      setOpen(false);
+      closeToInput();
       event.preventDefault();
       event.stopPropagation();
       return true;
@@ -453,7 +468,8 @@
    *
    * @param {L.Map} mapInstance
    * @param {HTMLInputElement} inputEl
-   * @param {Object} options - { locale, strings: { resultsOne, resultsMany } }
+   * @param {Object} options - { locale, strings: { resultsOne, resultsMany },
+   *   onClose: called when the visitor closes the pane (clears the search) }
    * @returns {boolean} true when the pane was found and wired
    */
   function attach(mapInstance, inputEl, options) {
@@ -463,6 +479,7 @@
     input = inputEl;
     locale = (options && options.locale) || 'de';
     strings = (options && options.strings) || {};
+    onClose = options && typeof options.onClose === 'function' ? options.onClose : null;
     var defaults = DEFAULT_STRINGS[locale] || DEFAULT_STRINGS.de;
     labels = {
       showOnMap: pane.getAttribute('data-show-label') || defaults.showOnMap,

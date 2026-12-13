@@ -72,6 +72,16 @@ block (`_includes/map-a11y-config.html`), which overrides the fallbacks key by k
 fallbacks cover a page without the block. `_tests/unit/map-a11y-templates.test.js` fails unless
 the rendered block equals the fallbacks in both locales, so the copies cannot drift.
 
+### `assets/js/search-results.js`
+- `DEFAULT_STRINGS.{de,en}` - fallback copies of the two action labels in each search
+  result: `Auf der Karte zeigen`/`Show on map` (`search.show_on_map`) and
+  `Weitere Details`/`More details` (`labels.more_details`).
+
+Decision: **Keep.** `_includes/search-results-pane.html` renders both labels from `_i18n`
+as `data-show-label` and `data-details-label`, and the script uses those. The copies are
+used only when the attributes are missing. `_tests/unit/search-results.test.js` ("the
+script fallbacks equal _i18n") fails unless they equal `_i18n` in both locales.
+
 ### `_plugins/precompute_generator.rb`
 - `spot_type_options` — `de`/`en` filter labels per spot-type slug. These currently match
   `_i18n` `spot_types.*` **exactly** for both locales.
@@ -98,11 +108,12 @@ Requirement 5.5.
 | `event-notice-popup.js` | date labels | Keep (client-side) |
 | `precompute_generator.rb` | filter/layer/dimension labels | Keep (deferred; mixed `_i18n` coverage) |
 | `map-a11y.js` | marker names, items list labels, keyboard hint, loading notice, filter labels (fallbacks) | Keep (test-enforced equal to `_i18n`) |
+| `search-results.js` | result action labels (fallbacks) | Keep (test-enforced equal to `_i18n`) |
 
 The search results pane (`_includes/search-results-pane.html`) and the map loading notice
-(`_includes/map-loading.html`) render their strings with `{% t %}` at build time, so
-`search-results.js` holds no user-facing strings (its count reuses `search.results_one` and
-`search.results_many` from the search config block).
+(`_includes/map-loading.html`) render their strings with `{% t %}` at build time. `search-results.js` reads the pane's
+labels from the markup and keeps only the fallback copies listed above; its count reuses
+`search.results_one` and `search.results_many` from the search config block.
 
 No string literals were re-sourced, so no rendered user-facing text changes (Requirement 0).
 The enforceable invariant (key parity between the two `_i18n` files) is covered by the new test.
