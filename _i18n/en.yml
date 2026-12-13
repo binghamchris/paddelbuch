@@ -162,9 +162,9 @@ map:
   marker_notice: "Waterway event: %{name}"
   marker_obstacle: "Obstacle: %{name}"
   marker_spot_age: "Spot: %{name}, %{age}"
-  in_view_toggle: "Places in map view (%{count})"
+  in_view_toggle: "Items in map view (%{count})"
   in_view_capped: "Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more."
-  in_view_empty: "No places in map view."
+  in_view_empty: "No items in map view."
 
 # Skip links at the top of the page, visible only when focused
 skip_links:

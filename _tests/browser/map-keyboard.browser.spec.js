@@ -8,6 +8,8 @@
  * - The markers-in-view list is hidden until it has keyboard focus; an entry
  *   opens the popup with focus on 'Weitere Details', Tab goes on to
  *   'Navigieren zu', Escape closes it and focus returns to the entry.
+ * - Items in view: obstacles and notices are listed with spots, and the
+ *   list follows the layer toggles, the zoom-12 rule and the search.
  * - Tab order: the list toggle is the stop straight after the search box
  *   (case 1), after the filter button when there is no search box (case 2:
  *   home without search, detail pages), first in the map when there is
@@ -241,7 +243,7 @@ test('markers-in-view list: hidden until focused; entry opens popup with focus; 
   const toList = await tabsTo(page, '.markers-in-view-toggle', 40);
   expect(toList).toBeGreaterThan(0);
   expect((await box(page, '.markers-in-view')).w).toBeGreaterThan(100);
-  await expect(page.locator('.markers-in-view-toggle')).toHaveText(/Orte im Kartenausschnitt \(\d+\)/);
+  await expect(page.locator('.markers-in-view-toggle')).toHaveText(/Eintr\u00e4ge im Kartenausschnitt \(\d+\)/);
 
   await page.keyboard.press('Enter');
   await expect(page.locator('.markers-in-view-toggle')).toHaveAttribute('aria-expanded', 'true');
@@ -304,6 +306,83 @@ test('markers-in-view list: hidden until focused; entry opens popup with focus; 
   await page.locator('body').focus();
   await page.evaluate(() => document.activeElement.blur());
   expect((await box(page, '.markers-in-view')).w).toBeLessThanOrEqual(1);
+});
+
+// The markers-in-view entries, read straight from the list after a refresh.
+async function listEntries(page) {
+  await page.waitForTimeout(600); // the list refreshes 250 ms after a change
+  return page.evaluate(() => {
+    window.paddelbuchMap._pbMarkersInView.refresh();
+    return Array.prototype.map.call(document.querySelectorAll('#map .markers-in-view-item'), b => b.textContent);
+  });
+}
+const AARBERG = [47.0379, 7.2728]; // Aarberg Stauwehr (obstacle) on the Aare
+
+test('items in view: obstacles listed type first, and they follow the obstacle toggle and the zoom-12 rule', async ({ page }) => {
+  test.setTimeout(60000);
+  await openHome(page);
+  await page.evaluate(([lat, lng]) => window.paddelbuchMap.setView([lat, lng], 15, { animate: false }), AARBERG);
+  await expect.poll(async () => (await listEntries(page)).filter(t => t.startsWith('Hindernis: ')).length, { timeout: 20000 })
+    .toBeGreaterThan(0);
+  const before = await listEntries(page);
+  console.log('Items in view at Aarberg, zoom 15: ' + JSON.stringify(before));
+  expect(before).toContain('Hindernis: Aarberg Stauwehr');
+  await expect(page.locator('#map .markers-in-view-toggle')).toHaveText(/Eintr\u00e4ge im Kartenausschnitt \(\d+\)/);
+
+  // The entry opens the obstacle's popup with focus on 'Weitere Details'.
+  await tabsTo(page, '#map .markers-in-view-toggle', 40);
+  await page.keyboard.press('Enter');
+  const entry = page.locator('#map .markers-in-view-item', { hasText: 'Hindernis: Aarberg Stauwehr' });
+  await entry.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.leaflet-popup-content a.popup-btn-right')).toBeFocused();
+  await expect(page.locator('.leaflet-popup-content a.popup-btn-right')).toHaveAttribute('href', /\/hindernisse\/aarberg-stauwehr\/$/);
+  await page.keyboard.press('Escape');
+  await expect(entry).toBeFocused();
+  await page.locator('body').focus();
+
+  // Layer toggle off: no obstacles in the list.
+  await page.locator('.filter-panel-toggle').click();
+  await page.locator('input[data-layer="obstacles"]').click();
+  expect((await listEntries(page)).filter(t => t.startsWith('Hindernis: '))).toEqual([]);
+  await page.locator('input[data-layer="obstacles"]').click();
+  expect(await listEntries(page)).toContain('Hindernis: Aarberg Stauwehr');
+  await page.locator('.filter-panel-toggle').click();
+
+  // Below zoom 12 the zoom layer manager takes obstacles off the map.
+  await page.evaluate(([lat, lng]) => window.paddelbuchMap.setView([lat, lng], 11, { animate: false }), AARBERG);
+  await page.waitForTimeout(800);
+  expect((await listEntries(page)).filter(t => t.startsWith('Hindernis: '))).toEqual([]);
+});
+
+test('items in view: an active event notice is listed type first', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+  await openHome(page);
+  await page.evaluate(() => window.paddelbuchMap.setView([47.41902, 8.27409], 14, { animate: false }));
+  await expect.poll(async () => (await listEntries(page)).filter(t => t.startsWith('Gew\u00e4sserereignis: ')).length, { timeout: 20000 })
+    .toBeGreaterThan(0);
+});
+
+test('items in view: a search narrows the spots in the list to its results', async ({ page }) => {
+  test.setTimeout(60000);
+  let slug = null;
+  await routeSearch(page, (route, cors) => route.fulfill({ status: 200, headers: cors, contentType: 'application/json',
+    body: JSON.stringify([{ slug }]) }));
+  await openHome(page);
+  test.skip(!(await page.locator('#spot-search-input').count()), 'no search box in this build');
+  await page.evaluate(() => window.paddelbuchMap.setView([47.66, 9.18], 13, { animate: false }));
+  await page.waitForTimeout(1500);
+  const spotsBefore = (await listEntries(page)).filter(t => t.startsWith('Einstiegsort: '));
+  expect(spotsBefore.length).toBeGreaterThan(1);
+  // One spot in view becomes the whole search result.
+  slug = await page.evaluate(() => {
+    const m = window.paddelbuchMap; const b = m.getBounds(); let found = null;
+    window.PaddelbuchMarkerRegistry.forEach((s, marker) => { if (!found && m.hasLayer(marker) && b.contains(marker.getLatLng())) found = s; });
+    return found;
+  });
+  await page.locator('#spot-search-input').fill('bootsrampe');
+  await expect.poll(async () => (await listEntries(page)).filter(t => t.startsWith('Einstiegsort: ')).length, { timeout: 20000 })
+    .toBe(1);
 });
 
 // The element's computed focus ring: outline and box-shadow.

@@ -39,6 +39,7 @@ function setupPage(locale) {
   window.L = require('leaflet');
   require(js('html-utils.js'));
   require(js('spot-popup.js'));
+  require(js('obstacle-popup.js'));
   require(js('marker-styles.js'));
   const a11y = require(js('map-a11y.js'));
   a11y._resetStrings();
@@ -158,7 +159,7 @@ describe('markers-in-view list', () => {
     const toggle = ctl.element.querySelector('.markers-in-view-toggle');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(ctl.element.querySelector('.markers-in-view-panel').hidden).toBe(true);
-    expect(toggle.textContent).toBe('Orte im Kartenausschnitt (3)');
+    expect(toggle.textContent).toBe('Eintr\u00e4ge im Kartenausschnitt (3)');
   });
 
   test('lists every marker in view when under the cap', () => {
@@ -225,13 +226,111 @@ describe('markers-in-view list', () => {
     const ctl = env.miv.attach(env.map);
     env.map.setView([46.8, 8.2], 13);
     ctl.refresh();
-    expect(ctl.element.querySelector('.markers-in-view-toggle').textContent).toBe('Orte im Kartenausschnitt (1)');
+    expect(ctl.element.querySelector('.markers-in-view-toggle').textContent).toBe('Eintr\u00e4ge im Kartenausschnitt (1)');
   });
 });
 
 function miv_cap() {
   return require(js('markers-in-view.js')).CAP;
 }
+
+// A small square obstacle around (lat, lon), with an optional portage route.
+function obstacle(i, lat, lon, withPortage) {
+  const d = 0.002;
+  return {
+    name: 'Wehr ' + i, slug: 'wehr-' + i,
+    geometry: { type: 'Polygon', coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]] },
+    portageRoute: withPortage ? { type: 'LineString', coordinates: [[lon - d, lat], [lon + 2 * d, lat]] } : null
+  };
+}
+
+describe('markers-in-view: obstacles and notices', () => {
+  function labels(ctl) {
+    ctl.refresh();
+    ctl.element.querySelector('.markers-in-view-toggle').click();
+    return Array.prototype.map.call(ctl.element.querySelectorAll('.markers-in-view-item'), b => b.textContent);
+  }
+
+  test('lists spots, obstacles and notices on the map, each named type first', () => {
+    const { map, miv } = setupPage('de');
+    window.paddelbuchAddSpotMarker(spot(1, { name: 'Speck' }));
+    window.paddelbuchAddObstacleLayer(obstacle(1, 46.81, 8.21, true));
+    window.PaddelbuchDateUtils = { isDateInFuture: () => true, formatDate: (d) => d };
+    window.paddelbuchAddEventNoticeMarker({ name: 'Bauarbeiten', slug: 'b', location: { lat: 46.79, lon: 8.19 },
+      affectedArea: { type: 'Polygon', coordinates: [[[8.18, 46.78], [8.2, 46.78], [8.2, 46.8], [8.18, 46.78]]] } });
+    delete window.PaddelbuchDateUtils;
+    const ctl = miv.attach(map);
+    const got = labels(ctl);
+    // One entry per obstacle (the portage route shares its popup) and per
+    // notice (its affected area shares the marker's popup).
+    expect(got.sort()).toEqual(['Einstiegsort: Speck, Nur Einstieg', 'Gew\u00e4sserereignis: Bauarbeiten', 'Hindernis: Wehr 1'].sort());
+  });
+
+  test('English names use the English type', () => {
+    const { map, miv } = setupPage('en');
+    window.paddelbuchAddObstacleLayer(obstacle(2, 46.8, 8.2, false));
+    expect(labels(miv.attach(map))).toEqual(['Obstacle: Wehr 2']);
+  });
+
+  test('obstacles leave the list when their layer group leaves the map (toggle or zoom)', () => {
+    const { map, miv } = setupPage('de');
+    window.paddelbuchAddObstacleLayer(obstacle(3, 46.8, 8.2, false));
+    const ctl = miv.attach(map);
+    expect(labels(ctl)).toEqual(['Hindernis: Wehr 3']);
+    map.removeLayer(window.paddelbuchLayerGroups.obstacles);
+    expect(labels(ctl)).toEqual([]);
+    window.paddelbuchLayerGroups.obstacles.addTo(map);
+    expect(labels(ctl)).toEqual(['Hindernis: Wehr 3']);
+  });
+
+  test('an obstacle outside the view is not listed; one crossing its edge is', () => {
+    const { map, miv } = setupPage('de');
+    const b = map.getBounds();
+    window.paddelbuchAddObstacleLayer(obstacle(4, b.getNorth() + 0.5, 8.2, false));
+    // A long line across the whole view whose vertices are all outside it.
+    window.paddelbuchAddObstacleLayer({ name: 'Damm', slug: 'damm',
+      geometry: { type: 'LineString', coordinates: [[b.getWest() - 1, 46.8], [b.getEast() + 1, 46.8]] } });
+    expect(labels(miv.attach(map))).toEqual(['Hindernis: Damm']);
+  });
+
+  test('a line is ordered by its point nearest the centre', () => {
+    const { map, miv } = setupPage('de');
+    const c = map.getCenter();
+    window.paddelbuchAddObstacleLayer({ name: 'Damm', slug: 'damm',
+      geometry: { type: 'LineString', coordinates: [[c.lng - 1, c.lat + 0.01], [c.lng + 1, c.lat + 0.01]] } });
+    const items = miv.collect(map);
+    expect(items.length).toBe(1);
+    expect(Math.abs(items[0].lng - c.lng)).toBeLessThan(0.01);
+    expect(Math.abs(items[0].lat - (c.lat + 0.01))).toBeLessThan(0.002);
+  });
+
+  test('activating an obstacle entry opens its popup with focus on Weitere Details', () => {
+    const { map, miv } = setupPage('de');
+    window.paddelbuchAddObstacleLayer(obstacle(5, 46.8, 8.2, false));
+    const ctl = miv.attach(map);
+    labels(ctl);
+    const item = ctl.element.querySelector('.markers-in-view-item');
+    item.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    item.click();
+    const details = document.querySelector('.leaflet-popup a.popup-btn-right');
+    expect(details).not.toBeNull();
+    expect(details.getAttribute('href')).toContain('/hindernisse/wehr-5/');
+    expect(document.activeElement).toBe(details);
+  });
+
+  test('the cap counts all types together, nearest the centre first', () => {
+    const { map, miv } = setupPage('de');
+    const c = map.getCenter();
+    for (let i = 0; i < 40; i++) window.paddelbuchAddSpotMarker(spot(i, { location: { lat: c.lat + 0.02 + i * 0.001, lon: c.lng } }));
+    for (let i = 0; i < 20; i++) window.paddelbuchAddObstacleLayer(obstacle(i, c.lat - 0.005 - i * 0.0001, c.lng, false));
+    const items = miv.selectEntries(miv.collect(map), { lat: c.lat, lng: c.lng }, miv.CAP);
+    expect(items.total).toBe(60);
+    expect(items.entries.length).toBe(miv.CAP);
+    // All 20 obstacles are nearer than every spot, so all are kept.
+    expect(items.entries.filter(e => e.label.indexOf('Hindernis') === 0).length).toBe(20);
+  });
+});
 
 // Tab order of the map's focusable elements, in document order (jsdom has no
 // layout, so this is the order a browser tabs through them).

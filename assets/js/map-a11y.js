@@ -187,9 +187,9 @@
       markerNotice: 'Gew\u00e4sserereignis: %{name}',
       markerObstacle: 'Hindernis: %{name}',
       markerSpotAge: 'Einstiegsort: %{name}, %{age}',
-      inViewToggle: 'Orte im Kartenausschnitt (%{count})',
+      inViewToggle: 'Eintr\u00e4ge im Kartenausschnitt (%{count})',
       inViewCapped: '%{shown} von %{total} angezeigt, die n\u00e4chsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen.',
-      inViewEmpty: 'Keine Orte im Kartenausschnitt.'
+      inViewEmpty: 'Keine Eintr\u00e4ge im Kartenausschnitt.'
     },
     en: {
       markerSpot: 'Spot: %{name}, %{type}',
@@ -197,9 +197,9 @@
       markerNotice: 'Waterway event: %{name}',
       markerObstacle: 'Obstacle: %{name}',
       markerSpotAge: 'Spot: %{name}, %{age}',
-      inViewToggle: 'Places in map view (%{count})',
+      inViewToggle: 'Items in map view (%{count})',
       inViewCapped: 'Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more.',
-      inViewEmpty: 'No places in map view.'
+      inViewEmpty: 'No items in map view.'
     }
   };
 
@@ -257,7 +257,8 @@
   }
 
   /**
-   * Gives a marker an accessible name. Leaflet writes options.alt onto an
+   * Gives a marker (or another layer with a popup, such as an obstacle's
+   * GeoJSON layer) an accessible name. Leaflet writes options.alt onto an
    * image icon; a div icon (composite or dashboard shape) gets role="img" and
    * aria-label on its element, unless its markup already carries a name.
    * options.alt is also what the markers-in-view list shows.

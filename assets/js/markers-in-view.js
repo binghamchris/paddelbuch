@@ -21,9 +21,11 @@
  * - The list refreshes on moveend and when layers change, debounced, and keeps
  *   focus on the same entry across a refresh.
  *
- * A marker is listed when it has a popup and an accessible name in
- * options.alt (set by PaddelbuchMapA11y.nameMarker). No grouping or
- * clustering: each marker is its own entry.
+ * A layer is listed when it is on the map, inside the view, has a popup and
+ * an accessible name in options.alt (set by PaddelbuchMapA11y.nameMarker):
+ * spot and notice markers and obstacles, the type first in each name
+ * ("Hindernis: ..."). No grouping or clustering: each is its own entry. The
+ * CAP applies across all types together.
  */
 
 (function(global) {
@@ -60,7 +62,20 @@
   }
 
   /**
-   * Collects the named markers with a popup that lie inside the map view.
+   * Collects every named, popup-bearing layer that is on the map and inside
+   * the map view: spot and event-notice markers, and obstacles (their GeoJSON
+   * layer). Membership comes only from what is on the map, so every filter
+   * applies by construction: the filter engine (spot type, craft, tips,
+   * search) adds and removes spot markers, the layer toggles and the zoom
+   * layer manager add and remove whole layer groups (obstacles from zoom 12),
+   * expired notices are never added, and rejected spots are listed only when
+   * their layer is shown. Unnamed layers are skipped: a portage route or a
+   * notice's affected area (they share the named layer's popup, so it is
+   * listed once) and, for now, protected areas and dashboard waterways.
+   *
+   * Each item's lat/lng is the point used for the nearest-to-centre order: a
+   * marker's position, or for a line or polygon the point of its geometry
+   * nearest the map centre (measured in screen pixels).
    *
    * @param {L.Map} map
    * @returns {Array<{key, label, lat, lng, marker}>}
@@ -70,14 +85,102 @@
     var bounds = map.getBounds();
     var items = [];
     map.eachLayer(function(layer) {
-      if (!(layer instanceof L.Marker)) return;
       var label = layer.options && layer.options.alt;
       if (!label || typeof layer.getPopup !== 'function' || !layer.getPopup()) return;
-      var ll = layer.getLatLng();
-      if (!bounds.contains(ll)) return;
+      var ll = null;
+      if (layer instanceof L.Marker) {
+        ll = layer.getLatLng();
+        if (!bounds.contains(ll)) return;
+      } else {
+        ll = nearestInView(map, layer);
+        if (!ll) return;
+      }
       items.push({ key: 'm' + L.stamp(layer), label: label, lat: ll.lat, lng: ll.lng, marker: layer });
     });
     return items;
+  }
+
+  /**
+   * For a line or polygon layer (or a group of them, such as a GeoJSON
+   * layer): the point of its geometry nearest the map centre, when some part
+   * of it lies inside the map view; null otherwise. Works in layer pixels:
+   * a polygon that contains the centre gives the centre itself.
+   *
+   * @param {L.Map} map
+   * @param {L.Layer} layer
+   * @returns {L.LatLng|null}
+   */
+  function nearestInView(map, layer) {
+    var L = global.L;
+    var size = map.getSize();
+    var origin = map.containerPointToLayerPoint([0, 0]);
+    var view = L.bounds(origin, origin.add(size));
+    var c = map.latLngToLayerPoint(map.getCenter());
+    var best = null;
+    var bestD = Infinity;
+    var inView = false;
+
+    function consider(p) {
+      var d = p.distanceTo(c);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+
+    function rings(latlngs, out) {
+      if (!latlngs || !latlngs.length) return out;
+      if (latlngs[0] instanceof L.LatLng || typeof latlngs[0].lat === 'number') {
+        out.push(latlngs);
+      } else {
+        for (var i = 0; i < latlngs.length; i++) rings(latlngs[i], out);
+      }
+      return out;
+    }
+
+    function visit(l) {
+      if (typeof l.eachLayer === 'function' && !(l instanceof L.Path)) {
+        l.eachLayer(visit);
+        return;
+      }
+      if (typeof l.getLatLng === 'function' && typeof l.getLatLngs !== 'function') {
+        // A point inside a GeoJSON layer (marker or circle marker).
+        var pt = map.latLngToLayerPoint(l.getLatLng());
+        if (view.contains(pt)) inView = true;
+        consider(pt);
+        return;
+      }
+      if (typeof l.getLatLngs !== 'function') return;
+      var closed = l instanceof L.Polygon;
+      var all = rings(l.getLatLngs(), []);
+      for (var r = 0; r < all.length; r++) {
+        var pts = all[r].map(function(ll) { return map.latLngToLayerPoint(ll); });
+        var n = pts.length;
+        if (closed && n > 2 && containsPoint(pts, c)) { inView = true; consider(c); }
+        var last = closed ? n : n - 1;
+        if (n === 1) {
+          if (view.contains(pts[0])) inView = true;
+          consider(pts[0]);
+        }
+        for (var i = 0; i < last; i++) {
+          var a = pts[i];
+          var b = pts[(i + 1) % n];
+          if (!inView && L.LineUtil.clipSegment(a, b, view, false, true)) inView = true;
+          consider(L.LineUtil.closestPointOnSegment(c, a, b));
+        }
+      }
+    }
+
+    visit(layer);
+    return inView && best ? map.layerPointToLatLng(best) : null;
+  }
+
+  // Even-odd ray cast: is point p inside the ring of points `pts`?
+  function containsPoint(pts, p) {
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var a = pts[i];
+      var b = pts[j];
+      if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
   }
 
   /**
@@ -200,7 +303,7 @@
       var refocus = null;
       for (var i = 0; i < picked.entries.length; i++) {
         var entry = picked.entries[i];
-        byKey[entry.key] = entry.marker;
+        byKey[entry.key] = entry;
         var li = document.createElement('li');
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -228,15 +331,17 @@
       }, DEBOUNCE_MS);
     }
 
-    function activate(marker) {
+    function activate(marker, at) {
       var popup = marker.getPopup();
       if (popup && map.hasLayer(popup) && popup._source === marker) {
         var target = a11y.findPopupFocusTarget(popup.getElement());
         focusNoScroll(target);
         return;
       }
-      // The same path as a click on the marker: popup, recentre, analytics.
-      marker.fire('click', { latlng: marker.getLatLng() });
+      // The same path as a click on the layer: popup, recentre, analytics. A
+      // line or polygon opens its popup at its point nearest the map centre.
+      var latlng = typeof marker.getLatLng === 'function' ? marker.getLatLng() : at;
+      marker.fire('click', { latlng: latlng });
     }
 
     toggle.addEventListener('click', function() {
@@ -248,8 +353,8 @@
     listEl.addEventListener('click', function(e) {
       var btn = e.target && e.target.closest ? e.target.closest('.markers-in-view-item') : null;
       if (!btn) return;
-      var marker = byKey[btn.getAttribute('data-pb-focus-key')];
-      if (marker) activate(marker);
+      var entry = byKey[btn.getAttribute('data-pb-focus-key')];
+      if (entry) activate(entry.marker, global.L.latLng(entry.lat, entry.lng));
     });
 
     root.addEventListener('keydown', function(e) {
@@ -283,6 +388,7 @@
     placeList: placeList,
     selectEntries: selectEntries,
     collect: collect,
+    nearestInView: nearestInView,
     CAP: CAP
   };
 

@@ -383,6 +383,10 @@
         }
 
         obstacleLayer.bindPopup(popupContent, { maxWidth: 350 });
+        // The name the markers-in-view list shows ("Hindernis: <name>"). Only
+        // the obstacle itself is named, not its portage route, which shares
+        // the popup, so the list has one entry per obstacle.
+        applyMarkerName(obstacleLayer, markerLabel('markerObstacle', { name: obstacle.name }));
 
         // Dispatch marker.click beacon event when obstacle layer is clicked
         obstacleLayer.on('click', function() {

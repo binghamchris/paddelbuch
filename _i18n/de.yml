@@ -168,9 +168,9 @@ map:
   marker_notice: "Gewässerereignis: %{name}"
   marker_obstacle: "Hindernis: %{name}"
   marker_spot_age: "Einstiegsort: %{name}, %{age}"
-  in_view_toggle: "Orte im Kartenausschnitt (%{count})"
+  in_view_toggle: "Einträge im Kartenausschnitt (%{count})"
   in_view_capped: "%{shown} von %{total} angezeigt, die nächsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen."
-  in_view_empty: "Keine Orte im Kartenausschnitt."
+  in_view_empty: "Keine Einträge im Kartenausschnitt."
 
 # Skip links at the top of the page, visible only when focused
 skip_links:

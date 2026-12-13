@@ -54,7 +54,7 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `data-loader.js` | Fetches spatial tile JSON files based on the current map viewport |
 | `spatial-utils.js` | GeoJSON geometry utilities (centroid calculation, bounds checking) |
 | `map-a11y.js` | Keyboard access shared by every map: moves the control container before the panes in the DOM (tab order only), names markers (`nameMarker`, templates from `_includes/map-a11y-config.html`), moves focus into a popup opened from the keyboard, and closes it with Escape, returning focus to the opener. See "Keyboard and screen-reader access" below |
-| `markers-in-view.js` | The keyboard path to the markers: a list of the named markers in the map view, hidden until it has keyboard focus |
+| `markers-in-view.js` | The keyboard path to the map's selectable items: a list of the named spots, event notices and obstacles in the map view, hidden until it has keyboard focus |
 | `skip-links.js` | Moves focus to the target of the skip links in `_includes/skip-links.html` |
 
 ### Filtering System
@@ -116,7 +116,9 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 
 Every marker is created with `keyboard: false`, so markers are not tab stops (there are about 600 on the home map), and gets an accessible name from its data, for example "Einstiegsort: Bootsrampe Speck, Nur Einstieg" (`map.marker_*` keys in `_i18n`). There is no marker clustering; each spot stays its own marker.
 
-Keyboard and screen-reader users reach markers through the markers-in-view list (`markers-in-view.js`). It sits in the map container after the controls, carries Bootstrap's `.visually-hidden-focusable`, and shows only while it has focus. Collapsed it is one tab stop naming the count; expanded it lists up to 50 markers nearest the map centre. An entry does what a click on the marker does; focus then moves into the popup, and Escape brings it back to the entry. The list refreshes on `moveend` and layer changes (debounced).
+Keyboard and screen-reader users reach the map's items through the markers-in-view list (`markers-in-view.js`, labelled "Einträge im Kartenausschnitt" / "Items in map view"). It lists every named, popup-bearing layer that is on the map and inside the view: spot and event-notice markers and obstacles, each named type first ("Hindernis: Aarberg Stauwehr"). Membership is read from the map itself, so every filter applies by construction: filter dimensions and search (the filter engine adds and removes spot markers), the layer toggles, the zoom-12 rule for obstacles, notice dates and the rejected-spots toggle. Protected areas, portage routes, notice areas and dashboard waterways are not named, so they are not listed. Lines and polygons are ordered by their point nearest the map centre.
+
+The list sits in Leaflet's control container right after the top-left corner, so it is the tab stop after the search box (or the filter button without search, or first in the map on dashboards). It carries Bootstrap's `.visually-hidden-focusable` and shows only while it has focus. Collapsed it is one tab stop naming the count; expanded it lists up to 50 items nearest the map centre, across all types. An entry does what a click on the item does; focus then moves to the popup's primary action ("Weitere Details"), and Escape brings it back to the entry. The list refreshes on `moveend`, `zoomend` and layer changes (debounced), which covers filters, toggles and search results.
 
 Focus moves into a popup only after keyboard input. A popup opened by mouse or touch leaves focus where it was, so mouse and touch users see no focus ring.
 

@@ -15,6 +15,11 @@
  *    ", " and keeps every non-empty value.
  * P4 skip links: follow() focuses any target id that exists and reports
  *    false for one that does not.
+ * P6 membership: under random filter and toggle states (spot markers taken
+ *    off the map as the filter engine does, the obstacles group on or off as
+ *    the layer toggle and zoom manager do, any view), the listed layers are
+ *    exactly the named, popup-bearing layers on the map inside the view, and
+ *    the cap keeps the CAP nearest across spots and obstacles together.
  * P5 tab order: whatever controls a map has, in any corner, and whether the
  *    top-left ones are added before or after the list, the list toggle is the
  *    stop straight after the search box (case 1), else after the filter
@@ -197,4 +202,52 @@ describe('markers-in-view properties', () => {
       { numRuns: 100 }
     );
   });
+
+  test('P6: the list is exactly the on-map, in-view, popup-bearing layers; the cap keeps the nearest', () => {
+    const placeArb = fc.record({ inside: fc.boolean(), fx: fc.double({ min: 0.1, max: 0.9, noNaN: true }),
+      fy: fc.double({ min: 0.1, max: 0.9, noNaN: true }) });
+    fc.assert(
+      fc.property(fc.array(fc.record({ place: placeArb, shown: fc.boolean() }), { maxLength: 40 }),
+        fc.array(placeArb, { maxLength: 30 }), fc.boolean(), fc.integer({ min: 9, max: 13 }),
+        (spots, obstacles, obstaclesOn, zoom) => {
+          const map = setupLayerControl();
+          const L = window.L;
+          map.setView([46.8, 8.2], zoom, { animate: false });
+          const b = map.getBounds();
+          const h = b.getNorth() - b.getSouth(); const w = b.getEast() - b.getWest();
+          // Inside: within the view; outside: a full view height above it.
+          const at = (pl) => ({ lat: b.getSouth() + pl.fy * h + (pl.inside ? 0 : 1.5 * h), lng: b.getWest() + pl.fx * w });
+          const want = new Set();
+          spots.forEach((sp, i) => {
+            const p = at(sp.place);
+            window.paddelbuchAddSpotMarker({ name: 'S' + i, slug: 's-' + i, spotType_slug: 'nur-einstieg', location: { lat: p.lat, lon: p.lng } });
+            let marker = null;
+            window.PaddelbuchMarkerRegistry.forEach((slug, m) => { if (slug === 's-' + i) marker = m; });
+            expect(marker).not.toBeNull();
+            if (!sp.shown) map.removeLayer(marker); // what the filter engine does
+            if (sp.shown && sp.place.inside) want.add('Einstiegsort: S' + i + ', Nur Einstieg');
+          });
+          const d = Math.min(h, w) * 0.02;
+          obstacles.forEach((pl, i) => {
+            const p = at(pl);
+            window.paddelbuchAddObstacleLayer({ name: 'O' + i, slug: 'o-' + i, geometry: { type: 'Polygon',
+              coordinates: [[[p.lng - d, p.lat - d], [p.lng + d, p.lat - d], [p.lng + d, p.lat + d], [p.lng - d, p.lat + d], [p.lng - d, p.lat - d]]] } });
+            if (obstaclesOn && pl.inside) want.add('Hindernis: O' + i);
+          });
+          if (!obstaclesOn) map.removeLayer(window.paddelbuchLayerGroups.obstacles);
+
+          const items = miv.collect(map);
+          const got = items.map(it => it.label);
+          expect(new Set(got).size).toBe(got.length);
+          expect(new Set(got)).toEqual(want);
+          // Every listed layer really is on the map.
+          items.forEach(it => expect(map.hasLayer(it.marker)).toBe(true));
+          const picked = miv.selectEntries(items, map.getCenter(), miv.CAP);
+          expect(picked.entries.length).toBe(Math.min(miv.CAP, want.size));
+          map.remove();
+        }),
+      { numRuns: 60 }
+    );
+  });
 });
+
