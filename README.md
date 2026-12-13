@@ -206,7 +206,12 @@ npm run test:watch
 
 # Run Ruby tests (RSpec + Rantly)
 source /opt/homebrew/share/chruby/chruby.sh && chruby ruby-4.0.9 && bundle exec rspec
+
+# Run every suite, including the ones Amplify does not run (about 3 min)
+npm run test:all
 ```
+
+To run `npm run test:all` before every push, enable the pre-push hook once per clone with `git config core.hooksPath .githooks`. See [Pre-push Check](docs/testing.md#pre-push-check).
 
 ### Vulnerability Scanning
 

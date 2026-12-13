@@ -16,7 +16,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:property": "jest --testPathPatterns=property",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:all": "scripts/pre-push-checks.sh"
   },
   "keywords": [
     "Swiss Canoe",

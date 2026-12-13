@@ -63,3 +63,6 @@ test-results/
 playwright-report/
 
 scripts/.cache
+
+# Python bytecode (pytest, run by scripts/pre-push-checks.sh)
+__pycache__/

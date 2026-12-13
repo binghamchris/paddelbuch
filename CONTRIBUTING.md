@@ -49,6 +49,19 @@ npm test
 npm run test:property
 ```
 
+### Pre-push Check
+
+The Amplify build runs only Jest. `scripts/pre-push-checks.sh` (or `npm run test:all`) runs everything in about 3 minutes: Ruby 4.0.9 via chruby, Jest, RSpec, a site build with your `.env.development` (see `.env.example` and [Working Without Contentful Access](#working-without-contentful-access)), pytest and the Playwright browser tests. It stops at the first failure and says which step failed and how to rerun it. Details are in [docs/testing.md](docs/testing.md#pre-push-check).
+
+To run it on every `git push`, enable the hook once per clone (worktrees of the clone inherit it):
+
+```bash
+git config core.hooksPath .githooks          # enable
+git config --unset core.hooksPath            # disable
+```
+
+`PRE_PUSH_SKIP_BROWSER=1 git push` skips the build and browser tests with a warning, as an escape hatch. `git push --no-verify` skips the hook entirely.
+
 ### Submitting a Pull Request
 
 1. Push your branch to your fork

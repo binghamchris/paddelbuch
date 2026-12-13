@@ -33,6 +33,30 @@ python3 -m pytest tests/
 
 Tests run automatically during the Amplify build (`npm test` in the build phase). Ruby tests and Python tests are run locally or in CI as needed.
 
+## Pre-push Check
+
+The Amplify build runs only Jest. `scripts/pre-push-checks.sh` (also `npm run test:all`) runs every suite locally, in this order, and stops at the first failure with a one-line message naming the failed step and how to rerun it:
+
+1. Activate Ruby 4.0.9 with chruby (fails if chruby or that Ruby is missing)
+2. `npm test`
+3. `bundle exec rspec`
+4. `bundle exec rake build:site`, using your `.env.development` (fails if it is missing; see `.env.example` and "Working Without Contentful Access" in `CONTRIBUTING.md`). If `SEARCH_API_ENDPOINT` is set neither in the environment nor in `.env.development`, the build uses `https://search.paddelbuch.invalid` so the search box renders for the browser tests. The build replaces your `_site/`.
+5. `python3 -m pytest tests/` (needs `python3 -m pip install pytest hypothesis`)
+6. `npm run test:browser` (needs `npx playwright install --only-shell chromium`)
+
+It prints the time of each step and the total; a full run takes about 3 minutes.
+
+`.githooks/pre-push` runs the script on every `git push` and blocks the push when it fails. Enable it once per clone; every worktree of the clone inherits the setting:
+
+```bash
+git config core.hooksPath .githooks          # enable
+git config --unset core.hooksPath            # disable
+```
+
+- `PRE_PUSH_SKIP_BROWSER=1 git push` skips the build and the browser tests, with a warning. pytest then checks whatever `_site/` already holds. Use it as an escape hatch, not a habit.
+- `git push --no-verify` skips the hook entirely.
+- A push that only deletes remote branches skips the checks.
+
 ## Browser Layout Tests (local only)
 
 `_tests/browser/` holds Playwright tests for behaviour that depends on rendered sizes. jsdom cannot check that kind of behaviour. They are not part of `npm test` or the Amplify build (Jest ignores the directory), so run them yourself before pushing layout or style changes.
@@ -220,6 +244,7 @@ _tests/
 │   ├── maplibre-loader.test.js             ← MapLibre 6 module, worker and bridge wiring; the only ES module
 │   ├── marker-click-event-fix-exploratory.test.js ← Marker click event exploratory test
 │   ├── paddelbuch-map-initial-view.test.js ← Map initial view tests
+│   ├── pre-push-hook.test.js               ← Pre-push hook and pre-push-checks.sh structure
 │   ├── scss-compile-parity.test.js         ← SCSS compile parity tests
 │   ├── search-box-visibility.test.js       ← Search box visibility tests
 │   ├── search-connector-deferral.test.js   ← Search connector deferral tests
@@ -331,4 +356,4 @@ The resolver throws on media features it does not support. If a new kind of `@me
 
 ## CI Integration
 
-Tests run during the Amplify build in the build phase (`npm test` in `amplify.yml`). Ruby tests are not currently part of the Amplify build pipeline but should be run locally before pushing changes to plugin code.
+Tests run during the Amplify build in the build phase (`npm test` in `amplify.yml`). RSpec, pytest and the Playwright browser tests are not part of the Amplify build; the [pre-push check](#pre-push-check) runs them locally before each push.

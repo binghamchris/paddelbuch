@@ -36,6 +36,16 @@ python3 scripts/generate_apple_touch_icon.py
 
 No options. Requires `rsvg-convert` (`brew install librsvg`).
 
+### `pre-push-checks.sh`
+
+Runs every test suite locally (Jest, RSpec, a site build, pytest, Playwright), stopping at the first failure. `.githooks/pre-push` calls it; `npm run test:all` runs it by hand. See "Pre-push Check" in `docs/testing.md`.
+
+```bash
+scripts/pre-push-checks.sh
+```
+
+`PRE_PUSH_SKIP_BROWSER=1` skips the build and browser steps.
+
 ## Contentful Data Scripts
 
 These scripts modify Contentful data via the Content Management API. They all read credentials from `.env.development` (`CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT`, `CONTENTFUL_MANAGEMENT_TOKEN`).
