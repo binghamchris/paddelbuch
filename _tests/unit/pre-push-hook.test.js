@@ -27,6 +27,11 @@ const code = script
   .filter((line) => !/^\s*#/.test(line))
   .join('\n');
 
+// Environment without git's repo-local variables (GIT_DIR, GIT_INDEX_FILE...).
+const CLEAN_ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
+);
+
 function isExecutable(file) {
   return (fs.statSync(file).mode & 0o111) !== 0;
 }
@@ -49,7 +54,10 @@ describe('.githooks/pre-push', () => {
 
     beforeEach(() => {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pre-push-hook-'));
-      execFileSync('git', ['init', '-q', dir]);
+      // CLEAN_ENV, not process.env: when this suite runs inside the hook, git
+      // has exported GIT_DIR, and `git init` would then reinitialise the real
+      // repository (setting core.bare=true) instead of creating `dir`.
+      execFileSync('git', ['init', '-q', dir], { env: CLEAN_ENV });
       fs.mkdirSync(path.join(dir, '.githooks'));
       fs.mkdirSync(path.join(dir, 'scripts'));
       fs.copyFileSync(HOOK, path.join(dir, '.githooks', 'pre-push'));
@@ -57,7 +65,7 @@ describe('.githooks/pre-push', () => {
       marker = path.join(dir, 'ran');
       fs.writeFileSync(
         path.join(dir, 'scripts', 'pre-push-checks.sh'),
-        `#!/bin/sh\ntouch "${marker}"\nexit "\${STUB_STATUS:-0}"\n`
+        `#!/bin/sh\necho "\${GIT_DIR:-unset}" > "${marker}"\nexit "\${STUB_STATUS:-0}"\n`
       );
       fs.chmodSync(path.join(dir, 'scripts', 'pre-push-checks.sh'), 0o755);
     });
@@ -70,9 +78,17 @@ describe('.githooks/pre-push', () => {
       return spawnSync(path.join(dir, '.githooks', 'pre-push'), ['origin', 'git@example.invalid:x.git'], {
         cwd: dir,
         input: stdin,
-        env: { ...process.env, ...env }
+        env: { ...CLEAN_ENV, ...env }
       });
     }
+
+    test('clears the GIT_DIR git exports to hooks before running the checks', () => {
+      const res = runHook(`refs/heads/x ${'b'.repeat(40)} refs/heads/x ${ZERO_SHA}\n`, {
+        GIT_DIR: path.join(dir, '.git')
+      });
+      expect(res.status).toBe(0);
+      expect(fs.readFileSync(marker, 'utf8').trim()).toBe('unset');
+    });
 
     test('skips the checks when the push only deletes refs', () => {
       const res = runHook(`(delete) ${ZERO_SHA} refs/heads/old ${'a'.repeat(40)}\n`);
