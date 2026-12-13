@@ -14,22 +14,33 @@
  *   filters. Results with no marker yet (their tile has not loaded) appear
  *   when it loads. Rejected spots are not in the marker registry and are not
  *   listed. The order is the search ranking.
- * - The search input is a WAI-ARIA combobox with a listbox popup
- *   (role="combobox", aria-expanded, aria-controls, aria-activedescendant):
- *   ArrowDown / ArrowUp move through the options while focus stays in the
- *   input, Enter (or a click) selects, Escape closes the pane and leaves focus
- *   in the input (a second Escape clears the search, as before).
- * - Selecting a result centres the map on the spot and opens its popup, the
- *   same path as a click on the marker; after keyboard input map-a11y.js moves
- *   focus to the popup's "Weitere Details", and Escape there returns to the
- *   input. Each entry also has a link to the spot's details page for mouse
- *   and touch users (not a tab stop; keyboard users reach the same page
- *   through the popup).
+ * - The results are a plain list (ul role="list"). Each entry has two
+ *   actions, both real tab stops: a button "Auf der Karte zeigen" (centres
+ *   the map on the spot and opens its popup, the same path as a click on the
+ *   marker; after keyboard input map-a11y.js moves focus to the popup's
+ *   "Weitere Details", and Escape there returns to the button) and a link
+ *   "Weitere Details" to the spot's details page. The search input stays a
+ *   plain search field (no combobox or listbox semantics).
+ * - Keyboard: ArrowDown in the input focuses the first result's button
+ *   (ArrowUp the last's); in the pane, ArrowDown / ArrowUp move between the
+ *   results' buttons, Home / End go to the first / last, ArrowUp from the
+ *   first returns to the input; Escape anywhere in the pane closes it and
+ *   focuses the input (in the input, a first Escape closes the pane and a
+ *   second clears the search, as before); Enter in the input opens the first
+ *   result.
+ * - Tab order: the pane sits after the map in the DOM, but while it is open
+ *   its stops (each result's button and link in order, then the X) come
+ *   straight after the search box's stops and before the items-in-view list,
+ *   so Tab walks: filter, input, clear, [notice], results, X, items list, rest
+ *   (tabOrder; applied by a capture-phase Tab handler, focus with
+ *   preventScroll).
  * - Phones (< 768px): the filter sheet and this pane never share the screen.
  *   While the sheet is open the pane steps aside (the map gets its height
  *   back), and showing new results closes the sheet.
  *
- * Privacy: nothing here writes storage, URLs or analytics.
+ * Privacy: nothing here writes storage, URLs or analytics. The details link
+ * carries data-tinylytics-event="search.details" with the spot slug, like the
+ * popups' popup.details; it never carries the query.
  */
 
 (function(global) {
@@ -37,6 +48,14 @@
 
   var PHONE_QUERY = '(max-width: 767.98px)';
   var REFRESH_MS = 100;
+  var TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
+
+  // Used only when the pane markup lacks its data-*-label attributes. A test
+  // requires these to equal _i18n (search.show_on_map, labels.more_details).
+  var DEFAULT_STRINGS = {
+    de: { showOnMap: 'Auf der Karte zeigen', details: 'Weitere Details' },
+    en: { showOnMap: 'Show on map', details: 'More details' }
+  };
 
   /**
    * Splits ranked results by what the map shows. Pure.
@@ -61,10 +80,10 @@
   }
 
   /**
-   * The next active option index for a key, or null when the key is not a
-   * navigation key. -1 means no option is active (the input text itself).
+   * The result to focus for an arrow, Home or End key, or null when the key
+   * is not a navigation key. -1 means the search input. Pure.
    *
-   * @param {number} current - -1 for none
+   * @param {number} current - -1 for the input
    * @param {number} count
    * @param {string} key
    * @returns {number|null}
@@ -76,6 +95,27 @@
     if (key === 'Home') return 0;
     if (key === 'End') return count - 1;
     return null;
+  }
+
+  /**
+   * The page's Tab order with the pane's stops moved to just before `anchor`
+   * (the items-in-view toggle). Without an anchor, or with no pane stops, the
+   * natural order is returned unchanged. Pure.
+   *
+   * @param {Array} natural - tab stops in document order
+   * @param {Array} paneStops - the pane's stops in their own order
+   * @param {*} anchor
+   * @returns {Array}
+   */
+  function tabOrder(natural, paneStops, anchor) {
+    if (!paneStops.length || natural.indexOf(anchor) < 0) return natural.slice();
+    var out = [];
+    for (var i = 0; i < natural.length; i++) {
+      if (paneStops.indexOf(natural[i]) >= 0) continue;
+      if (natural[i] === anchor) out = out.concat(paneStops);
+      out.push(natural[i]);
+    }
+    return out;
   }
 
   function format(template, count) {
@@ -92,9 +132,9 @@
   var statusEl = null;
   var locale = 'de';
   var strings = {};
+  var labels = DEFAULT_STRINGS.de;
   var results = [];
   var listed = [];
-  var active = -1;
   var open = false;
   var suspended = false;
   var refreshTimer = null;
@@ -114,8 +154,13 @@
     return typeof global.matchMedia === 'function' && global.matchMedia(PHONE_QUERY).matches;
   }
 
-  function optionId(index) {
-    return 'search-result-' + index;
+  function isVisible() {
+    return open && !suspended;
+  }
+
+  function focusWithoutScroll(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
   }
 
   function typeOf(slug) {
@@ -128,17 +173,88 @@
     return (locale === 'en' ? '/en' : '') + '/einstiegsorte/' + encodeURIComponent(slug) + '/';
   }
 
+  function rows() {
+    return listEl ? listEl.children : [];
+  }
+
+  function rowOf(el) {
+    var row = el && el.closest ? el.closest('.search-result') : null;
+    return row && row.parentNode === listEl ? row : null;
+  }
+
+  function indexOfRow(row) {
+    return Array.prototype.indexOf.call(rows(), row);
+  }
+
+  function firstAction(index) {
+    var row = rows()[index];
+    return row ? row.querySelector('.search-result-show') : null;
+  }
+
+  function sameSlugs(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i].slug !== b[i].slug) return false;
+    return true;
+  }
+
+  function buildRow(r, i) {
+    var popup = global.PaddelbuchSpotPopup;
+    var row = document.createElement('li');
+    row.className = 'search-result';
+    row.setAttribute('data-slug', r.slug);
+
+    var spotType = typeOf(r.slug);
+    var typeRow = document.createElement('span');
+    typeRow.className = 'search-result-type';
+    if (popup && typeof popup.getIconPath === 'function') {
+      var icon = document.createElement('img');
+      icon.src = popup.getIconPath(spotType, false, 'dark');
+      icon.alt = '';
+      icon.width = 16;
+      icon.height = 16;
+      typeRow.appendChild(icon);
+    }
+    var typeName = popup && typeof popup.getSpotTypeName === 'function' ? popup.getSpotTypeName(spotType, locale) : spotType;
+    typeRow.appendChild(document.createTextNode(typeName || ''));
+
+    var nameId = 'search-result-name-' + i;
+    var nameRow = document.createElement('span');
+    nameRow.className = 'search-result-name';
+    nameRow.id = nameId;
+    nameRow.textContent = r.name || r.slug;
+
+    // Both actions name the spot through aria-describedby, so "Auf der
+    // Karte zeigen" read on its own still says which spot.
+    var actions = document.createElement('div');
+    actions.className = 'search-result-actions';
+    var show = document.createElement('button');
+    show.type = 'button';
+    show.className = 'btn btn-sm search-result-show';
+    show.textContent = labels.showOnMap;
+    show.setAttribute('aria-describedby', nameId);
+    // map-a11y.js finds the opener again by this key if the list was redrawn
+    // while the popup was open.
+    show.setAttribute('data-pb-focus-key', 'search-result:' + r.slug);
+    var link = document.createElement('a');
+    link.className = 'btn btn-sm search-result-details';
+    link.href = detailsHref(r.slug);
+    link.textContent = labels.details;
+    link.setAttribute('aria-describedby', nameId);
+    link.setAttribute('data-tinylytics-event', 'search.details');
+    link.setAttribute('data-tinylytics-event-value', r.slug);
+    actions.appendChild(show);
+    actions.appendChild(link);
+
+    row.appendChild(typeRow);
+    row.appendChild(nameRow);
+    row.appendChild(actions);
+    return row;
+  }
+
   function render() {
     if (!pane) return;
-    var keep = active >= 0 && listed[active] ? listed[active].slug : null;
     var split = membership(results, stateOf);
-    listed = split.listed;
-    active = -1;
-    for (var k = 0; keep && k < listed.length; k++) {
-      if (listed[k].slug === keep) active = k;
-    }
-
-    var count = listed.length;
+    var count = split.listed.length;
     countEl.textContent = format(count === 1 ? strings.resultsOne : strings.resultsMany, count);
     if (split.hidden > 0) {
       hiddenEl.textContent = format(hiddenEl.getAttribute('data-template'), split.hidden);
@@ -148,99 +264,41 @@
       hiddenEl.hidden = true;
     }
 
+    // Redraw the entries only when the list changed, so a focused action (or
+    // the popup's opener) survives the refreshes that map moves trigger.
+    if (sameSlugs(split.listed, listed) && rows().length === listed.length) return;
+    var active = document.activeElement;
+    var focusedRow = rowOf(active);
+    var keep = focusedRow ? { slug: focusedRow.getAttribute('data-slug'), details: active.classList.contains('search-result-details') } : null;
+    listed = split.listed;
     while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
-    var popup = global.PaddelbuchSpotPopup;
-    var detailsLabel = pane.getAttribute('data-details-label') || '';
-    for (var i = 0; i < listed.length; i++) {
-      var r = listed[i];
-      // <li role="none"> holds the option and, beside it, the details link:
-      // a link inside an option would be nested-interactive (options have
-      // presentational children). The link is aria-hidden and not a tab
-      // stop, so the accessibility tree is listbox > option only.
-      var row = document.createElement('li');
-      row.className = 'search-result';
-      row.setAttribute('role', 'none');
-      row.setAttribute('data-slug', r.slug);
-      if (i === active) row.classList.add('is-active');
-      var li = document.createElement('div');
-      li.className = 'search-result-option';
-      li.id = optionId(i);
-      li.setAttribute('role', 'option');
-      li.setAttribute('aria-selected', i === active ? 'true' : 'false');
-
-      var slug = typeOf(r.slug);
-      var typeRow = document.createElement('span');
-      typeRow.className = 'search-result-type';
-      if (popup && typeof popup.getIconPath === 'function') {
-        var icon = document.createElement('img');
-        icon.src = popup.getIconPath(slug, false, 'dark');
-        icon.alt = '';
-        icon.width = 16;
-        icon.height = 16;
-        typeRow.appendChild(icon);
-      }
-      var typeName = popup && typeof popup.getSpotTypeName === 'function' ? popup.getSpotTypeName(slug, locale) : slug;
-      typeRow.appendChild(document.createTextNode(typeName || ''));
-
-      var nameRow = document.createElement('span');
-      nameRow.className = 'search-result-name';
-      nameRow.textContent = r.name || r.slug;
-
-      // For mouse and touch. Keyboard and screen-reader users reach the same
-      // page through the popup's focused "Weitere Details", so the link is
-      // neither a tab stop nor exposed inside the option.
-      var link = document.createElement('a');
-      link.className = 'btn btn-sm search-result-details';
-      link.href = detailsHref(r.slug);
-      link.tabIndex = -1;
-      link.setAttribute('aria-hidden', 'true');
-      link.textContent = detailsLabel;
-
-      li.appendChild(typeRow);
-      li.appendChild(nameRow);
-      row.appendChild(li);
-      row.appendChild(link);
-      listEl.appendChild(row);
+    for (var i = 0; i < listed.length; i++) listEl.appendChild(buildRow(listed[i], i));
+    if (keep) {
+      var again = listEl.querySelector('.search-result[data-slug="' + cssEscape(keep.slug) + '"]');
+      var target = again ? again.querySelector(keep.details ? '.search-result-details' : '.search-result-show') : null;
+      focusWithoutScroll(target || firstAction(0) || closeBtn);
     }
-    syncActive();
   }
 
-  function syncActive() {
-    if (!input) return;
-    var items = listEl ? listEl.children : [];
-    for (var i = 0; i < items.length; i++) {
-      var on = i === active;
-      var option = items[i].querySelector('[role="option"]');
-      if (option) option.setAttribute('aria-selected', on ? 'true' : 'false');
-      items[i].classList.toggle('is-active', on);
-    }
-    if (open && !suspended && active >= 0 && items[active]) {
-      input.setAttribute('aria-activedescendant', optionId(active));
-      keepInView(items[active]);
-    } else {
-      input.removeAttribute('aria-activedescendant');
-    }
+  function cssEscape(s) {
+    return global.CSS && typeof global.CSS.escape === 'function' ? global.CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
   }
 
   // Scrolls only the pane, never the page.
   function keepInView(el) {
-    var top = el.offsetTop - listEl.offsetTop;
-    var listTop = listEl.offsetTop;
-    var viewTop = pane.scrollTop;
-    var viewBottom = viewTop + pane.clientHeight;
-    var elTop = listTop + top;
+    if (!el || !pane) return;
+    var elTop = el.offsetTop;
     var elBottom = elTop + el.offsetHeight;
-    if (elTop < viewTop) pane.scrollTop = elTop;
-    else if (elBottom > viewBottom) pane.scrollTop = elBottom - pane.clientHeight;
+    if (elTop < pane.scrollTop) pane.scrollTop = elTop;
+    else if (elBottom > pane.scrollTop + pane.clientHeight) pane.scrollTop = elBottom - pane.clientHeight;
   }
 
   function applyVisibility() {
     if (!pane) return;
-    var visible = open && !suspended;
+    var visible = isVisible();
     var was = !pane.hidden;
     pane.hidden = !visible;
     pane.classList.toggle('is-suspended', open && suspended);
-    if (input) input.setAttribute('aria-expanded', visible ? 'true' : 'false');
     if (statusEl) statusEl.classList.toggle('search-box-status--pane-open', open);
     if (was !== visible && map && typeof map.invalidateSize === 'function') {
       // The map's box changed; Leaflet must measure it again before any fit.
@@ -252,9 +310,12 @@
 
   function setOpen(next) {
     open = !!next && results.length > 0;
-    if (!open) active = -1;
     applyVisibility();
-    syncActive();
+  }
+
+  function closeToInput() {
+    setOpen(false);
+    focusWithoutScroll(input);
   }
 
   function scheduleRefresh() {
@@ -285,13 +346,82 @@
     marker.fire('click', { latlng: latlng });
   }
 
-  function onKeydown(event) {
-    var visible = open && !suspended;
+  function isTabbable(el) {
+    if (el.disabled || el.tabIndex < 0) return false;
+    if (el.closest('[hidden], [inert]')) return false;
+    if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return false;
+    var style = global.getComputedStyle ? global.getComputedStyle(el) : null;
+    return !style || style.visibility !== 'hidden';
+  }
+
+  function paneStops() {
+    var stops = [];
+    var items = rows();
+    for (var i = 0; i < items.length; i++) {
+      var show = items[i].querySelector('.search-result-show');
+      var link = items[i].querySelector('.search-result-details');
+      if (show) stops.push(show);
+      if (link) stops.push(link);
+    }
+    if (closeBtn) stops.push(closeBtn);
+    return stops.filter(isTabbable);
+  }
+
+  function anchorStop() {
+    var container = map && typeof map.getContainer === 'function' ? map.getContainer() : null;
+    return container ? container.querySelector('.markers-in-view-toggle') : null;
+  }
+
+  // Tab and Shift+Tab while the pane is shown: walk tabOrder instead of the
+  // DOM order. Steps that the browser would take anyway are left to it.
+  function onDocumentTab(e) {
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !isVisible() || !pane.isConnected) return;
+    var active = document.activeElement;
+    if (!active || active === document.body) return;
+    var natural = Array.prototype.filter.call(document.querySelectorAll(TABBABLE), isTabbable);
+    var stops = paneStops();
+    var order = tabOrder(natural, stops, anchorStop());
+    var step = e.shiftKey ? -1 : 1;
+    var i = order.indexOf(active);
+    if (i < 0) return;
+    var target = order[i + step];
+    var n = natural.indexOf(active);
+    var native = n >= 0 ? natural[n + step] : undefined;
+    if (!target) {
+      // The end of the order. The browser would step into the pane (it is
+      // last in the DOM on home); go round to the page's first stop instead.
+      if (!native || stops.indexOf(native) < 0) return;
+      target = step > 0 ? order[0] : order[order.length - 1];
+    }
+    if (target === native) return;
+    e.preventDefault();
+    focusWithoutScroll(target);
+  }
+
+  function onPaneKeydown(e) {
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      if (!open) return;
+      closeToInput();
+      e.preventDefault();
+      return;
+    }
+    var row = rowOf(e.target);
+    if (!row) return;
+    var next = nextActive(indexOfRow(row), rows().length, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    if (next < 0) focusWithoutScroll(input);
+    else focusWithoutScroll(firstAction(next));
+  }
+
+  function onInputKeydown(event) {
+    var visible = isVisible();
     if (!visible && event.key === 'ArrowDown' && results.length) {
       // Reopen the pane; on a phone this closes the filter sheet first,
       // whose 'pbfilterpanel' event lets the pane back on screen.
       if (suspended && global.PaddelbuchFilterPanel) global.PaddelbuchFilterPanel.setExpanded(false);
       setOpen(true);
+      if (isVisible()) focusWithoutScroll(firstAction(0));
       event.preventDefault();
       return true;
     }
@@ -304,18 +434,15 @@
     }
     if (event.key === 'Enter') {
       if (!listed.length) return false;
-      select(active >= 0 ? active : 0);
+      select(0);
       event.preventDefault();
       return true;
     }
-    var next = nextActive(active, listed.length, event.key);
-    if (next === null) return false;
-    if (event.key === 'Home' || event.key === 'End') {
-      // Home and End move the caret in the input unless an option is active.
-      if (active < 0) return false;
-    }
-    active = next;
-    syncActive();
+    // Home and End keep moving the caret in the input.
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return false;
+    var next = nextActive(-1, listed.length, event.key);
+    if (next === null || next < 0) return false;
+    focusWithoutScroll(firstAction(next));
     event.preventDefault();
     return true;
   }
@@ -336,44 +463,29 @@
     input = inputEl;
     locale = (options && options.locale) || 'de';
     strings = (options && options.strings) || {};
+    var defaults = DEFAULT_STRINGS[locale] || DEFAULT_STRINGS.de;
+    labels = {
+      showOnMap: pane.getAttribute('data-show-label') || defaults.showOnMap,
+      details: pane.getAttribute('data-details-label') || defaults.details
+    };
     listEl = pane.querySelector('.search-results-list');
     countEl = pane.querySelector('.search-results-count');
     hiddenEl = pane.querySelector('.search-results-hidden');
     closeBtn = pane.querySelector('.search-results-close');
     statusEl = document.getElementById('spot-search-status');
 
-    input.setAttribute('role', 'combobox');
-    input.setAttribute('aria-autocomplete', 'list');
-    input.setAttribute('aria-expanded', 'false');
-    input.setAttribute('aria-controls', listEl.id);
-
-    // Keep focus in the input when an option is pressed, so selection by
-    // mouse does not drop focus on <body>.
-    listEl.addEventListener('mousedown', function(e) {
-      if (!e.target.closest('.search-result-details')) e.preventDefault();
-    });
+    // A click on an entry's type or name does what its button does.
     listEl.addEventListener('click', function(e) {
       if (e.target.closest('.search-result-details')) return;
-      var li = e.target.closest('.search-result');
-      if (!li) return;
-      var index = Array.prototype.indexOf.call(listEl.children, li);
-      active = index;
-      syncActive();
-      select(index);
+      var row = rowOf(e.target);
+      if (row) select(indexOfRow(row));
     });
-    if (closeBtn) {
-      closeBtn.addEventListener('click', function() {
-        setOpen(false);
-        try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
-      });
-    }
-    pane.addEventListener('keydown', function(e) {
-      if ((e.key === 'Escape' || e.key === 'Esc') && open) {
-        setOpen(false);
-        try { input.focus({ preventScroll: true }); } catch (err) { input.focus(); }
-        e.preventDefault();
-      }
+    if (closeBtn) closeBtn.addEventListener('click', closeToInput);
+    pane.addEventListener('keydown', onPaneKeydown);
+    pane.addEventListener('focusin', function(e) {
+      keepInView(rowOf(e.target) || e.target);
     });
+    document.addEventListener('keydown', onDocumentTab, true);
 
     if (map && typeof map.on === 'function') map.on('layeradd layerremove', scheduleRefresh);
 
@@ -394,7 +506,7 @@
   function show(items) {
     if (!pane) return;
     results = (items || []).slice();
-    active = -1;
+    listed = [];
     pane.scrollTop = 0;
     render();
     if (isPhone() && global.PaddelbuchFilterPanel && global.PaddelbuchFilterPanel.isExpanded()) {
@@ -411,21 +523,24 @@
     results = [];
     listed = [];
     if (!pane) return;
+    var hadFocus = pane.contains(document.activeElement);
     while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
     setOpen(false);
+    if (hadFocus) focusWithoutScroll(input);
   }
 
   var api = {
     attach: attach,
     show: show,
     clear: clear,
-    handleKeydown: function(e) { return pane ? onKeydown(e) : false; },
+    handleKeydown: function(e) { return pane ? onInputKeydown(e) : false; },
     isOpen: function() { return open; },
     select: select,
     membership: membership,
     nextActive: nextActive,
-    _listedForTest: function() { return listed.slice(); },
-    _activeForTest: function() { return active; }
+    tabOrder: tabOrder,
+    DEFAULT_STRINGS: DEFAULT_STRINGS,
+    _listedForTest: function() { return listed.slice(); }
   };
 
   global.PaddelbuchSearchResults = api;

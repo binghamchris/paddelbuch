@@ -87,8 +87,12 @@
    */
   function resolveOpener(record, container) {
     if (record && record.el && record.el.isConnected) return record.el;
-    if (record && record.key && container && typeof container.querySelector === 'function') {
-      var all = container.querySelectorAll('[data-pb-focus-key]');
+    // The map first, then the page: the search results pane, which can open
+    // a popup, sits beside the map, outside its container.
+    var scopes = [container, typeof document !== 'undefined' ? document : null];
+    for (var s = 0; record && record.key && s < scopes.length; s++) {
+      if (!scopes[s] || typeof scopes[s].querySelectorAll !== 'function') continue;
+      var all = scopes[s].querySelectorAll('[data-pb-focus-key]');
       for (var i = 0; i < all.length; i++) {
         if (all[i].getAttribute('data-pb-focus-key') === record.key) return all[i];
       }

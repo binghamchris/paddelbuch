@@ -129,10 +129,9 @@
   list-style: none;
 }
 
+// One entry: type, name, then its two actions in a row. A click on the type
+// or name does what "Auf der Karte zeigen" does.
 .search-result {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
   padding: 0.7em 0.5em;
   border-bottom: 1px solid $secondary-blue-20;
   cursor: pointer;
@@ -140,17 +139,6 @@
   &:hover {
     background-color: $secondary-blue-20;
   }
-
-  // The option the arrow keys point at (aria-activedescendant): focus stays
-  // in the search input, so the option draws the site's focus ring itself.
-  &.is-active {
-    @include focus-ring-inset;
-  }
-}
-
-.search-result-option {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .search-result-type {
@@ -176,9 +164,19 @@
   overflow-wrap: anywhere;
 }
 
-// The spot pane's Copy / Navigate button colours.
-.search-result-details.btn {
-  flex: 0 0 auto;
+.search-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5em;
+}
+
+// The spot pane's Copy / Navigate buttons: the same colours in every state
+// and the site's square ring on keyboard focus (_spot-details.scss). The
+// selector outweighs Bootstrap's .btn:hover, .btn:focus-visible and
+// .btn:first-child:active, as the details page's does.
+.search-result-actions .btn.search-result-show,
+.search-result-actions .btn.search-result-details {
   white-space: nowrap;
   color: $white;
   background-color: $secondary-blue;
@@ -188,5 +186,15 @@
     color: $white;
     background-color: darken($secondary-blue, 8%);
     border-color: darken($secondary-blue, 8%);
+  }
+
+  &:active {
+    color: $white;
+    background-color: $green-1;
+    border-color: $green-1;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
   }
 }

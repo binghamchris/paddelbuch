@@ -1837,8 +1837,9 @@
    * @param {KeyboardEvent} event
    */
   function onKeyDown(event) {
-    // The results pane goes first: arrows, Enter, and an Escape that only
-    // closes the pane. A second Escape clears the search, as before.
+    // The results pane goes first: ArrowDown / ArrowUp move focus to a
+    // result's "Auf der Karte zeigen", Enter opens the first result, and an
+    // Escape only closes the pane. A second Escape clears the search, as before.
     var pane = resultsPane();
     if (pane) {
       try {

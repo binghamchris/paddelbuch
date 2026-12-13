@@ -118,7 +118,7 @@ test('state survives reload, Back and the close button; the logo starts fresh; n
   await page.click('.filter-panel-toggle');
   await page.locator('#spot-search-input').fill('Bootsrampe');
   await expect(page.locator('#search-results-pane')).toBeVisible({ timeout: 10000 });
-  await expect.poll(() => page.locator('#search-results-pane [role="option"]').count()).toBeGreaterThan(3);
+  await expect.poll(() => page.locator('#search-results-pane .search-result').count()).toBeGreaterThan(3);
   await page.locator('#search-results-pane .search-result-name').nth(1).click();
   await expect(page.locator('.leaflet-popup-content h2')).toBeVisible();
   await page.waitForTimeout(600);

@@ -27,8 +27,10 @@
  *    with any min/max zoom, the zoom follows the P5 model clamped to the
  *    bounds, and only handled keys are preventDefault-ed.
  * P2 opener resolution: for any set of keyed elements, a disconnected opener
- *    resolves to the connected element with the same key, else to the map
- *    container; a connected opener always resolves to itself.
+ *    resolves to the connected element with the same key, looked up in the
+ *    map first and then on the page (the search results pane sits beside
+ *    the map), else to the map container; a connected opener always
+ *    resolves to itself.
  */
 
 const fc = require('fast-check');
@@ -95,32 +97,41 @@ describe('map-a11y properties', () => {
     );
   });
 
-  test('P2: opener resolution by element, then by key, then the container', () => {
+  test('P2: opener resolution by element, then by key in the map, then by key on the page, then the container', () => {
     const keyArb = fc.constantFrom('a', 'b', 'c', 'd');
     fc.assert(
-      fc.property(fc.array(keyArb, { maxLength: 6 }), keyArb, fc.boolean(), (keys, openerKey, connected) => {
-        document.body.innerHTML = '';
-        const container = document.createElement('div');
-        document.body.appendChild(container);
-        keys.forEach(function(k) {
-          const b = document.createElement('button');
-          b.setAttribute('data-pb-focus-key', k);
-          container.appendChild(b);
-        });
-        const opener = document.createElement('button');
-        opener.setAttribute('data-pb-focus-key', openerKey);
-        if (connected) container.appendChild(opener);
+      fc.property(fc.array(keyArb, { maxLength: 6 }), fc.array(keyArb, { maxLength: 4 }), keyArb, fc.boolean(),
+        (keys, outsideKeys, openerKey, connected) => {
+          document.body.innerHTML = '';
+          const container = document.createElement('div');
+          document.body.appendChild(container);
+          // Beside the map, like the search results pane.
+          const beside = document.createElement('aside');
+          document.body.appendChild(beside);
+          const add = (parent, k) => {
+            const b = document.createElement('button');
+            b.setAttribute('data-pb-focus-key', k);
+            parent.appendChild(b);
+          };
+          keys.forEach((k) => add(container, k));
+          outsideKeys.forEach((k) => add(beside, k));
+          const opener = document.createElement('button');
+          opener.setAttribute('data-pb-focus-key', openerKey);
+          if (connected) container.appendChild(opener);
 
-        const got = a11y.resolveOpener({ el: opener, key: openerKey }, container);
-        if (connected) {
-          expect(got).toBe(opener);
-        } else if (keys.indexOf(openerKey) >= 0) {
-          expect(got.getAttribute('data-pb-focus-key')).toBe(openerKey);
-          expect(got.isConnected).toBe(true);
-        } else {
-          expect(got).toBe(container);
-        }
-      }),
+          const got = a11y.resolveOpener({ el: opener, key: openerKey }, container);
+          if (connected) {
+            expect(got).toBe(opener);
+          } else if (keys.indexOf(openerKey) >= 0) {
+            expect(got.getAttribute('data-pb-focus-key')).toBe(openerKey);
+            expect(container.contains(got)).toBe(true);
+          } else if (outsideKeys.indexOf(openerKey) >= 0) {
+            expect(got.getAttribute('data-pb-focus-key')).toBe(openerKey);
+            expect(beside.contains(got)).toBe(true);
+          } else {
+            expect(got).toBe(container);
+          }
+        }),
       { numRuns: 200 }
     );
   });

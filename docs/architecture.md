@@ -190,7 +190,7 @@ graph TD
 | `markers-in-view.js` | Keyboard path to the map's items: a list of the named spots, notices and obstacles in view, shown only on keyboard focus |
 | `skip-links.js` | Moves focus to the target of the skip links |
 | `map-loading.js` | Loading notice on every map, with a slow or failed note and retry |
-| `search-results.js` | Search results pane beside the home map; the search input as a combobox |
+| `search-results.js` | Search results pane beside the home map: a list with two tab stops per result, arrow keys and the Tab order while open |
 | `home-view-memory.js` | Keeps the home map state (view, filters, layers, search, popup) for the tab in `sessionStorage` only, restored after reload, Back and the details X |
 | `data-loader.js` | Fetches spatial tiles based on the current viewport |
 | `map-data-init.js` | Orchestrates layer creation, data loading, and filter setup |
