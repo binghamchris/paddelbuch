@@ -320,8 +320,8 @@ describe('client fallbacks equal _i18n', () => {
     const files = ['_i18n/en.yml', 'assets/js/spot-popup.js', '_includes/spot-icon.html',
       '_plugins/collection_generator.rb', '_plugins/precompute_generator.rb'];
     files.forEach((f) => expect(read(f)).not.toMatch(/Emergency Exit|emergency exit|Rest Spot|Rest spot|rest spot/));
-    expect(t('en', 'spot_types.emergency')).toBe('Emergency Landing Spots');
-    expect(t('en', 'spot_types.rest')).toBe('Rest Stops');
+    expect(t('en', 'spot_types.emergency')).toBe('Emergency Landing');
+    expect(t('en', 'spot_types.rest')).toBe('Rest Stop');
   });
 });
 

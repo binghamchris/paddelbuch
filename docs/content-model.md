@@ -134,11 +134,11 @@ These are lookup/reference tables used by the fact types above.
 
 | Slug | German | English |
 |------|--------|---------|
-| `einstieg-ausstieg` | Ein-/Ausstiegsorte | Entry & Exit Spots |
-| `nur-einstieg` | Einstiegsorte | Entry Only Spots |
-| `nur-ausstieg` | Ausstiegsorte | Exit Only Spots |
-| `rasthalte` | Rasthalte | Rest Stops |
-| `notauswasserungsstelle` | Notauswasserungsstelle | Emergency Landing Spots |
+| `einstieg-ausstieg` | Ein-/Ausstiegsorte | Entry & Exit |
+| `nur-einstieg` | Einstiegsorte | Entry Only |
+| `nur-ausstieg` | Ausstiegsorte | Exit Only |
+| `rasthalte` | Rasthalte | Rest Stop |
+| `notauswasserungsstelle` | Notauswasserungsstelle | Emergency Landing |
 
 ### paddleCraftType
 

@@ -33,11 +33,11 @@ header:
 
 # Spot types
 spot_types:
-  entry_exit: "Entry & Exit Spots"
-  entry_only: "Entry Only Spots"
-  exit_only: "Exit Only Spots"
-  rest: "Rest Stops"
-  emergency: "Emergency Landing Spots"
+  entry_exit: "Entry & Exit"
+  entry_only: "Entry Only"
+  exit_only: "Exit Only"
+  rest: "Rest Stop"
+  emergency: "Emergency Landing"
   no_entry: "No Entry Spot"
 
 # Rejected spots
