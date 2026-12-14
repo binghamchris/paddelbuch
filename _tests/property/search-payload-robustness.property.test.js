@@ -147,6 +147,6 @@ describe('parseResults payload robustness', () => {
     // The distinction the whole requirement rests on: [] means "nothing matched"
     // and must keep working, while a non-array means "the backend misbehaved".
     expect(() => search._parseResults([])).not.toThrow();
-    expect(search._parseResults([])).toEqual({ slugs: [], locations: [] });
+    expect(search._parseResults([])).toEqual({ slugs: [], locations: [], names: [] });
   });
 });

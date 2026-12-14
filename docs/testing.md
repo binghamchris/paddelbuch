@@ -77,9 +77,27 @@ npm run test:browser
 
 `map-keyboard.browser.spec.js` checks keyboard access to the maps: search and filter within 12 Tab presses on home, markers named and not tab stops, skip links, the items-in-view list (its exact tab position with and without search, on detail pages and dashboards, obstacles, toggles, zoom 12 and search), the search notice's tab position, popup initial focus and Tab order, square unclipped focus rings, the map focus ring and keyboard hint, keyboard zoom as Swiss, US and numpad keys send it (trusted key events through the DevTools protocol; `6`, Ctrl++ and the search box do not zoom), Escape on popups and the filter panel, no focus move or ring on a mouse click, and no serious axe-core violation. Build with `SEARCH_API_ENDPOINT` set to any value (for example `https://search.paddelbuch.invalid`) so the search box renders; otherwise the search checks are skipped.
 
+`map-keyboard-hint.browser.spec.js` checks where the keyboard hint sits, by bounding box, on home (with and without search), a spot page and a dashboard at 1280x800 and 390x844: 10 px below the lowest top-left control and left-aligned with them (the map corner on dashboards), beside the open filter panel on wide screens, below the controls with the phone sheet or the results pane open, and never outside the map or over a control, the sheet or the pane.
+
+`map-overlay-layout.browser.spec.js` guards the whole class of overlay layout regressions. It covers every map type: home with search, home with search disabled, a spot page, an obstacle page and each data-quality dashboard tab with a map. It runs at 1280x800, 1280x657, 390x844 and 200% zoom (720x450 at 2x), in every state that applies: loading notice, idle, map keyboard focus, items list open, popup open, filter panel or phone sheet open, both search notices, results pane open, and results pane plus filter panel. For each state it checks every visible overlay against the anchors in `_tests/fixtures/map-overlay-anchors.json` (the table in `docs/frontend.md`, "Map overlay layout"). No two visible overlays may overlap, except the fixture's allow-list. Each overlay must stay inside the map or the window, outset focus rings included. Every interactive element must be on top at its centre and 2 px inside each side (`elementFromPoint`). The fixture's known issues are reported as test annotations instead of failures. One test per map type and viewport walks through all its states on a single page load, so all 20 tests take about 15 s.
+
+`not-found-page.browser.spec.js` serves missing paths the way the Amplify `CustomRules` do (it reads them from `deploy/frontend-deploy.yaml`) and checks the 404 page in both languages and at several depths: HTTP 404, localised title and heading, the link to the locale's map, no CSP violation under the deployed policy, no map script or style, and existing pages and files still answered with 200.
+
+`map-loading.browser.spec.js` holds the data tiles (or, on the data quality page, the scripts) back with delayed routes and checks that the loading notice shows in a polite status region, goes once the data is in, moves no control, and that failing tiles turn into the failed note whose retry loads the map.
+
+`filter-panel-fit.browser.spec.js` checks that at 200% zoom (640x400) and on a 1280x657 window every filter option can be scrolled to and used inside the map, and that on a phone the open panel is a bottom sheet of at most 55% of the window that leaves the filter button and search box in place, covers the zoom controls, and closes with its X and with Escape, returning focus to the filter button.
+
+`search-results.browser.spec.js` answers the search API from the site's own spots JSON and checks the results pane: a plain list (no combobox or listbox), the keyboard (ArrowDown and Tab reach each result's "Auf der Karte zeigen" and "Weitere Details", the button opens the popup with focus on "Weitere Details", Escape steps back out), the Tab order with the pane open (search box, each result's two actions, the X, then the items list; Shift+Tab reverses), mouse selection and the details link, the pane widths beside the map (4 and 5 of 12 columns) and below it on a phone, the filters applied to the list, the phone rule shared with the filter sheet, and no serious or nested-interactive axe-core violation. It also checks that each close (a click on the X, Enter on the X, Escape in the pane, Escape in the input, and a tap on the X on a phone after the filter sheet) clears the search as the clear button does, focuses the empty input and leaves a reload empty, and that selecting a result and opening the phone filter sheet keep the search.
+
+Only Jest runs in Amplify, so each of these browser behaviours also has a Jest guard of its rule where jsdom can check it: `map-overlay-cascade.test.js` and `map-usability-look.test.js` resolve the CSS through `_tests/helpers/css-cascade.js`, `map-loading-scripts.test.js` runs the real map scripts, and `search-clear-on-close.test.js` the real search modules. Overlap, clipping and coverage, the real Tab traversal, axe-core and the 404 rules' file-first matching stay browser-only.
+
+`privacy-storage.browser.spec.js` drives a whole session: it sets a view, filters, layers, a search and a popup, then checks they come back after a reload, after Back from a details page and after the details X (the search from the session cache, with no new request), that the logo starts fresh, and at the end that no cookie exists, `localStorage` is empty (old search cache entries are removed), only `pbhomeview:v2:*` and `pbsearch:v2:*` keys are in `sessionStorage`, and no URL had a query or a hash.
+
 `navbar-dropdown-keyboard.browser.spec.js` opens every header dropdown with Enter and walks it with ArrowDown, on desktop and in the collapsed mobile navbar, in German and English. Each keyboard-focused item must have the mouse-hover text colour and background (the current language keeps its blue background with white text), text contrast of at least 4.5:1, and the square two-tone ring with a band of at least 3:1 on the item. Mouse hover shows no ring, and holding Enter on a focused item does not change its look.
 
 `detail-button-focus.browser.spec.js` tabs to every button in a spot, obstacle, notice and waterway details pane, on desktop and mobile. Each keyboard-focused button must show the popup action links' ring (navy outline, white inset shadow, radius 0), drawn inside it, not clipped, and visible on all four sides in a screenshot; after a mouse click there is no ring.
+
+`language-map-controls.browser.spec.js` reads every rendered title, aria-label, alt, placeholder and line of visible text on the German and English home map, a spot, an obstacle, a notice and the dashboards, and fails on a UI string of the other language. Leaflet writes its control strings at runtime, so only a browser sees them: it also checks the zoom button titles, the attribution link and the popup close button's name in both languages. Run against the build from before the language consistency work, every German page fails on "Zoom in", "Zoom out", "Toggle navigation" and "The Paddel Buch Logo".
 
 `detail-pane-scroll.browser.spec.js` checks the wide-screen details layout and the unchanged stacked layout below 992px. On wide screens:
 
@@ -169,7 +187,8 @@ spec/
 └── plugins/
     ├── api_generator_spec.rb               ← ApiGenerator core tests (includes spot tip type dimension and spot transform)
     ├── api_generator_api_structure_spec.rb  ← API output structure tests
-    ├── api_generator_cache_spec.rb          ← API caching tests
+    ├── api_generator_cache_spec.rb          ← API caching tests (includes the cache FORMAT marker)
+    ├── api_generator_dimension_locale_spec.rb ← Dimension API files carry their own locale's text, legacy shape
     ├── api_generator_preservation_spec.rb   ← API backward compatibility tests
     ├── build_output_invariance_spec.rb      ← Build determinism tests
     ├── cache_metadata_hash_spec.rb          ← Content hash tests
@@ -181,6 +200,7 @@ spec/
     ├── frozen_string_literal_spec.rb        ← Ensures all plugins use frozen strings
     ├── generator_cache_spec.rb              ← GeneratorCache mixin tests
     ├── i18n_patch_spec.rb                   ← I18nPatch tests
+    ├── language_consistency_spec.rb         ← Owner language rules: DD MMM YYYY filters, icon alts = _i18n, umlaut sort, meta description, no ß
     ├── locale_filter_spec.rb                ← LocaleFilter tests
     ├── parallel_build_spec.rb               ← Parallel build pipeline tests
     ├── pipeline_version_consistency_spec.rb  ← Version consistency tests
@@ -207,14 +227,23 @@ _tests/
 │   ├── dashboard-basemap.browser.spec.js   ← MapLibre 6 dashboard basemap loads under the deployed CSP (needs tiles.openfreemap.org)
 │   ├── detail-button-focus.browser.spec.js ← Details pane buttons show the site focus ring from the keyboard only
 │   ├── detail-pane-scroll.browser.spec.js  ← Details pane scrolls on wide screens, stacked layout unchanged
+│   ├── filter-panel-fit.browser.spec.js    ← Filter panel fits at 200% zoom and short windows; phone bottom sheet
 │   ├── map-keyboard.browser.spec.js        ← Tab count to search/filter, skip links, markers-in-view list, Escape, axe-core
+│   ├── map-keyboard-hint.browser.spec.js   ← Keyboard hint position on every map type, panel and pane open
+│   ├── map-loading.browser.spec.js         ← Loading notice with the data held back; failed tiles and retry
+│   ├── map-overlay-layout.browser.spec.js  ← Every overlay against its anchor; no overlap, clipping or covering
 │   ├── navbar-dropdown-keyboard.browser.spec.js ← Keyboard-focused dropdown items look like hover, readable, with a ring
-│   └── site-from-disk.js                   ← Serves _site/ to the browser, blocks other origins, can send the deployed CSP
+│   ├── not-found-page.browser.spec.js      ← 404 page under the Amplify rules and the deployed CSP, de and en
+│   ├── privacy-storage.browser.spec.js     ← Home map state round trip; no cookie, localStorage, query or hash
+│   ├── search-results.browser.spec.js      ← Results pane: list, keys, Tab order, close clears the search, axe-core
+│   └── site-from-disk.js                   ← Serves _site/ to the browser, blocks other origins, can send the deployed CSP, applies the 404 rules
 ├── helpers/
 │   ├── css-cascade.js                      ← Resolves which CSS declaration wins at a given window size
-│   └── detail-page-dom.js                  ← jsdom page built from the real details layouts + includes
+│   ├── detail-page-dom.js                  ← jsdom page built from the real details layouts + includes
+│   └── search-page.js                      ← jsdom home search box and results pane wired as on the page (clear-on-close tests)
 ├── fixtures/
-│   └── application.baseline.css            ← Baseline stylesheet for CSS tests
+│   ├── application.baseline.css            ← Baseline stylesheet for CSS tests
+│   └── map-overlay-anchors.json            ← Where each map overlay belongs (docs/frontend.md, "Map overlay layout")
 ├── unit/
 │   ├── ascii-compliance.test.js            ← ASCII-only character compliance tests
 │   ├── copy-vendor-assets.test.js          ← Vendor asset copy script tests
@@ -240,7 +269,17 @@ _tests/
 │   ├── header-dropdown-focus.test.js       ← Dropdown item focus = hover look, ring, .active and :active kept
 │   ├── home-map-restore.test.js            ← Home map view restore tests
 │   ├── home-view-memory.test.js            ← Home view memory tests
-│   ├── home-view-memory-source-guard.test.js ← Home view memory source guard
+│   ├── home-view-memory-source-guard.test.js ← Home view memory and search cache source guard (privacy)
+│   ├── no-cookies.test.js                  ← No served script sets a cookie
+│   ├── amplify-not-found-rules.test.js     ← Amplify 404 rules and the 404 page
+│   ├── map-loading.test.js                 ← Map loading notice and failed-tile retry
+│   ├── map-loading-scripts.test.js         ← Loading notice through the real map-data-init.js and dashboard-map.js; restore events
+│   ├── map-overlay-cascade.test.js         ← CSS contract and z-index of every map overlay, through the cascade
+│   ├── map-usability-look.test.js          ← Results pane header like the details pane; 404 page styles
+│   ├── filter-panel-sheet.test.js          ← Filter panel phone sheet and its CSS
+│   ├── search-clear-on-close.test.js       ← Closing the results pane clears the search like the clear button
+│   ├── search-results.test.js              ← Search results pane, list keyboard and Tab order
+│   ├── search-session-state.test.js        ← Search cache in sessionStorage, restoreQuery
 │   ├── jest-config.test.js                 ← Jest configuration tests
 │   ├── map-a11y.test.js                    ← Popup focus, Escape (popups and filter panel), map focus ring class, hint, keyboard zoom
 │   ├── map-a11y-templates.test.js          ← Map regions, #map-a11y-config block and fallbacks, script order, popup include markup
@@ -250,6 +289,8 @@ _tests/
 │   ├── maplibre-loader.test.js             ← MapLibre 6 module, worker and bridge wiring; the only ES module
 │   ├── marker-click-event-fix-exploratory.test.js ← Marker click event exploratory test
 │   ├── markers-in-view.test.js             ← One marker per spot, not tab stops, named; items list cap, popup focus, Escape
+│   ├── language-built-site.test.js         ← Built _site/ scan: no other-language UI text, ß, forbidden terms or other date formats (skipped without a build)
+│   ├── language-consistency.test.js        ← Owner language rules in the sources; client fallback strings equal _i18n
 │   ├── markers-in-view-filters.test.js     ← Items list follows filters, search, zoom 12, notice dates and the rejected layer
 │   ├── paddelbuch-map-initial-view.test.js ← Map initial view tests
 │   ├── pre-push-hook.test.js               ← Pre-push hook and pre-push-checks.sh structure
@@ -288,7 +329,10 @@ _tests/
 │   ├── filter-panel-rendering.property.test.js       ← Filter panel rendering
 │   ├── filter-rejected-spots-exclusion.property.test.js ← Rejected spots excluded
 │   ├── geo-constants-parity.property.test.js         ← Geo constants parity
-│   ├── home-view-*.property.test.js                  ← Home view memory and privacy (2 files)
+│   ├── home-view-*.property.test.js                  ← Home map state and privacy (2 files)
+│   ├── map-loading.property.test.js                  ← Map loading reducer
+│   ├── search-clear-on-close.property.test.js        ← Box empty and search filter gone exactly after a close
+│   ├── search-results.property.test.js               ← Results membership, keyboard steps and Tab order
 │   ├── layer-*.property.test.js                      ← Layer control and styles (3 files)
 │   ├── layout-cdn-free.property.test.js              ← No CDN URLs in layouts
 │   ├── locale-filtering.property.test.js             ← Locale filter correctness
@@ -355,6 +399,8 @@ The `_tests/globalSetup.js` file runs before any Jest test. It ensures vendor as
 
 jsdom has no layout engine and ignores `@media`, so it cannot tell which style wins at a given window width. `_tests/helpers/css-cascade.js` does that for the compiled stylesheet. It handles `@media` conditions, specificity, `!important`, source order, and the common shorthands. `_tests/helpers/detail-page-dom.js` builds a jsdom page from the real layout files, so the tests see the classes and nesting a built page has. `_tests/property/detail-pane-scroll.property.test.js` shows the pattern: resolve properties on real elements across generated window sizes and assert the invariant.
 
+`_tests/unit/map-overlay-cascade.test.js` uses the same resolver on a real Leaflet map (Leaflet's and the locate control's stylesheets, then the compiled application CSS). It checks the positioning contract of every overlay in the anchors fixture: position, offsets, the corner layout and the z-index order. A rule change that would move an overlay therefore fails in the Amplify-run Jest suite, even though the browser spec runs only locally.
+
 What this cannot check is anything that depends on rendered sizes. For example, the header must not render taller than `$menu-height`, otherwise the details page scrolls by the difference. That kind of behaviour belongs in the local Playwright tests (see Browser Tests above).
 
 The resolver throws on media features it does not support. If a new kind of `@media` query is added to the stylesheet, extend `featureMatches` and its unit tests.
@@ -365,6 +411,17 @@ The resolver throws on media features it does not support. If a new kind of `@me
 - JS unit: `*.test.js`
 - JS property: `*.property.test.js`
 - JS exploration/preservation: `*.exploration.test.js`, `*.preservation.test.js`
+
+## Language Tests
+
+The owner's language rules and the glossary are in `docs/glossary.md`. Four suites check them:
+
+- `_tests/unit/language-consistency.test.js` (Jest, sources): no `ß` in `_i18n`, templates or script strings (also written as `\u00df`); no `Veranstaltungshinweis` or bare `Event Notice`; `DD MMM YYYY` from `date-utils.js`, the notice popup and every date a template prints; no `Intl` or `toLocale*` formatting, and `.` decimals in the dashboard popups; the popup, search and dashboard fallback strings equal `_i18n`; the C37 template fixes.
+- `_tests/unit/language-built-site.test.js` (Jest, built site): scans every page of `_site/`. A German page must carry no English UI string, an English page no German one (an `_i18n` value of the other locale that no value of the page locale shares, minus the proper names in `NAME_ALLOW_LIST`), and no `ß`, forbidden term or other date format. A hit whose text is in the Contentful data (`_data/*.yml`) is printed as a Contentful issue and does not fail; those are fixed in Contentful. Amplify runs it after the build; locally it checks the last build (`npm test` runs before the pre-push build) and is skipped without one.
+- `_tests/browser/language-map-controls.browser.spec.js` (Playwright): the runtime Leaflet controls, see above.
+- `spec/plugins/language_consistency_spec.rb` and `spec/plugins/api_generator_dimension_locale_spec.rb` (RSpec).
+
+The helpers are `_tests/helpers/language-rules.js` (rules, month names, the other-language string sets) and `_tests/helpers/built-page-strings.js` (the user-facing strings of a built page).
 
 ## CI Integration
 

@@ -59,33 +59,46 @@
       mapOptions.minZoom = config.minZoom;
     }
 
-    // Optional: zoomControl -- when explicitly false, we add it manually later
-    if (config.zoomControl === false) {
-      mapOptions.zoomControl = false;
-    } else {
-      mapOptions.zoomControl = true;
-    }
+    // The zoom control is always added below, with localised button titles
+    // (Leaflet's default control would say 'Zoom in' / 'Zoom out' on German
+    // pages). config.zoomControl is kept for the home page config.
+    mapOptions.zoomControl = false;
 
     var map = L.map(elementId, mapOptions);
 
-    L.tileLayer(config.mapboxUrl, {
-      attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; <a href="http://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <strong><a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">Improve this map</a></strong>',
-      maxZoom: config.maxZoom || 18
-    }).addTo(map);
+    // Localised control strings from _i18n (map.zoom_in, map.improve_map, ...)
+    // through #map-a11y-config; map-a11y.js loads before this module.
+    var a11y = global.PaddelbuchMapA11y;
+    var strings = a11y ? a11y.getStrings() : {};
+    var locale = config.locale || 'de';
 
-    // Position zoom control bottom-right
-    if (config.zoomControl === false) {
-      L.control.zoom({ position: 'bottomright' }).addTo(map);
-    } else {
-      map.zoomControl.setPosition('bottomright');
+    var tileLayer = L.tileLayer(config.mapboxUrl, {
+      attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; <a href="http://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <strong><a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">' +
+        (strings.improveMap || (locale === 'en' ? 'Improve this map' : 'Karte verbessern')) + '</a></strong>',
+      maxZoom: config.maxZoom || 18
+    });
+    if (a11y && map.attributionControl) {
+      a11y.localizeAttribution(map.attributionControl);
     }
 
+    // Loading notice (map-loading.js, optional): shown until the first view's
+    // tiles (here) and data (map-data-init.js) have loaded. Attached before
+    // the tile layer is added, so its first 'load' cannot be missed.
+    if (global.PaddelbuchMapLoading) {
+      global.PaddelbuchMapLoading.attach(map);
+      global.PaddelbuchMapLoading.trackTileLayer(map, tileLayer);
+    }
+    tileLayer.addTo(map);
+
+    // Zoom control bottom-right, with localised titles
+    L.control.zoom(a11y ? a11y.zoomControlOptions('bottomright') : { position: 'bottomright' }).addTo(map);
+
     // Locate control with locale-aware strings (R3)
-    var locale = config.locale || 'de';
     L.control.locate({
       position: 'bottomright',
       strings: {
-        title: locale === 'de' ? 'Meinen Standort anzeigen' : 'Show my location'
+        title: strings.locateTitle || (locale === 'en' ? 'Show my location' : 'Meinen Standort anzeigen'),
+        outsideMapBoundsMsg: strings.locateOutside || (locale === 'en' ? 'You seem to be outside the boundaries of the map' : 'Sie befinden sich offenbar ausserhalb des Kartenbereichs')
       },
       locateOptions: {
         enableHighAccuracy: true,

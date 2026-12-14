@@ -175,17 +175,51 @@
       }
     }
 
-    // Initial data load for the current viewport
-    var bounds = PaddelbuchSpatialUtils.leafletBoundsToObject(map.getBounds());
-    var zoom = map.getZoom();
+    // The filter panel and the search box exist now: home-view-memory.js
+    // restores the filters, layers and search term on this event.
+    if (typeof map.fire === 'function') map.fire('pbcontrolsready');
 
-    PaddelbuchDataLoader.loadDataForBounds(bounds, zoom, locale)
-      .then(function(data) {
-        populateLayers(data);
-      })
-      .catch(function(err) {
-        console.warn('Initial map data load failed:', err);
+    // Initial data load for the current viewport. The map loading notice
+    // (map-loading.js, optional) waits for it; a failed data tile shows its
+    // retry button, which loads the current view again.
+    var loading = window.PaddelbuchMapLoading ? window.PaddelbuchMapLoading.get(map) : null;
+    var initialDone = false;
+    if (loading) loading.expect('data');
+
+    function loadInitialView() {
+      var bounds = PaddelbuchSpatialUtils.leafletBoundsToObject(map.getBounds());
+      var zoom = map.getZoom();
+      return PaddelbuchDataLoader.loadDataForBounds(bounds, zoom, locale)
+        .then(function(data) {
+          populateLayers(data);
+          var failed = typeof PaddelbuchDataLoader.failedTileCount === 'function'
+            ? PaddelbuchDataLoader.failedTileCount() : 0;
+          if (!failed) initialDone = true;
+          if (loading) {
+            if (failed) loading.fail('data');
+            else loading.complete('data');
+          }
+          // The first view's data is on the map (home-view-memory.js waits
+          // for this to reopen a popup).
+          if (typeof map.fire === 'function') map.fire('pbdataloaded');
+        })
+        .catch(function(err) {
+          console.warn('Initial map data load failed:', err);
+          if (loading) loading.fail('data');
+        });
+    }
+
+    if (loading) {
+      loading.onRetry(function() {
+        if (initialDone) return;
+        if (typeof PaddelbuchDataLoader.forgetFailedTiles === 'function') {
+          PaddelbuchDataLoader.forgetFailedTiles();
+        }
+        loadInitialView();
       });
+    }
+
+    loadInitialView();
 
     // Bind moveend event for subsequent viewport changes (debounced)
     map.on('moveend', function() {

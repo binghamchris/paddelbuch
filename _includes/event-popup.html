@@ -25,13 +25,13 @@
   <tbody>
     {% if notice.startDate %}
     <tr>
-      <th>{% if current_locale == 'en' %}Approx. Start Date{% else %}Ungefähres Startdatum{% endif %}:</th>
+      <th>{% t event_notices.approx_start_date %}</th>
       <td>{{ notice.startDate | localized_date }}</td>
     </tr>
     {% endif %}
     {% if notice.endDate %}
     <tr>
-      <th>{% if current_locale == 'en' %}Approx. End Date{% else %}Ungefähres Enddatum{% endif %}:</th>
+      <th>{% t event_notices.approx_end_date %}</th>
       <td>{{ notice.endDate | localized_date }}</td>
     </tr>
     {% endif %}
@@ -42,5 +42,5 @@
 {% if notice.slug %}
 <a class="popup-btn popup-btn-right" hreflang="{{ current_locale }}"
    href="{{ locale_prefix }}/gewaesserereignisse/{{ notice.slug }}/"
-   data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ notice.slug }}">{% if current_locale == 'en' %}More details{% else %}Weitere Details{% endif %}</a>
+   data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ notice.slug }}">{% t labels.more_details %}</a>
 {% endif %}

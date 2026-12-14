@@ -1,0 +1,199 @@
+@use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
+
+// Search results pane on the home map (UX C08, search-results.js,
+// _includes/search-results-pane.html). Drawn like the details pane of a
+// spot page (_spot-details.scss): the same column widths beside the map from
+// 992px (5 of 12 columns, 4 of 12 from 1200px), the same white pane with
+// 1.5em side padding that scrolls on its own, the same header row (brand
+// font, $secondary-blue rule, the X at its right), and below 992px the same
+// stacked layout, map above and pane below.
+
+// The home map and the pane share the space below the header. Without a
+// search, the map fills it exactly as before (the pane is hidden).
+.page-home .home-map-layout {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - $menu-height);
+
+  > .map {
+    // _home.scss sets the map's height with !important; here the layout
+    // owns the height and the map takes what the pane leaves.
+    height: auto !important;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+.search-results-pane {
+  position: relative;
+  flex: 0 0 auto;
+  // Stacked (below 992px): the map keeps at least half of the height.
+  max-height: 50%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.5em 2em;
+  background-color: $white;
+  color: $swisscanoe-blue;
+
+  &[hidden],
+  &.is-suspended {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 992px) {
+  .page-home .home-map-layout {
+    flex-direction: row;
+  }
+
+  .search-results-pane {
+    flex: 0 0 41.666667%;
+    max-width: 41.666667%;
+    max-height: none;
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  .search-results-pane {
+    flex-basis: 33.333333%;
+    max-width: 33.333333%;
+  }
+}
+
+// The spot pane's type row: brand font, rule below, X at the right.
+.search-results-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 1em;
+  padding: 0 3rem 0.6em 0;
+  border-bottom: 1px solid $secondary-blue;
+}
+
+// The result count, the same size as the spot pane's type label (C08: the
+// old count was about 10px).
+.search-results-count {
+  margin: 0;
+  font-family: $font-brand;
+  font-size: 1.2em;
+  font-weight: 400;
+}
+
+// The details pane's X (_detail-close-btn.scss), as a button.
+.search-results-close {
+  position: absolute;
+  top: calc(50% - 0.3em);
+  right: 0;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  color: $swisscanoe-blue;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+
+  svg {
+    pointer-events: none;
+  }
+
+  &:hover {
+    background-color: $secondary-blue-20;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+}
+
+.search-results-hidden {
+  margin: 0.8em 0 0;
+  font-size: 0.9em;
+  color: $text-muted;
+}
+
+.search-results-hidden[hidden] {
+  display: none;
+}
+
+.search-results-list {
+  margin: 0.8em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+// One entry: type, name, then its two actions in a row. A click on the type
+// or name does what "Auf der Karte zeigen" does.
+.search-result {
+  padding: 0.7em 0.5em;
+  border-bottom: 1px solid $secondary-blue-20;
+  cursor: pointer;
+
+  &:hover {
+    background-color: $secondary-blue-20;
+  }
+}
+
+.search-result-type {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: $font-brand;
+  font-size: 0.95em;
+
+  img {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+// The spot pane's title, one step smaller.
+.search-result-name {
+  display: block;
+  margin-top: 0.15em;
+  font-family: $font-heading;
+  font-size: 1.3em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.search-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5em;
+}
+
+// The spot pane's Copy / Navigate buttons: the same colours in every state
+// and the site's square ring on keyboard focus (_spot-details.scss). The
+// selector outweighs Bootstrap's .btn:hover, .btn:focus-visible and
+// .btn:first-child:active, as the details page's does.
+.search-result-actions .btn.search-result-show,
+.search-result-actions .btn.search-result-details {
+  white-space: nowrap;
+  color: $white;
+  background-color: $secondary-blue;
+  border-color: $secondary-blue;
+
+  &:hover {
+    color: $white;
+    background-color: darken($secondary-blue, 8%);
+    border-color: darken($secondary-blue, 8%);
+  }
+
+  &:active {
+    color: $white;
+    background-color: $green-1;
+    border-color: $green-1;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+}

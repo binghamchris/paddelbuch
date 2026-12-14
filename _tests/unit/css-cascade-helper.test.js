@@ -120,6 +120,18 @@ describe('createResolver', () => {
     expect(resolveOn('.a{max-block-size:10px}', html, '.a', 'max-height')).toBe('10px');
   });
 
+  test('margin and flex shorthands set their longhands', () => {
+    const html = '<div class="a"></div>';
+    expect(resolveOn('.a{margin:10px 0 0 10px}', html, '.a', 'margin-left')).toBe('10px');
+    expect(resolveOn('.a{margin:10px 0 0 10px}', html, '.a', 'margin-bottom')).toBe('0');
+    expect(resolveOn('.a{flex-basis:100%}.a{flex:1 1 0}', html, '.a', 'flex-basis')).toBe('0');
+    expect(resolveOn('.a{flex:0 0 41.666667%}', html, '.a', 'flex-basis')).toBe('41.666667%');
+    expect(resolveOn('.a{flex:0 0 41.666667%}.a{flex-basis:33.333333%}', html, '.a', 'flex-basis')).toBe('33.333333%');
+    expect(resolveOn('.a{flex:1 1 auto}', html, '.a', 'flex-grow')).toBe('1');
+    expect(resolveOn('.a{flex:none}', html, '.a', 'flex-shrink')).toBe('0');
+    expect(resolveOn('.a{flex:2}', html, '.a', 'flex-basis')).toBe('0%');
+  });
+
   test('hover/focus and pseudo-element rules do not style the element at rest', () => {
     expect(resolveOn('.a:hover{top:1px}.a::before{top:2px}', '<div class="a"></div>', '.a', 'top')).toBeUndefined();
   });

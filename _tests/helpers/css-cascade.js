@@ -13,7 +13,7 @@
  *
  * Cascade order: !important beats normal, then specificity, then source order.
  * Shorthands that can set the queried longhands are expanded (overflow,
- * padding, padding-block, inset). Inheritance and initial values are not
+ * padding, padding-block, inset, margin, flex). Inheritance and initial values are not
  * modelled, so callers only query non-inherited properties and treat
  * `undefined` as "no rule applies".
  *
@@ -213,6 +213,20 @@ function expand(prop, value) {
     case 'padding': {
       const v = boxValues(value);
       return [['padding-top', v.top], ['padding-right', v.right], ['padding-bottom', v.bottom], ['padding-left', v.left]];
+    }
+    case 'margin': {
+      const v = boxValues(value);
+      return [['margin-top', v.top], ['margin-right', v.right], ['margin-bottom', v.bottom], ['margin-left', v.left]];
+    }
+    case 'flex': {
+      const parts = splitTopLevel(value.trim(), ' ').filter(Boolean);
+      if (parts.length === 1 && parts[0] === 'none') return [['flex-grow', '0'], ['flex-shrink', '0'], ['flex-basis', 'auto']];
+      if (parts.length === 1 && parts[0] === 'auto') return [['flex-grow', '1'], ['flex-shrink', '1'], ['flex-basis', 'auto']];
+      const nums = parts.filter(x => /^-?[\d.]+$/.test(x));
+      const basis = parts.find(x => !/^-?[\d.]+$/.test(x));
+      // Three numbers: the third is a unitless zero basis.
+      const b = basis !== undefined ? basis : (nums.length === 3 ? nums[2] : '0%');
+      return [['flex-grow', nums[0] || '1'], ['flex-shrink', nums.length > 1 ? nums[1] : '1'], ['flex-basis', b]];
     }
     case 'padding-block': {
       const [start, end = start] = splitTopLevel(value.trim(), ' ').filter(Boolean);

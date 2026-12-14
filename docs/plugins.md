@@ -112,12 +112,12 @@ Plugins run in priority order. Hooks run at specific lifecycle points.
 **Purpose:** Pre-computes site-level data that is identical across all pages within a locale, avoiding redundant computation during Liquid rendering. Runs once per language pass.
 
 **Outputs:**
-- `site.data['nav_top_lakes']` — Top 10 lakes by area, sorted alphabetically
-- `site.data['nav_top_rivers']` — Top 10 rivers by length, sorted alphabetically
+- `site.data['nav_top_lakes']` — Top 10 lakes by area, sorted alphabetically (umlauts with their base letter, `NameSort`)
+- `site.data['nav_top_rivers']` — Top 10 rivers by length, sorted alphabetically (`NameSort`)
 - `site.data['nav_open_data_pages']` — Static pages for the Open Data menu
 - `site.data['nav_about_pages']` — Static pages for the About menu
-- `site.data['map_data_config_json']` — JSON string with filter dimensions, layer labels
-- `site.data['layer_control_config_json']` — JSON string with layer control config
+- `site.data['map_data_config_json']` — JSON string with filter dimensions, layer labels (spot type and layer labels from `_i18n` `spot_types.*` and `layers.*`)
+- `site.data['layer_control_config_json']` — JSON string with layer control config, including `spotTypeNames` (spot type names from the type data, for the popups)
 - `site.config['locale_prefix']` — Empty string for `de`, `/en` for `en`
 
 **Dependencies:** `CollectionGenerator` (needs populated `site.data`)
@@ -135,7 +135,9 @@ Plugins run in priority order. Hooks run at specific lifecycle points.
 - `api/lastUpdateIndex.json` — Timestamps for all tables
 - `site.data['last_updates']` — Exposed to Liquid for rendering timestamps on the API page
 
-**Caching:** Uses `_data/.api_cache/` to skip regeneration when `contentful_data_changed` is `false`.
+**Caching:** Uses `_data/.api_cache/` to skip regeneration when `contentful_data_changed` is `false`. The cache holds a `FORMAT` file with `CACHE_FORMAT`; a cache without it, or with an older value, is rebuilt. Bump `CACHE_FORMAT` whenever the generator writes different files for the same data, because Amplify keeps `_data/` between builds.
+
+**Dimension tables:** the type data holds one row per slug and locale. Each `*-{locale}.json` file takes the row of its own locale (description, `summaryUrl`, `fullTextUrl`), falling back to the slug's first row when there is none; before `CACHE_FORMAT` 2 the English files carried the German descriptions.
 
 **Dependencies:** `ContentfulFetcher` (data), `GeneratorCache` (caching mixin)
 
@@ -325,6 +327,8 @@ Skipped entirely in production/CI environments.
 - `sort_waterways_alphabetically` — Alphabetical sort by name
 - `lakes_alphabetically` — All lakes for a locale, alphabetical
 - `rivers_alphabetically` — All rivers for a locale, alphabetical
+
+All of them sort names with `NameSort.key` (`name_sort.rb`): diacritics are dropped before comparing, so `Ägerisee` sorts with A, not after `Zürichsee`.
 
 ---
 

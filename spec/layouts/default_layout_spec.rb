@@ -24,12 +24,24 @@ RSpec.describe 'Default Layout SEO Meta Tags' do
   # Pre-sets _resolved_title and _resolved_description from page variables to
   # replicate the effect of the resolve-meta.html include, which cannot run
   # inside a bare Liquid::Template.parse context.
+  # The plain-text description line of resolve-meta.html (the branch for a page
+  # with its own description); the other branch is a {% t %} tag, which needs the
+  # i18n plugin, so the spec stands in for it with site.description.
+  META_DESCRIPTION_ASSIGN = File.read(File.expand_path('../../_includes/resolve-meta.html', __dir__))[
+    /\{% assign _meta_description = [^%]*%\}/
+  ] || raise('Could not find the _meta_description assign in resolve-meta.html')
+
   def render_seo(site_vars, page_vars)
-    template = Liquid::Template.parse(SEO_TEMPLATE)
     assigns = { 'site' => site_vars, 'page' => page_vars }
     assigns['_resolved_title'] = page_vars['title'] if page_vars['title']
-    assigns['_resolved_description'] = page_vars['description'] if page_vars['description']
-    template.render(assigns)
+    prefix = ''
+    if page_vars['description']
+      assigns['_resolved_description'] = page_vars['description']
+      prefix = META_DESCRIPTION_ASSIGN
+    else
+      assigns['_meta_description'] = site_vars['description']
+    end
+    Liquid::Template.parse(prefix + SEO_TEMPLATE).render(assigns)
   end
 
   # --- Random generators ---

@@ -175,6 +175,8 @@ RSpec.describe Jekyll::ApiGenerator, '#cache_hit_logging — Property 9: Generat
     files.each do |filename, content|
       File.write(File.join(dir, filename), content)
     end
+    # A cache written by the current generator carries its format marker
+    File.write(File.join(dir, Jekyll::ApiGenerator::CACHE_FORMAT_FILE), Jekyll::ApiGenerator::CACHE_FORMAT)
   end
 
   # Property 9 (API part): For any cache-hit scenario, ApiGenerator must emit an
@@ -310,6 +312,7 @@ RSpec.describe Jekyll::ApiGenerator, 'caching unit tests' do
       # Populate cache with lastUpdateIndex.json and a regular file
       FileUtils.mkdir_p(cache_dir)
       File.write(File.join(cache_dir, 'lastUpdateIndex.json'), JSON.generate(index_data))
+      File.write(File.join(cache_dir, Jekyll::ApiGenerator::CACHE_FORMAT_FILE), Jekyll::ApiGenerator::CACHE_FORMAT)
       File.write(File.join(cache_dir, 'spots-de.json'), JSON.generate([{ 'slug' => 'test' }]))
 
       site_config['contentful_data_changed'] = false
@@ -326,6 +329,26 @@ RSpec.describe Jekyll::ApiGenerator, 'caching unit tests' do
 
   # Requirement 3.3: Cache miss (empty directory) falls back to full generation
   describe 'cache miss fallback' do
+    it 'rebuilds a cache written by an older generator (no or old FORMAT marker)' do
+      [nil, '1'].each do |old_format|
+        FileUtils.rm_rf(cache_dir)
+        FileUtils.mkdir_p(cache_dir)
+        File.write(File.join(cache_dir, 'spottypes-en.json'), JSON.generate([{ 'slug' => 'stale' }]))
+        File.write(File.join(cache_dir, Jekyll::ApiGenerator::CACHE_FORMAT_FILE), old_format) if old_format
+        site_config['contentful_data_changed'] = false
+        RSpec::Mocks.space.proxy_for(Jekyll.logger).reset
+        allow(Jekyll.logger).to receive(:info)
+        allow(Jekyll.logger).to receive(:warn)
+
+        generator.generate(site)
+
+        expect(Jekyll.logger).to have_received(:info).with(
+          'API Generator:', 'Cache empty/missing -- performing full generation'
+        )
+        expect(File.read(File.join(cache_dir, Jekyll::ApiGenerator::CACHE_FORMAT_FILE))).to eq(Jekyll::ApiGenerator::CACHE_FORMAT)
+      end
+    end
+
     it 'falls back to full generation when cache directory is empty' do
       site_config['contentful_data_changed'] = false
       FileUtils.mkdir_p(cache_dir)
@@ -355,6 +378,7 @@ RSpec.describe Jekyll::ApiGenerator, 'caching unit tests' do
     it 'falls back to full generation when lastUpdateIndex.json contains invalid JSON' do
       FileUtils.mkdir_p(cache_dir)
       File.write(File.join(cache_dir, 'lastUpdateIndex.json'), '{{not valid json}}')
+      File.write(File.join(cache_dir, Jekyll::ApiGenerator::CACHE_FORMAT_FILE), Jekyll::ApiGenerator::CACHE_FORMAT)
       File.write(File.join(cache_dir, 'spots-de.json'), JSON.generate([{ 'slug' => 'ok' }]))
 
       site_config['contentful_data_changed'] = false
@@ -376,6 +400,7 @@ RSpec.describe Jekyll::ApiGenerator, 'caching unit tests' do
 
       FileUtils.mkdir_p(cache_dir)
       File.write(File.join(cache_dir, 'lastUpdateIndex.json'), JSON.generate(index_data))
+      File.write(File.join(cache_dir, Jekyll::ApiGenerator::CACHE_FORMAT_FILE), Jekyll::ApiGenerator::CACHE_FORMAT)
       File.write(File.join(cache_dir, 'spottypes-de.json'), JSON.generate([]))
 
       site_config['contentful_data_changed'] = false

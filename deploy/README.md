@@ -203,6 +203,83 @@ aws cloudformation deploy \
     GithubToken="<github-token>"
 ```
 
+## Custom rules: the 404 page
+
+`CustomRules` in `frontend-deploy.yaml` make Amplify serve the site's own 404 page for a path with no file. Rules apply top down:
+
+| Order | Source | Status | Target | Stage |
+|---|---|---|---|---|
+| 1 | `https://paddelbuch.ch` | `302` | `https://www.paddelbuch.ch` | production only |
+| 2 | `/en/<*>` | `"404-200"` | `/en/404.html` | every stage |
+| 3 | `/<*>` | `"404-200"` | `/404.html` | every stage |
+
+- `404-200` is Amplify's **404 rewrite**. It applies only when no file matches. The URL stays, and the response is the target page with HTTP 404. Pages, `/api/*.json`, tiles, assets and the sitemap are not affected.
+- `404` would be the **404 redirect**: a 302 to the target, which then answers 200, a soft 404. The first version of these rules used it. Do not use it here.
+- The `/en/` rule must come before the catch-all, or English visitors get the German page.
+- `_tests/unit/amplify-not-found-rules.test.js` checks the order and the status values. `_tests/browser/site-from-disk.js` reads the `404-200` rules and serves missing paths the way they do (`not-found-page.browser.spec.js`).
+
+### Deploying a rule change
+
+The rules change only when the stack is updated; an Amplify build does not apply them. Deploy dev first and check it. Deploy prod only after `dev` has been merged into `main`. The commands pass no `--parameter-overrides`, so `deploy` keeps the stack's current parameter values, NoEcho ones included.
+
+1. Preview. This creates a change set and changes nothing:
+
+   ```bash
+   aws cloudformation deploy --template-file deploy/frontend-deploy.yaml \
+     --stack-name paddelbuch-dev --region eu-central-1 --profile paddelbuch-dev \
+     --no-execute-changeset
+   aws cloudformation describe-change-set --change-set-name <ARN printed above> \
+     --region eu-central-1 --profile paddelbuch-dev \
+     --query 'Changes[].ResourceChange.{Id:LogicalResourceId,Action:Action,Replace:Replacement}'
+   ```
+
+   Expect exactly one change: `PaddelBuchApp`, `Modify`, `Replacement: False`.
+
+2. Apply:
+
+   ```bash
+   aws cloudformation execute-change-set --change-set-name <same ARN> --region eu-central-1 --profile paddelbuch-dev
+   aws cloudformation wait stack-update-complete --stack-name paddelbuch-dev --region eu-central-1 --profile paddelbuch-dev
+   ```
+
+3. Check dev (allow a few minutes after the update):
+
+   ```bash
+   B=https://dev.d1yyy5ru04e86p.amplifyapp.com
+   for p in /gibt-es-nicht/ /en/gibt-es-nicht/ /einstiegsorte/gibt-es-nicht/ /assets/js/nope.js /api/nope.json \
+            /gibt-es-nicht /gewaesser/seen/ /en/gewaesser/seen/ /gewaesser/bielersee /en/gewaesser/seen \
+            /api/spots-de.json /api/tiles/spots/de/index.json /sitemap-index.xml /404.html /en/404.html /; do
+     printf '%-40s ' "$p"; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$B$p"
+   done
+   curl -s $B/gibt-es-nicht/    | grep -o '<title>[^<]*'   # Seite nicht gefunden | Paddel Buch
+   curl -s $B/en/gibt-es-nicht/ | grep -o '<title>[^<]*'   # Page Not Found | Paddel Buch
+   ```
+
+   - Missing pages (`/gibt-es-nicht/`, `/en/gibt-es-nicht/`, `/einstiegsorte/gibt-es-nicht/`) and missing files answer **404** with the localised title and no redirect.
+   - Existing pages, JSON, tiles, the sitemap and `/404.html` answer **200**.
+   - A slashless directory URL (`/gewaesser/bielersee`, `/en/gewaesser/seen`) answers **301** to the URL with the slash. This is the one behaviour the local tests cannot reproduce. `/gibt-es-nicht` may answer either a 301 and then a 404, or a 404 directly.
+
+4. Prod: once `dev` is merged into `main` and built, run the same steps with `--stack-name paddelbuch-prod --profile paddelbuch-prod`, then the checks against `https://www.paddelbuch.ch`. Also check that `https://paddelbuch.ch/x` still answers 302 to `https://www.paddelbuch.ch/x`.
+
+### Plan B: slashless directory URLs answer 404
+
+A 404 rewrite can make `/route` answer 404 instead of Amplify's own 301 to `/route/` (amplify-hosting issue #725). This fallback is untested against Amplify, so try it on dev first, and use it only if step 3 shows that problem. It limits the two rules, in both `CustomRules` branches, to paths that end in `/` or have a file extension. Slashless paths then keep the clean-URL 301:
+
+```yaml
+            - Source: </^\/en\/.*(\/|\.[^\/]+)$/>
+              Status: "404-200"
+              Target: /en/404.html
+            - Source: </^.*(\/|\.[^\/]+)$/>
+              Status: "404-200"
+              Target: /404.html
+```
+
+It also needs `notFoundRules()` in `_tests/browser/site-from-disk.js` to accept regex sources, the expected rules in `_tests/unit/amplify-not-found-rules.test.js`, and `docs/frontend.md` ("404 page") updated.
+
+## Security headers
+
+`CustomHeaders` sets the CSP, HSTS, X-Frame-Options, X-XSS-Protection, X-Content-Type-Options, Referrer-Policy and Permissions-Policy on every file. See "Content Security Policy" in [docs/frontend.md](../docs/frontend.md). The Permissions-Policy names 38 features one by one on purpose, including names some browsers do not know yet: each is then already off when a browser adds it. Browsers ignore a name they do not know (Chrome logs a console warning). Do not trim the list.
+
 ## Build Process
 
 The site is built using Jekyll with the following process (defined in `amplify.yml`):

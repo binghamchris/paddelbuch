@@ -334,6 +334,8 @@ noglob aws cloudformation deploy \
     EnvVarSiteUrl=https://www.paddelbuch.ch
 ```
 
+The template's `CustomRules` serve the site's 404 page for paths with no file (`/en/<*>` to `/en/404.html`, `/<*>` to `/404.html`, `Status: "404-200"`, so the URL stays and the answer is HTTP 404) on every stage, after the production apex redirect. They take effect when the stack is updated: preview with `--no-execute-changeset`, deploy dev first and prod only after `dev` is merged into `main`. The steps and checks are in [deploy/README.md](deploy/README.md#custom-rules-the-404-page).
+
 ### Non-Production Deployment
 
 Non-production deployments (any `AppStage` other than `PRODUCTION`) skip custom domain configuration entirely. The site is accessible only via the default Amplify-provided URL (e.g. `https://branch.xxxxxxxxxxxx.amplifyapp.com`).

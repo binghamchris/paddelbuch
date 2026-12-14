@@ -180,9 +180,9 @@
   function getStrings() {
     var defaults = {
       name: 'Einstiegsort-Aktualität',
-      description: 'Wie kürzlich jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, aktualisiert wurde.',
-      fresh: 'Aktuell (<= 2 Jahre)',
-      aging: 'Alternd (2-5 Jahre)',
+      description: 'Wann jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, zuletzt aktualisiert wurde.',
+      fresh: 'Aktuell (\u2264 2 Jahre)',
+      aging: 'Mittel (2\u20135 Jahre)',
       stale: 'Veraltet (> 5 Jahre)',
       chart_title: 'Aktualität der Einstiegsorte',
       popup_age: 'Alter',

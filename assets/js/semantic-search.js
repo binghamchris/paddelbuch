@@ -157,26 +157,27 @@
   var ACTION_CLEAR = 'clear';
   var ACTION_RETRY = 'retry';
 
+  // Fallbacks for a page without the i18n block: the German strings of
+  // search.* in _i18n/de.yml. _tests/unit/language-consistency.test.js
+  // fails when they differ.
   var I18N_DEFAULTS = {
-    placeholder: 'Suche...',
+    placeholder: 'Einstiegsorte suchen...',
     ariaLabel: 'Einstiegsorte durchsuchen',
-    clearLabel: 'Suche loeschen',
-    searching: 'Suche laeuft...',
+    clearLabel: 'Suche löschen',
+    searching: 'Suche läuft...',
     noResults: 'Keine Ergebnisse gefunden',
-    noResultsHint: 'Kein Einstiegsort entspricht Ihrer Suche. Versuchen Sie einen anderen '
-      + 'Begriff, weniger Woerter, oder loeschen Sie die Suche.',
+    noResultsHint: 'Kein Einstiegsort entspricht Ihrer Suche. Versuchen Sie einen anderen Begriff oder weniger Wörter, oder löschen Sie die Suche, um wieder alle Einstiegsorte zu sehen.',
     resultsOne: '1 Ergebnis',
     resultsMany: '{count} Ergebnisse',
-    error: 'Suche momentan nicht verfuegbar',
-    errorHint: 'Bitte versuchen Sie es in einem Moment erneut.',
+    error: 'Suche momentan nicht verfügbar',
+    errorHint: 'Bitte versuchen Sie es in einem Moment erneut. Sie können die Karte weiterhin mit den Filtern nutzen.',
     timeout: 'Die Suche hat zu lange gedauert',
-    timeoutHint: 'Bitte versuchen Sie es erneut.',
+    timeoutHint: 'Die Suche hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut, oder nutzen Sie die Karte weiterhin mit den Filtern.',
     rateLimited: 'Zu viele Suchanfragen',
     rateLimitedHint: 'Bitte warten Sie {seconds} Sekunden und versuchen Sie es erneut.',
     rateLimitedHintGeneric: 'Bitte warten Sie einen Moment und versuchen Sie es erneut.',
-    quotaExhausted: 'Tageslimit fuer Suchanfragen erreicht',
-    quotaExhaustedHint: 'Die Suche ist ab {time} wieder verfuegbar. Sie koennen die Karte '
-      + 'weiterhin mit den Filtern nutzen.',
+    quotaExhausted: 'Tageslimit für Suchanfragen erreicht',
+    quotaExhaustedHint: 'Die Suche ist ab {time} wieder verfügbar. Sie können die Karte weiterhin mit den Filtern nutzen.',
     busy: 'Die Suche ist gerade sehr gefragt',
     busyHint: 'Bitte versuchen Sie es in wenigen Sekunden erneut.',
     retryLabel: 'Erneut versuchen'
@@ -201,6 +202,10 @@
   var pendingRetryTimer = null;
   // Slug -> {lat, lon} for the most recent result set, used to fit map bounds.
   var lastResultLocations = [];
+  // Set while a search is re-applied on return to the home page
+  // (restoreQuery): the map keeps its restored view (no fit) and the search
+  // is not reported to analytics again. done() runs once it has settled.
+  var restoreMode = null;
 
   /**
    * Read and normalise configuration from the JSON config element.
@@ -551,10 +556,7 @@
       return;
     }
 
-    if (inputEl) {
-      inputEl.value = '';
-    }
-    clearSearch();
+    clearBox();
     if (inputEl) {
       inputEl.focus();
     }
@@ -708,6 +710,8 @@
   function parseResults(payload) {
     var slugs = [];
     var locations = [];
+    // Names in rank order, parallel to slugs, for the results pane.
+    var names = [];
 
     if (!Array.isArray(payload)) {
       throw new Error('Search API returned a non-array body');
@@ -719,6 +723,7 @@
         continue;
       }
       slugs.push(item.slug);
+      names.push(typeof item.name === 'string' ? item.name : '');
 
       var loc = item.location;
       if (loc && isFiniteNumber(loc.lat) && isFiniteNumber(loc.lon)) {
@@ -726,7 +731,7 @@
       }
     }
 
-    return { slugs: slugs, locations: locations };
+    return { slugs: slugs, locations: locations, names: names };
   }
 
   /**
@@ -753,10 +758,13 @@
    * config change without the key also changing.
    *
    * Tier 1 is in memory: parsed objects, so a repeat within one page load costs
-   * nothing. Tier 2 is localStorage, because the site is multi-page with no
-   * client-side router -- opening a spot's detail page and pressing back destroys
-   * tier 1 entirely, which is the most common thing a paddler does after
-   * searching.
+   * nothing. Tier 2 is this tab's sessionStorage, because the site is multi-page
+   * with no client-side router -- opening a spot's detail page and pressing back
+   * destroys tier 1 entirely, which is the most common thing a paddler does after
+   * searching. sessionStorage, not localStorage: search terms are visitor data,
+   * and the site keeps visitor state only for the life of the tab (privacy rule
+   * in docs/frontend.md). Entries this module once wrote to localStorage are
+   * removed on load (removeLegacyEntries).
    */
 
   // Bounded by total cached RESULTS, not entries. Entry sizes here differ by two
@@ -766,10 +774,12 @@
   var MEMORY_MAX_RESULTS = 60000;
   var MEMORY_MAX_ENTRIES = 500;
 
-  // localStorage measured at 9.88 MB in Chromium, but mobile Safari provides less,
-  // so the persisted tier budgets 4 MB.
+  // Web storage measured at 9.88 MB in Chromium, but mobile Safari provides less;
+  // a full quota evicts half of this module's entries (evictPersisted).
   var STORAGE_PREFIX = 'pbsearch';
-  var STORAGE_SCHEMA = 'v1';
+  // v2 added the result names (entry.n) for the results pane; v1 entries
+  // lack them and are purged as superseded.
+  var STORAGE_SCHEMA = 'v2';
   var STORAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
   // Insertion-ordered, and re-inserted on every hit, which makes it LRU. FIFO
@@ -811,7 +821,7 @@
   }
 
   /**
-   * Return localStorage if it is usable, else null.
+   * Return this tab's sessionStorage if it is usable, else null.
    *
    * Access itself can throw: Safari private browsing has historically thrown on
    * write, and a disabled-storage setting throws on the property read.
@@ -823,11 +833,43 @@
       return null;
     }
     try {
-      var s = global.localStorage;
+      var s = global.sessionStorage;
       return s || null;
     } catch (e) {
       persistenceAvailable = false;
       return null;
+    }
+  }
+
+  /**
+   * Remove every entry this module once wrote to localStorage (before the
+   * cache moved to sessionStorage). Only removes, never reads values or
+   * writes, and only keys with this module's prefix.
+   */
+  function removeLegacyEntries() {
+    var store;
+    try {
+      store = global.localStorage;
+    } catch (e) {
+      return;
+    }
+    if (!store) {
+      return;
+    }
+    try {
+      var prefix = STORAGE_PREFIX + ':';
+      var doomed = [];
+      for (var i = 0; i < store.length; i++) {
+        var key = store.key(i);
+        if (key && key.indexOf(prefix) === 0) {
+          doomed.push(key);
+        }
+      }
+      for (var j = 0; j < doomed.length; j++) {
+        store.removeItem(doomed[j]);
+      }
+    } catch (e) {
+      // A storage that refuses is one we cannot clean; nothing else to do.
     }
   }
 
@@ -904,7 +946,8 @@
 
     var parsed = {
       slugs: entry.s,
-      locations: Array.isArray(entry.l) ? entry.l : []
+      locations: Array.isArray(entry.l) ? entry.l : [],
+      names: Array.isArray(entry.n) ? entry.n : []
     };
     rememberInMemory(url, parsed);
     return parsed;
@@ -978,7 +1021,7 @@
   }
 
   /**
-   * Write an entry to localStorage, evicting and retrying once on a full quota.
+   * Write an entry to sessionStorage, evicting and retrying once on a full quota.
    *
    * @param {string} url
    * @param {Object} parsed
@@ -996,7 +1039,7 @@
       // per-query positional indices measured 15.8x smaller and was rejected --
       // two tabs appending to it concurrently diverge, after which one tab's
       // indices resolve to the other tab's spots.
-      payload = JSON.stringify({ s: parsed.slugs, l: parsed.locations, t: Date.now() });
+      payload = JSON.stringify({ s: parsed.slugs, l: parsed.locations, n: parsed.names || [], t: Date.now() });
     } catch (e) {
       return;
     }
@@ -1115,6 +1158,7 @@
       } catch (e) {
         disablePersistence(e);
       }
+      removeLegacyEntries();
     };
     if (typeof global.requestIdleCallback === 'function') {
       global.requestIdleCallback(run);
@@ -1410,12 +1454,48 @@
   }
 
   /**
+   * The results pane (search-results.js), or null when it is not on the page.
+   * Every call into it is guarded: a pane problem may cost the list, never
+   * the search.
+   */
+  function resultsPane() {
+    var pane = global.PaddelbuchSearchResults;
+    return pane && typeof pane.show === 'function' ? pane : null;
+  }
+
+  function showResultsPane(parsed) {
+    var pane = resultsPane();
+    if (!pane) return;
+    try {
+      var items = [];
+      for (var i = 0; i < parsed.slugs.length; i++) {
+        items.push({ slug: parsed.slugs[i], name: (parsed.names && parsed.names[i]) || '' });
+      }
+      pane.show(items);
+    } catch (e) {
+      console.warn('semantic-search: results pane failed', e);
+    }
+  }
+
+  function clearResultsPane() {
+    var pane = resultsPane();
+    if (!pane) return;
+    try {
+      pane.clear();
+    } catch (e) {
+      // The list is gone either way; search carries on.
+    }
+  }
+
+  /**
    * Apply a successful result set, from the network or from a cache.
    *
    * @param {Object} parsed - { slugs, locations }
    */
   function applyParsedResult(parsed, query) {
     lastResultLocations = parsed.locations;
+    var restoring = restoreMode;
+    restoreMode = null;
 
     // Analytics is scheduled from here rather than from the fetch handler because this is
     // the single point where a result set becomes the visitor's reality -- and it is
@@ -1428,8 +1508,13 @@
       // marker shows, and say so -- an empty selection would instead reveal
       // every spot, which reads as "search ignored".
       applyNoMatches();
+      clearResultsPane();
       setStatus('');
       showNotice(strings.noResults, strings.noResultsHint, ACTION_CLEAR);
+      if (restoring) {
+        finishRestore(restoring);
+        return;
+      }
       // A zero-result search is the highest-value case here: a content gap, not a fault.
       scheduleAnalytics(query, 0);
       return;
@@ -1438,8 +1523,74 @@
     hideNotice();
     applySelection(parsed.slugs);
     setStatus(formatCount(parsed.slugs.length));
+    // Before the fit: on wide screens the pane narrows the map, and the fit
+    // must use the narrower map.
+    showResultsPane(parsed);
+    if (restoring) {
+      finishRestore(restoring);
+      return;
+    }
     fitToResults();
     scheduleAnalytics(query, parsed.slugs.length);
+  }
+
+  function finishRestore(mode) {
+    if (mode && typeof mode.done === 'function') {
+      try {
+        mode.done();
+      } catch (e) {
+        // The caller's problem; search is applied either way.
+      }
+    }
+  }
+
+  /**
+   * The search term the visitor has in the box, trimmed, or '' when it is
+   * shorter than a search (read by home-view-memory.js to keep it for the
+   * tab).
+   *
+   * @returns {string}
+   */
+  function getQuery() {
+    if (!config || !inputEl) {
+      return '';
+    }
+    var query = inputEl.value.trim();
+    return query.length >= config.minQueryLength ? query : '';
+  }
+
+  /**
+   * Re-applies a search on return to the home page (home-view-memory.js):
+   * puts the term in the box and applies its result from the cache, or asks
+   * the API when it is not cached, without moving the map and without an
+   * analytics event. done() runs when it has settled, whatever the outcome.
+   *
+   * @param {string} query
+   * @param {function()} [done]
+   * @returns {boolean} true when a search was started
+   */
+  function restoreQuery(query, done) {
+    var mode = { done: done };
+    if (!config || !inputEl) {
+      finishRestore(mode);
+      return false;
+    }
+    inputEl.value = String(query === null || query === undefined ? '' : query).slice(0, MAX_QUERY_LENGTH);
+    updateClearVisibility();
+    var trimmed = inputEl.value.trim();
+    if (trimmed.length < config.minQueryLength) {
+      finishRestore(mode);
+      return false;
+    }
+    restoreMode = mode;
+    var cached = lookupResult(trimmed);
+    if (cached) {
+      abortInFlight();
+      applyParsedResult(cached, trimmed);
+    } else {
+      runSearch(trimmed);
+    }
+    return true;
   }
 
   /**
@@ -1472,10 +1623,16 @@
     // Deactivate rather than leaving a stale result set filtering the map,
     // so a failed search degrades to "no search" instead of a wrong view.
     applySelection(null);
+    clearResultsPane();
     setStatus('');
     var message = failureMessage(verdict, parseRetryAfter(retryAfterRaw));
     showNotice(message.title, message.hint, ACTION_RETRY);
     activeRequest = null;
+    if (restoreMode) {
+      var mode = restoreMode;
+      restoreMode = null;
+      finishRestore(mode);
+    }
   }
 
   /**
@@ -1578,6 +1735,11 @@
    */
   function clearSearch() {
     abortInFlight();
+    if (restoreMode) {
+      var mode = restoreMode;
+      restoreMode = null;
+      finishRestore(mode);
+    }
     // A query the visitor cleared before it settled was not a search they made.
     cancelAnalytics();
     if (debounceTimer) {
@@ -1586,9 +1748,27 @@
     }
     lastResultLocations = [];
     applySelection(null);
+    clearResultsPane();
     hideNotice();
     setStatus('');
     updateClearVisibility();
+  }
+
+  /**
+   * The visitor cleared the box: the clear button, Escape in the input, the
+   * notice's clear action and closing the results pane all come here.
+   * Empties the box, then clearSearch. No request and no search.query event.
+   * The 'change' event lets home-view-memory.js save the empty term at once,
+   * so a reload does not bring the search back.
+   */
+  function clearBox() {
+    if (inputEl) {
+      inputEl.value = '';
+    }
+    clearSearch();
+    if (inputEl && typeof Event === 'function') {
+      inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   }
 
   /**
@@ -1606,6 +1786,12 @@
    */
   function onInput() {
     updateClearVisibility();
+    if (restoreMode) {
+      // The visitor typed before the restored search settled: theirs wins.
+      var mode = restoreMode;
+      restoreMode = null;
+      finishRestore(mode);
+    }
 
     var query = inputEl.value.trim();
 
@@ -1618,6 +1804,7 @@
       abortInFlight();
       lastResultLocations = [];
       applySelection(null);
+      clearResultsPane();
       hideNotice();
       setStatus('');
       return;
@@ -1665,9 +1852,19 @@
    * @param {KeyboardEvent} event
    */
   function onKeyDown(event) {
+    // The results pane goes first: ArrowDown / ArrowUp move focus to a
+    // result's "Auf der Karte zeigen", Enter opens the first result, and an
+    // Escape closes the pane, which clears the search (onClose, below).
+    var pane = resultsPane();
+    if (pane) {
+      try {
+        if (pane.handleKeydown(event)) return;
+      } catch (e) {
+        // Fall through to the search box's own keys.
+      }
+    }
     if (event.key === 'Escape' || event.key === 'Esc') {
-      inputEl.value = '';
-      clearSearch();
+      clearBox();
       event.stopPropagation();
     }
   }
@@ -1731,8 +1928,7 @@
     inputEl.addEventListener('input', onInput);
     inputEl.addEventListener('keydown', onKeyDown);
     clearBtn.addEventListener('click', function() {
-      inputEl.value = '';
-      clearSearch();
+      clearBox();
       inputEl.focus();
     });
 
@@ -1838,6 +2034,19 @@
     var instance = new SearchControl();
     instance.addTo(mapInstance);
     buildNotice(mapInstance);
+    var pane = global.PaddelbuchSearchResults;
+    if (pane && typeof pane.attach === 'function') {
+      try {
+        pane.attach(mapInstance, inputEl, {
+          locale: config.locale,
+          strings: { resultsOne: strings.resultsOne, resultsMany: strings.resultsMany },
+          // Closing the pane does what the clear button does.
+          onClose: clearBox
+        });
+      } catch (e) {
+        console.warn('semantic-search: results pane unavailable', e);
+      }
+    }
     // Deferred to idle: enumeration touches every storage key, so it never runs
     // during initialisation.
     schedulePurge();
@@ -1868,6 +2077,9 @@
     createControl: createControl,
     isConfigured: isConfigured,
     getDimensionConfig: getDimensionConfig,
+    getQuery: getQuery,
+    restoreQuery: restoreQuery,
+    _removeLegacyEntriesForTest: removeLegacyEntries,
     matchFn: matchFn,
     NO_MATCH_SENTINEL: NO_MATCH_SENTINEL,
     _buildNoticeForTest: buildNotice,

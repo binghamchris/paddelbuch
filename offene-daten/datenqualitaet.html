@@ -1,12 +1,13 @@
 ---
 layout: default
-title: Data Quality
+title_key: dashboards.title
 pageName: data-quality
 permalink: /offene-daten/datenqualitaet/
 scripts:
   - /assets/js/dashboard-data.js
   - /assets/js/map-a11y.js
   - /assets/js/markers-in-view.js
+  - /assets/js/map-loading.js
   - /assets/js/dashboard-map.js
   - /assets/js/vendor/chart.umd.js
   - /assets/js/statistics-dashboard.js
@@ -41,7 +42,7 @@ scripts:
 
   <div id="dashboard-legend"></div>
 
-  <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}"></div>
+  <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}">{% include map-loading.html %}</div>
 
   <div id="dashboard-content"></div>
 

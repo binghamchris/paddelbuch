@@ -5,14 +5,14 @@
     <div class="container-fluid">
       <a class="navbar-brand" href="{{ locale_prefix | append: '/' }}">
         <img src="{{ '/assets/images/logo-light.svg' | relative_url }}" 
-             alt="The Paddel Buch Logo" 
+             alt="{% t header.logo_alt %}" 
              width="34" 
              height="34" 
              class="paddelbuch-logo">
         Paddel Buch
       </a>
       
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navbar" aria-controls="main-navbar" aria-expanded="false" aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navbar" aria-controls="main-navbar" aria-expanded="false" aria-label="{% t header.toggle_navigation %}">
         <span class="navbar-toggler-icon"></span>
       </button>
       

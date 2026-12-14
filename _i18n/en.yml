@@ -4,9 +4,14 @@
 # Site metadata
 site:
   title: "Paddel Buch"
-  description: "Interactive map for Swiss paddle sports enthusiasts"
   language: "English"
   locale: "en-GB"
+
+# Page metadata. meta.description is the <meta name="description"> of pages
+# without their own description (_includes/resolve-meta.html). Not under
+# site.*: {% t site.description %} would read the Liquid variable instead.
+meta:
+  description: "Interactive map for Swiss paddle sports enthusiasts"
 
 # Navigation
 nav:
@@ -21,18 +26,23 @@ nav:
   more_rivers: "More rivers"
   data_quality_dashboards: "Data Quality"
 
+# Site header
+header:
+  logo_alt: "Paddel Buch logo"
+  toggle_navigation: "Toggle navigation"
+
 # Spot types
 spot_types:
-  entry_exit: "Entry & Exit Spots"
-  entry_only: "Entry Only Spots"
-  exit_only: "Exit Only Spots"
-  rest: "Rest Spots"
-  emergency: "Emergency Exit Spots"
+  entry_exit: "Entry & Exit"
+  entry_only: "Entry Only"
+  exit_only: "Exit Only"
+  rest: "Rest Stop"
+  emergency: "Emergency Landing"
   no_entry: "No Entry Spot"
 
 # Rejected spots
 rejected:
-  not_accessible: "This location is not accessible for paddlers."
+  not_accessible: "This location is not accessible to paddlers."
   reason: "Reason"
 
 # Spot type icons (alt text)
@@ -40,18 +50,20 @@ spot_icons:
   entry_exit: "Entry and exit spot icon"
   entry_only: "Entry spot icon"
   exit_only: "Exit spot icon"
-  rest: "Rest spot icon"
-  emergency: "Emergency exit spot icon"
+  rest: "Rest stop icon"
+  emergency: "Emergency landing spot icon"
+  no_entry: "No entry spot icon"
+  generic: "Spot icon"
 
 # Layer controls
 layers:
   entry_exit_spots: "Entry & Exit Spots"
   entry_only_spots: "Entry Only Spots"
   exit_only_spots: "Exit Only Spots"
-  rest_spots: "Rest Spots"
-  emergency_spots: "Emergency Exit Spots"
+  rest_spots: "Rest Stops"
+  emergency_spots: "Emergency Landing Spots"
   no_entry_spots: "No Entry Spots"
-  event_notices: "Event Notices"
+  event_notices: "Waterway Event Notices"
   obstacles: "Obstacles"
   protected_areas: "Protected Areas"
 
@@ -78,7 +90,7 @@ actions:
   copy: "Copy"
   copy_gps: "Copy GPS to clipboard"
   copy_address: "Copy approx. address to clipboard"
-  navigate: "Navigate To"
+  navigate: "Get directions"
   back_to_map: "Back to map"
 
 # Obstacles
@@ -98,9 +110,9 @@ protected_areas:
 
 # Event notices
 event_notices:
-  title: "Event Notices"
-  waterway_notices: "Event Notices"
-  no_notices: "There are presently no event notices for this waterway"
+  title: "Waterway Event Notices"
+  waterway_notices: "Waterway Event Notices"
+  no_notices: "There are presently no waterway event notices for this waterway."
   approx_start_date: "Approx. Start Date"
   approx_end_date: "Approx. End Date"
   affected_area: "Area affected by a waterway event notice"
@@ -116,7 +128,7 @@ waterways:
 # API page
 api:
   title: "Data Download / API"
-  intro: "All of Paddel Buch's data is available here for download and reuse under the terms described in the"
+  intro: "All of Paddel Buch's data is available here for download and reuse under the terms described on the"
   intro_link_text: "Data Licensing"
   intro_suffix: "page."
   intro_json: "Data is published as JSON files which are updated automatically when Paddel Buch's data is changed. German and English data is available in separate files, which can be joined using their slug fields."
@@ -137,8 +149,8 @@ api:
   protected_areas: "Protected Areas"
   waterways: "Waterways"
   waterway_event_notices: "Waterway Event Notices"
-  event_notices: "Event Notices"
-  data_license_types: "Data Licenses Types"
+  event_notices: "Waterway Event Notices"
+  data_license_types: "Data Licence Types"
   data_source_types: "Data Source Types"
   obstacle_types: "Obstacle Types"
   paddle_craft_types: "Paddle Craft Types"
@@ -152,20 +164,36 @@ map:
   spot_map_label: "Map showing the location of this spot"
   waterway_map_label: "Map showing this waterway"
   obstacle_map_label: "Map showing this obstacle"
-  notice_map_label: "Map showing this event notice"
+  notice_map_label: "Map showing this waterway event notice"
   spot_with_tips_label: "%{spot}, tips: %{tips}"
   spot_with_tips_generic: "Spot with tips"
   home_map_label: "Map of paddling spots"
   dashboard_map_label: "Map for the selected dashboard"
   marker_spot: "Spot: %{name}, %{type}"
   marker_no_entry: "No entry: %{name}"
-  marker_notice: "Waterway event: %{name}"
+  marker_notice: "Waterway event notice: %{name}"
   marker_obstacle: "Obstacle: %{name}"
   marker_spot_age: "Spot: %{name}, %{age}"
   in_view_toggle: "Items in map view (%{count})"
   in_view_capped: "Showing %{shown} of %{total}, nearest to the map centre first. Zoom in to see more."
   in_view_empty: "No items in map view."
   keyboard_hint: "Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items"
+  loading: "Loading map..."
+  loading_slow: "The map is loading slowly"
+  loading_slow_hint: "Please wait a moment longer, or try again."
+  loading_failed: "Map data could not be loaded"
+  loading_failed_hint: "Check your connection and try again."
+  loading_retry: "Try again"
+  filter_title: "Filters"
+  filter_close: "Close filters"
+  zoom_in: "Zoom in"
+  zoom_out: "Zoom out"
+  popup_close: "Close popup"
+  locate_title: "Show my location"
+  locate_outside: "You seem to be outside the boundaries of the map"
+  improve_map: "Improve this map"
+  leaflet_title: "A JavaScript library for interactive maps"
+  osm_contributors: "OpenStreetMap contributors"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:
@@ -194,6 +222,10 @@ search:
   busy: "Search is very busy right now"
   busy_hint: "Please try again in a few seconds."
   retry_label: "Try again"
+  results_label: "Search results"
+  results_close: "Close and clear search"
+  show_on_map: "Show on map"
+  hidden_by_filters: "%{count} more hidden by the filters"
 
 # Error pages
 errors:
@@ -203,8 +235,8 @@ errors:
 
 # Date formats
 date:
-  format: "%d/%m/%Y"
-  format_long: "%d %B %Y"
+  format: "%d %b %Y"
+  format_long: "%d %b %Y"
 
 # Dashboard page
 dashboards:
@@ -212,10 +244,10 @@ dashboards:
   description: "These visualisations show key information about the current overall quality of the contents of the Paddel Buch database."
   freshness:
     name: "Waterway Freshness"
-    description: "How recently spots for each waterway were updated. Calculated using the median spot based on the <code>updatedAt</code> field."
+    description: "How recently spots for each waterway were updated. Calculated as the median of the spots' <code>updatedAt</code> values."
     legend_title: "Median Age of Entries"
     fresh: "Fresh (≤ 2 years)"
-    aging: "Aging (2–5 years)"
+    aging: "Ageing (2–5 years)"
     stale: "Stale (> 5 years)"
     no_data: "No Spots"
     popup_spots: "Spots"
@@ -230,7 +262,7 @@ dashboards:
     protected_areas_title: "Protected Areas"
     paddle_craft_title: "Available Spots by Paddle Craft Type"
     data_source_title: "Entries by Data Source"
-    data_license_title: "Entries by Data License"
+    data_license_title: "Entries by Data Licence"
     with_portage: "Portage Route Available"
     without_portage: "No Portage Route Available"
     unknown_portage: "Unknown"
@@ -238,7 +270,7 @@ dashboards:
 
   coverage:
     name: "Waterway Coverage"
-    description: "How much of the length of each river or shore of each lake has spots."
+    description: "How much of each river's length, or each lake's shoreline, is covered by spots."
     legend_title: "Waterway Coverage"
     covered: "Covered (within 5 km)"
     not_covered: "Not Covered"
@@ -247,7 +279,7 @@ dashboards:
     name: "Spot Freshness"
     description: "How recently each individual spot which is available for paddlers to use was updated."
     fresh: "Fresh (≤ 2 years)"
-    aging: "Aging (2–5 years)"
+    aging: "Ageing (2–5 years)"
     stale: "Stale (> 5 years)"
     chart_title: "Spot Freshness"
     popup_age: "Age"

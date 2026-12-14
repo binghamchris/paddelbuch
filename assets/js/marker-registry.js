@@ -43,6 +43,16 @@
   }
 
   /**
+   * The entry for a slug, or null.
+   *
+   * @param {string} slug
+   * @returns {{marker: L.Marker, metadata: Object}|null}
+   */
+  function get(slug) {
+    return entries.hasOwnProperty(slug) ? entries[slug] : null;
+  }
+
+  /**
    * Iterate over all registered entries.
    *
    * @param {Function} callback - function(slug, marker, metadata)
@@ -69,6 +79,7 @@
   global.PaddelbuchMarkerRegistry = {
     register: register,
     has: has,
+    get: get,
     forEach: forEach,
     size: size
   };

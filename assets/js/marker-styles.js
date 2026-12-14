@@ -11,7 +11,7 @@
  * - 'nur-einstieg' (Entry Only)
  * - 'nur-ausstieg' (Exit Only)
  * - 'rasthalte' (Rest)
- * - 'notauswasserungsstelle' (Emergency Exit)
+ * - 'notauswasserungsstelle' (Emergency Landing)
  * - Rejected spots use 'no-entry' marker
  */
 

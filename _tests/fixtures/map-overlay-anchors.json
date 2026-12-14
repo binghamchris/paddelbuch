@@ -1,0 +1,170 @@
+{
+  "_comment": "Where each overlay drawn over (or beside) a map belongs. Read by _tests/browser/map-overlay-layout.browser.spec.js (bounding boxes) and _tests/unit/map-overlay-cascade.test.js (the CSS rules that place them). The table in docs/frontend.md (Map overlay layout) says the same in words: change both when a layout change is intended.",
+  "gapPx": 10,
+  "tolerancePx": 3,
+  "sheetMaxWidthPx": 767.98,
+  "overlays": {
+    "filterButton": {
+      "selector": ".filter-panel",
+      "anchor": "map-top-left",
+      "interactive": ".filter-panel-toggle",
+      "doc": "Top-left corner of the map, 10 px in."
+    },
+    "searchBox": {
+      "selector": ".search-control",
+      "anchor": "right-of-filter-button",
+      "interactive": "#spot-search-input",
+      "doc": "Right of the filter button, 10 px apart, same top (home map only)."
+    },
+    "keyboardHint": {
+      "selector": ".map-keyboard-hint-text",
+      "anchor": "below-top-left-controls",
+      "doc": "10 px below the lowest top-left control, left-aligned with them; the map's top-left corner when there is none (dashboards); beside the open filter panel at the top on screens 768 px and wider."
+    },
+    "itemsList": {
+      "selector": ".markers-in-view",
+      "anchor": "map-top-centre",
+      "interactive": ".markers-in-view-toggle",
+      "doc": "Centred at the top of the map, 10 px down; shown only while it has keyboard focus."
+    },
+    "locate": {
+      "selector": ".leaflet-control-locate",
+      "anchor": "above-zoom",
+      "interactive": ".leaflet-control-locate a, .leaflet-control-locate button",
+      "doc": "Bottom-right, 10 px above the zoom buttons (home and detail pages)."
+    },
+    "zoom": {
+      "selector": ".leaflet-control-zoom",
+      "anchor": "above-attribution",
+      "interactive": ".leaflet-control-zoom-in",
+      "doc": "Bottom-right, 10 px in from the right, 10 px above the attribution."
+    },
+    "attribution": {
+      "selector": ".leaflet-control-attribution",
+      "anchor": "map-bottom-right",
+      "doc": "Bottom-right corner of the map, no margin."
+    },
+    "loadingNotice": {
+      "selector": ".map-loading-inner",
+      "anchor": "map-centre",
+      "doc": "Centred in the map (C14)."
+    },
+    "searchNotice": {
+      "selector": ".map-search-notice-inner",
+      "anchor": "map-centre",
+      "interactive": ".map-search-notice-clear",
+      "doc": "Centred in the map: no results, or search unavailable (PR #185, C08)."
+    },
+    "filterPanel": {
+      "selector": ".filter-panel.expanded",
+      "anchor": "filter-panel-open",
+      "interactive": ".filter-panel-toggle",
+      "doc": "Open on screens 768 px and wider: grows down and right from the filter button, ending at least 10 px above the map's bottom edge."
+    },
+    "filterSheet": {
+      "selector": ".filter-panel.expanded .filter-panel-content",
+      "anchor": "viewport-bottom-sheet",
+      "interactive": ".filter-panel-close",
+      "doc": "Open on phones (below 768 px): full width at the bottom of the window, at most 55% of its height (C10)."
+    },
+    "resultsPane": {
+      "selector": "#search-results-pane",
+      "page": true,
+      "anchor": "details-pane-column",
+      "interactive": ".search-results-close",
+      "doc": "Where a details pane would be: right of the map, full height, 4/12 of the width from 1200 px and 5/12 from 992 px; below the map under 992 px (C08)."
+    },
+    "popup": {
+      "selector": ".leaflet-popup-content-wrapper",
+      "anchor": "inside-map",
+      "interactive": ".leaflet-popup-content a, .leaflet-popup-content button",
+      "doc": "Anywhere inside the map, clear of the controls (filter-panel.js pans it)."
+    }
+  },
+  "allowedOverlaps": [
+    {
+      "pair": [
+        "itemsList",
+        "filterButton"
+      ],
+      "reason": "Where the map is narrow (phones, 200% zoom) the centred list is wider than the gap beside the top-left controls. It shows only while keyboard focus is inside it, so the controls under it cannot be operated from the keyboard at the same time, and it sits above them by design (z-index 1001)."
+    },
+    {
+      "pair": [
+        "itemsList",
+        "searchBox"
+      ],
+      "reason": "As itemsList/filterButton: open, the list grows down to 10 px above the map's bottom edge, over the bottom-right controls, only while it has keyboard focus."
+    },
+    {
+      "pair": [
+        "itemsList",
+        "zoom"
+      ],
+      "reason": "As itemsList/filterButton: open, the list grows down to 10 px above the map's bottom edge, over the bottom-right controls, only while it has keyboard focus."
+    },
+    {
+      "pair": [
+        "itemsList",
+        "locate"
+      ],
+      "reason": "As itemsList/filterButton: open, the list grows down to 10 px above the map's bottom edge, over the bottom-right controls, only while it has keyboard focus."
+    },
+    {
+      "pair": [
+        "itemsList",
+        "attribution"
+      ],
+      "reason": "As itemsList/filterButton: open, the list grows down to 10 px above the map's bottom edge, over the bottom-right controls, only while it has keyboard focus."
+    },
+    {
+      "pair": [
+        "popup",
+        "zoom"
+      ],
+      "reason": "Leaflet keeps an open popup inside the map; on short maps it can reach the bottom-right controls, which stay above it (z-index 1000 over the popup pane's 700). The popup's own links must still be uncovered (checked)."
+    },
+    {
+      "pair": [
+        "popup",
+        "locate"
+      ],
+      "reason": "Leaflet keeps an open popup inside the map; on short maps it can reach the bottom-right controls, which stay above it (z-index 1000 over the popup pane's 700). The popup's own links must still be uncovered (checked)."
+    },
+    {
+      "pair": [
+        "popup",
+        "attribution"
+      ],
+      "reason": "Leaflet keeps an open popup inside the map; on short maps it can reach the bottom-right controls, which stay above it (z-index 1000 over the popup pane's 700). The popup's own links must still be uncovered (checked)."
+    },
+    {
+      "pair": [
+        "filterSheet",
+        "zoom"
+      ],
+      "reason": "On phones the open filter sheet covers the bottom of the map, bottom-right controls included, by design (C10: the corner is raised to z-index 1001 so the sheet is drawn over them). The sheet has its own close button."
+    },
+    {
+      "pair": [
+        "filterSheet",
+        "locate"
+      ],
+      "reason": "On phones the open filter sheet covers the bottom of the map, bottom-right controls included, by design (C10: the corner is raised to z-index 1001 so the sheet is drawn over them). The sheet has its own close button."
+    },
+    {
+      "pair": [
+        "filterSheet",
+        "attribution"
+      ],
+      "reason": "On phones the open filter sheet covers the bottom of the map, bottom-right controls included, by design (C10: the corner is raised to z-index 1001 so the sheet is drawn over them). The sheet has its own close button."
+    }
+  ],
+  "knownIssues": [
+    {
+      "problem": "^popup (clipped by the map|a\\.popup-btn (covered at .*by nothing|focus ring clipped))",
+      "maxViewportWidth": 400,
+      "reason": "Popups are bound with maxWidth 350 (layer-control.js), so with Leaflet's padding a popup is about 397 px wide, wider than a 390 px phone map, and its left or right edge is cut off. On dev before PR #187 as well; not a layout regression. Follow-up: cap the popup width on phones."
+    }
+  ]
+}

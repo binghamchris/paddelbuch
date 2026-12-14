@@ -167,6 +167,14 @@ Resources:
                 - key: Cache-Control
                   value: public, max-age=2592000, s-maxage=2592000, immutable
         - SearchCspHostEffective: !If [IsSearchDisabled, "", !Ref SearchApiCspHost]
+      # Rules apply top down. Production first redirects the apex domain to www.
+      # Every stage then serves the site's own 404 page for a path with no file.
+      # Status "404-200" is Amplify's 404 *rewrite*: the URL stays and the
+      # response is the target's body with HTTP 404, only when no file matches,
+      # so pages, /api/*.json, tiles, assets and the sitemap are untouched.
+      # Status "404" is the 404 *redirect* (302 to the target, which answers
+      # 200: a soft 404), so do not use it here. /en/ paths come first so
+      # English visitors get the English page.
       CustomRules:
         !If
           - IsProduction
@@ -181,7 +189,18 @@ Resources:
                   - "."
                   - - https://www
                     - Ref: AppDomainName
-          - !Ref AWS::NoValue
+            - Source: /en/<*>
+              Status: "404-200"
+              Target: /en/404.html
+            - Source: /<*>
+              Status: "404-200"
+              Target: /404.html
+          - - Source: /en/<*>
+              Status: "404-200"
+              Target: /en/404.html
+            - Source: /<*>
+              Status: "404-200"
+              Target: /404.html
       Description:
         Ref: AppDescription
       EnableBranchAutoDeletion: False

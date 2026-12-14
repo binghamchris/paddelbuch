@@ -15,14 +15,14 @@ const fc = require('fast-check');
  */
 const strings = {
   de: {
-    portageLabel: 'Umtragen möglich',
+    portageLabel: 'Portage möglich',
     yes: 'Ja',
     no: 'Nein',
     unknown: 'Unbekannt',
     moreDetails: 'Weitere Details'
   },
   en: {
-    portageLabel: 'Portage possible',
+    portageLabel: 'Portage Possible',
     yes: 'Yes',
     no: 'No',
     unknown: 'Unknown',
@@ -348,7 +348,7 @@ describe('Obstacle Popup Content - Property 9', () => {
       const obstacle = { name: 'Test', slug: 'test', isPortagePossible: true };
       const popupContent = generateObstaclePopupContent(obstacle, 'de');
       
-      expect(popupContent.portageLabel).toBe('Umtragen möglich');
+      expect(popupContent.portageLabel).toBe('Portage möglich');
       expect(popupContent.portageStatus).toBe('Ja');
     });
 
@@ -356,7 +356,7 @@ describe('Obstacle Popup Content - Property 9', () => {
       const obstacle = { name: 'Test', slug: 'test', isPortagePossible: true };
       const popupContent = generateObstaclePopupContent(obstacle, 'en');
       
-      expect(popupContent.portageLabel).toBe('Portage possible');
+      expect(popupContent.portageLabel).toBe('Portage Possible');
       expect(popupContent.portageStatus).toBe('Yes');
     });
 
@@ -364,7 +364,7 @@ describe('Obstacle Popup Content - Property 9', () => {
       const obstacle = { name: 'Test', slug: 'test', isPortagePossible: true };
       const popupContent = generateObstaclePopupContent(obstacle, 'fr');
       
-      expect(popupContent.portageLabel).toBe('Umtragen möglich');
+      expect(popupContent.portageLabel).toBe('Portage möglich');
       expect(popupContent.portageStatus).toBe('Ja');
     });
   });

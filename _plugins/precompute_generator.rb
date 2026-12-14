@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'name_sort'
+
 require 'json'
 require 'yaml'
 
@@ -30,6 +32,16 @@ module Jekyll
       'hardshell'               => { icon: '/assets/images/icons/hardshell-dark.svg', iconOnly: true }
     }.freeze
 
+    # Spot type filter options, in display order: slug -> key under spot_types
+    # in _i18n/<locale>.yml.
+    SPOT_TYPE_I18N_KEYS = {
+      'einstieg-ausstieg' => 'entry_exit',
+      'nur-einstieg' => 'entry_only',
+      'nur-ausstieg' => 'exit_only',
+      'rasthalte' => 'rest',
+      'notauswasserungsstelle' => 'emergency'
+    }.freeze
+
     def generate(site)
       locale = site.config['lang'] || site.config['default_lang'] || 'de'
       default_lang = site.config['default_lang'] || 'de'
@@ -58,14 +70,14 @@ module Jekyll
         .select { |w| w['locale'] == locale && w['paddlingEnvironmentType_slug'] == 'see' && w['showInMenu'] == true }
         .sort_by { |w| -(w['area'] || 0) }
         .first(10)
-        .sort_by { |w| w['name'].to_s.downcase }
+        .sort_by { |w| NameSort.key(w['name']) }
 
       # Top 10 rivers by length, then sorted alphabetically
       site.data['nav_top_rivers'] = waterways
         .select { |w| w['locale'] == locale && w['paddlingEnvironmentType_slug'] == 'fluss' && w['showInMenu'] == true && w['navigableByPaddlers'] != false }
         .sort_by { |w| -(w['length'] || 0) }
         .first(10)
-        .sort_by { |w| w['name'].to_s.downcase }
+        .sort_by { |w| NameSort.key(w['name']) }
 
       # Static pages for menus
       static_pages = site.data['static_pages'] || []
@@ -140,22 +152,11 @@ module Jekyll
         'notauswasserungsstelle' => { icon: '/assets/images/icons/emergency-light.svg', colorClass: 'otherspot' }
       }
 
-      spot_type_options = if locale == 'en'
-        [
-          { slug: 'einstieg-ausstieg', label: 'Entry & Exit Spots' },
-          { slug: 'nur-einstieg', label: 'Entry Only Spots' },
-          { slug: 'nur-ausstieg', label: 'Exit Only Spots' },
-          { slug: 'rasthalte', label: 'Rest Spots' },
-          { slug: 'notauswasserungsstelle', label: 'Emergency Exit Spots' }
-        ]
-      else
-        [
-          { slug: 'einstieg-ausstieg', label: 'Ein-/Ausstiegsorte' },
-          { slug: 'nur-einstieg', label: 'Einstiegsorte' },
-          { slug: 'nur-ausstieg', label: 'Ausstiegsorte' },
-          { slug: 'rasthalte', label: 'Rasthalte' },
-          { slug: 'notauswasserungsstelle', label: 'Notauswasserungsstelle' }
-        ]
+      # Labels from _i18n/<locale>.yml (spot_types.*), the single source of truth.
+      i18n = load_i18n(site, locale)
+      spot_type_i18n = i18n['spot_types'].is_a?(Hash) ? i18n['spot_types'] : {}
+      spot_type_options = SPOT_TYPE_I18N_KEYS.map do |slug, key|
+        { slug: slug, label: spot_type_i18n[key] || slug }
       end
 
       # Merge icon and colorClass metadata into each spot type option
@@ -167,11 +168,13 @@ module Jekyll
         opt[:colorClass] = meta[:colorClass]
       end
 
-      layer_labels = if locale == 'en'
-        { noEntry: 'No Entry Spots', eventNotices: 'Event Notices', obstacles: 'Obstacles', protectedAreas: 'Protected Areas' }
-      else
-        { noEntry: 'Keine Zutritt Orte', eventNotices: 'Gewässerereignisse', obstacles: 'Hindernisse', protectedAreas: 'Schutzgebiete' }
-      end
+      layers_i18n = i18n['layers'].is_a?(Hash) ? i18n['layers'] : {}
+      layer_labels = {
+        noEntry: layers_i18n['no_entry_spots'],
+        eventNotices: layers_i18n['event_notices'],
+        obstacles: layers_i18n['obstacles'],
+        protectedAreas: layers_i18n['protected_areas']
+      }
 
       map_data_config = {
         locale: locale,
@@ -232,13 +235,24 @@ module Jekyll
 
       # Accessible-label templates, resolved from the i18n single source of truth
       # (_i18n/<locale>.yml, keys map.spot_with_tips_label / map.spot_with_tips_generic).
-      map_i18n = load_map_i18n(site, locale)
+      map_i18n = i18n['map'].is_a?(Hash) ? i18n['map'] : {}
+
+      # Localised spot type names from the spot type data (the same names the
+      # detail pages show), for the spot popups and search results.
+      spot_type_names = {}
+      (site.data.dig('types', 'spot_types') || []).each do |st|
+        next unless st['locale'].nil? || st['locale'] == locale
+
+        raw = st[name_key]
+        spot_type_names[st['slug']] = raw unless raw.nil? || raw.to_s.strip.empty?
+      end
 
       layer_control_config = {
         currentLocale: locale,
         localePrefix: locale_prefix,
         protectedAreaTypeNames: pa_names,
         spotTipTypeNames: tip_names,
+        spotTypeNames: spot_type_names,
         spotWithTipsLabel: map_i18n['spot_with_tips_label'],
         spotWithTipsGeneric: map_i18n['spot_with_tips_generic']
       }
@@ -248,18 +262,17 @@ module Jekyll
       site.data['layer_control_config_json'] = ScriptSafeJson.generate(layer_control_config)
     end
 
-    # Reads the `map` section of _i18n/<locale>.yml so build-time config can carry
-    # localised accessible-label templates to the client. Returns {} on any failure
-    # so a missing/malformed file degrades gracefully.
-    def load_map_i18n(site, locale)
+    # Reads _i18n/<locale>.yml so build-time config can carry localised labels
+    # (filter and layer labels, accessible-label templates) to the client.
+    # Returns {} on any failure so a missing/malformed file degrades gracefully.
+    def load_i18n(site, locale)
       path = File.join(site.source, '_i18n', "#{locale}.yml")
       return {} unless File.readable?(path)
 
       data = YAML.safe_load(File.read(path)) || {}
-      map_section = data['map']
-      map_section.is_a?(Hash) ? map_section : {}
+      data.is_a?(Hash) ? data : {}
     rescue StandardError => e
-      Jekyll.logger.warn 'PrecomputeGenerator:', "Could not load _i18n/#{locale}.yml map labels: #{e.message}"
+      Jekyll.logger.warn 'PrecomputeGenerator:', "Could not load _i18n/#{locale}.yml: #{e.message}"
       {}
     end
   end

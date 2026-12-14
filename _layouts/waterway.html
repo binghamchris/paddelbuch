@@ -24,7 +24,7 @@ pageName: waterway-details
   <div class="row">
     <!-- Map Column (8 cols on large screens) -->
     <div class="col-lg-8 p-0">
-      <div id="waterway-map" class="map" role="region" aria-label="{% t map.waterway_map_label %}"></div>
+      <div id="waterway-map" class="map" role="region" aria-label="{% t map.waterway_map_label %}">{% include map-loading.html %}</div>
     </div>
     
     <!-- Details Panel (4 cols on large screens) -->
@@ -54,6 +54,7 @@ pageName: waterway-details
 </script>
 <script src="{{ '/assets/js/map-a11y.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/markers-in-view.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/map-loading.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/paddelbuch-map.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/waterway-map.js' | relative_url }}"></script>
 

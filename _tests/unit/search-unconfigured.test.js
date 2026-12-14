@@ -71,7 +71,11 @@ const SAFE_ARGS = {
   _failureMessage: [{ retryable: false, kind: 'quotaExhausted' }, null, new Date()],
   // Analytics value builder. Must be safe unconfigured, because it runs on the success path
   // of a search and an unconfigured module is a state in which searches still fail.
-  _formatSearchEventValue: ['parkplatz', 429]
+  _formatSearchEventValue: ['parkplatz', 429],
+  // Session state (C11): read and re-apply the term; both must be no-ops here.
+  getQuery: [],
+  restoreQuery: ['parkplatz', function() {}],
+  _removeLegacyEntriesForTest: []
 };
 
 describe('the search module when unconfigured', () => {

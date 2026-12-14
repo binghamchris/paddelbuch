@@ -24,6 +24,13 @@ module Jekyll
     priority :low
 
     LOCALES = ['de', 'en'].freeze
+
+    # Bump when the generator writes different files for the same data, so a
+    # cache from an older generator is rebuilt: Amplify keeps _data/ (and so
+    # _data/.api_cache/) between builds. 2: dimension files use the row of
+    # their own locale.
+    CACHE_FORMAT = '2'
+    CACHE_FORMAT_FILE = 'FORMAT'
     
     # Fact tables configuration
     FACT_TABLES = {
@@ -86,7 +93,7 @@ module Jekyll
 
       # Attempt cache hit when data hasn't changed
       cache_hit = false
-      if !data_changed && cache_available?(cache_dir)
+      if !data_changed && cache_available?(cache_dir) && cache_format_current?(cache_dir)
         begin
           load_api_from_cache(site, cache_dir)
           cache_hit = true
@@ -108,6 +115,7 @@ module Jekyll
       # Full generation with cache writing
       @cache_dir = cache_dir
       clear_cache(cache_dir)
+      File.write(File.join(cache_dir, CACHE_FORMAT_FILE), CACHE_FORMAT)
 
       @last_updates = {}
       @timestamp_cache = {}
@@ -121,6 +129,11 @@ module Jekyll
     end
 
     private
+
+    def cache_format_current?(cache_dir)
+      path = File.join(cache_dir, CACHE_FORMAT_FILE)
+      File.file?(path) && File.read(path).strip == CACHE_FORMAT
+    end
 
     # Mapping from fact table keys to their transformer method names
     FACT_TABLE_TRANSFORMERS = {
@@ -256,11 +269,21 @@ module Jekyll
       return [] unless data
 
       if data.is_a?(Array)
-        seen = {}
-        data.each_with_object([]) do |item, result|
+        # The type data holds one row per slug and locale. Take the row of this
+        # file's locale, so `*-en.json` carries the English description, summaryUrl
+        # and fullTextUrl; a slug without such a row falls back to its first row.
+        # Slugs keep the order of their first appearance, and the entry keys
+        # their legacy order.
+        rows = {}
+        data.each do |item|
           slug = item['slug']
-          next if seen[slug]
-          seen[slug] = true
+          if !rows.key?(slug)
+            rows[slug] = item
+          elsif item['locale'] == locale && rows[slug]['locale'] != locale
+            rows[slug] = item
+          end
+        end
+        rows.each_with_object([]) do |(slug, item), result|
           entry = {
             'slug' => slug,
             'name' => item["name_#{locale}"] || item['name'],

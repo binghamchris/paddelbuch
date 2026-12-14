@@ -1,0 +1,7 @@
+{% comment %}
+  Map loading notice (UX C14). Rendered inside a map container so it shows
+  from the first paint, before any script has loaded; assets/js/map-loading.js
+  adopts it, hides it once the first view has loaded, and turns it into a
+  "slow" or "failed" note with a retry button when needed. An overlay
+  (_sass/components/_map.scss), so nothing moves when it goes.
+{% endcomment %}<div class="map-loading" data-map-loading><div class="map-loading-inner" role="status" aria-live="polite"><p class="map-loading-title">{% t map.loading %}</p><p class="map-loading-hint" hidden></p><button type="button" class="map-loading-retry" hidden>{% t map.loading_retry %}</button></div></div>

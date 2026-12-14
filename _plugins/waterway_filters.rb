@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'name_sort'
+
 # Custom Liquid filters for waterway menu sorting and limiting
 # Implements Property 5: Waterway Menu Sorting and Limiting
 # Implements Property 6: Waterway List Alphabetical Sorting
@@ -16,7 +18,7 @@ module Jekyll
         .select { |w| w['locale'] == locale && w['paddlingEnvironmentType_slug'] == 'see' && w['showInMenu'] == true && w['navigableByPaddlers'] != false }
         .sort_by { |w| -(w['area'] || 0) }
         .first(limit)
-        .sort_by { |w| w['name'].to_s.downcase }
+        .sort_by { |w| NameSort.key(w['name']) }
     end
     
     # Get top N rivers sorted by length (descending)
@@ -28,7 +30,7 @@ module Jekyll
         .select { |w| w['locale'] == locale && w['paddlingEnvironmentType_slug'] == 'fluss' && w['showInMenu'] == true && w['navigableByPaddlers'] != false }
         .sort_by { |w| -(w['length'] || 0) }
         .first(limit)
-        .sort_by { |w| w['name'].to_s.downcase }
+        .sort_by { |w| NameSort.key(w['name']) }
     end
     
     # Sort waterways alphabetically by name (ascending)
@@ -37,7 +39,7 @@ module Jekyll
     def sort_waterways_alphabetically(waterways)
       return [] if waterways.nil? || waterways.empty?
       
-      waterways.sort_by { |w| w['name'].to_s.downcase }
+      waterways.sort_by { |w| NameSort.key(w['name']) }
     end
     
     # Get all lakes for a locale, sorted alphabetically by name
@@ -49,7 +51,7 @@ module Jekyll
       
       waterways
         .select { |w| w['locale'] == locale && w['paddlingEnvironmentType_slug'] == 'see' && w['navigableByPaddlers'] != false }
-        .sort_by { |w| w['name'].to_s.downcase }
+        .sort_by { |w| NameSort.key(w['name']) }
     end
     
     # Get all rivers for a locale, sorted alphabetically by name
@@ -61,7 +63,7 @@ module Jekyll
       
       waterways
         .select { |w| w['locale'] == locale && w['paddlingEnvironmentType_slug'] == 'fluss' && w['navigableByPaddlers'] != false }
-        .sort_by { |w| w['name'].to_s.downcase }
+        .sort_by { |w| NameSort.key(w['name']) }
     end
   end
 end
