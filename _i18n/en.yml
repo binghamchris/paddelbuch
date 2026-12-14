@@ -61,7 +61,7 @@ layers:
   rest_spots: "Rest Spots"
   emergency_spots: "Emergency Exit Spots"
   no_entry_spots: "No Entry Spots"
-  event_notices: "Event Notices"
+  event_notices: "Waterway Event Notices"
   obstacles: "Obstacles"
   protected_areas: "Protected Areas"
 
@@ -108,9 +108,9 @@ protected_areas:
 
 # Event notices
 event_notices:
-  title: "Event Notices"
-  waterway_notices: "Event Notices"
-  no_notices: "There are presently no event notices for this waterway"
+  title: "Waterway Event Notices"
+  waterway_notices: "Waterway Event Notices"
+  no_notices: "There are presently no waterway event notices for this waterway."
   approx_start_date: "Approx. Start Date"
   approx_end_date: "Approx. End Date"
   affected_area: "Area affected by a waterway event notice"
@@ -147,8 +147,8 @@ api:
   protected_areas: "Protected Areas"
   waterways: "Waterways"
   waterway_event_notices: "Waterway Event Notices"
-  event_notices: "Event Notices"
-  data_license_types: "Data Licenses Types"
+  event_notices: "Waterway Event Notices"
+  data_license_types: "Data Licence Types"
   data_source_types: "Data Source Types"
   obstacle_types: "Obstacle Types"
   paddle_craft_types: "Paddle Craft Types"
@@ -162,7 +162,7 @@ map:
   spot_map_label: "Map showing the location of this spot"
   waterway_map_label: "Map showing this waterway"
   obstacle_map_label: "Map showing this obstacle"
-  notice_map_label: "Map showing this event notice"
+  notice_map_label: "Map showing this waterway event notice"
   spot_with_tips_label: "%{spot}, tips: %{tips}"
   spot_with_tips_generic: "Spot with tips"
   home_map_label: "Map of paddling spots"

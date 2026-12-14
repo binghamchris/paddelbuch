@@ -110,10 +110,10 @@ protected_areas:
 event_notices:
   title: "Gewässerereignisse"
   waterway_notices: "Gewässerereignisse"
-  no_notices: "Zurzeit gibt es keine Veranstaltungshinweise für diese Gewässer"
+  no_notices: "Zurzeit gibt es keine Gewässerereignisse für dieses Gewässer."
   approx_start_date: "Ungefähres Startdatum"
   approx_end_date: "Ungefähres Enddatum"
-  affected_area: "Von einer Meldung über ein Wasserstraßenereignis betroffenes Gebiet"
+  affected_area: "Von einem Gewässerereignis betroffenes Gebiet"
 
 # Waterways
 waterways:
