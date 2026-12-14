@@ -78,8 +78,8 @@ describe('Bug Condition Exploration -- Spot Popup Design (Property 1)', () => {
     expect(htmlDe).not.toContain('clipboard-cell-popup');
   });
 
-  test('navigate button text is "Navigate To" / "Navigieren zu"', () => {
-    expect(htmlDe).toContain('Navigieren zu');
-    expect(htmlEn).toContain('Navigate To');
+  test('navigate button text is "Get directions" / "Route planen"', () => {
+    expect(htmlDe).toContain('Route planen');
+    expect(htmlEn).toContain('Get directions');
   });
 });

@@ -26,14 +26,19 @@ module Jekyll
       'static_pages' => { data_key: 'static_pages', page_name: 'static-page' }
     }.freeze
 
-    # Icon name and alt text mappings for all spot types
+    # Icon name and alt text mappings for all spot types. The alt texts are
+    # copies of spot_icons.* in _i18n/<locale>.yml (i18n_key);
+    # spec/plugins/language_consistency_spec.rb fails when they differ.
     SPOT_ICON_MAP = {
-      'einstieg-ausstieg' => { name: 'entryexit', alt_de: 'Ein-/Ausstiegsorte Symbol', alt_en: 'Entry and exit spot icon' },
-      'nur-einstieg'      => { name: 'entry',     alt_de: 'Einstiegsorte Symbol',       alt_en: 'Entry spot icon' },
-      'nur-ausstieg'      => { name: 'exit',      alt_de: 'Ausstiegsorte Symbol',       alt_en: 'Exit spot icon' },
-      'rasthalte'         => { name: 'rest',       alt_de: 'Rasthalte Symbol',           alt_en: 'Rest spot icon' },
-      'notauswasserungsstelle' => { name: 'emergency', alt_de: 'Notauswasserungsstelle Symbol', alt_en: 'Emergency exit spot icon' }
+      'einstieg-ausstieg' => { name: 'entryexit', i18n_key: 'entry_exit', alt_de: 'Symbol Ein-/Ausstiegsort', alt_en: 'Entry and exit spot icon' },
+      'nur-einstieg'      => { name: 'entry',     i18n_key: 'entry_only', alt_de: 'Symbol Einstiegsort',       alt_en: 'Entry spot icon' },
+      'nur-ausstieg'      => { name: 'exit',      i18n_key: 'exit_only',  alt_de: 'Symbol Ausstiegsort',       alt_en: 'Exit spot icon' },
+      'rasthalte'         => { name: 'rest',      i18n_key: 'rest',       alt_de: 'Symbol Rasthalte',          alt_en: 'Rest spot icon' },
+      'notauswasserungsstelle' => { name: 'emergency', i18n_key: 'emergency', alt_de: 'Symbol Notauswasserungsstelle', alt_en: 'Emergency exit spot icon' }
     }.freeze
+
+    # Alt text of the no-entry icon (spot_icons.no_entry in _i18n)
+    NO_ENTRY_ICON_ALT = { 'de' => 'Symbol Ort ohne Zutritt', 'en' => 'No entry spot icon' }.freeze
 
     def generate(site)
       @site = site
@@ -336,7 +341,7 @@ module Jekyll
     # Resolve spot icon filename and alt text based on type slug and rejected status
     def resolve_spot_icon(type_slug, is_rejected, locale)
       if is_rejected
-        { name: 'noentry', alt: locale == 'en' ? 'No entry spot icon' : 'Kein Zutritt Symbol' }
+        { name: 'noentry', alt: NO_ENTRY_ICON_ALT[locale == 'en' ? 'en' : 'de'] }
       else
         entry = SPOT_ICON_MAP[type_slug] || SPOT_ICON_MAP['einstieg-ausstieg']
         { name: entry[:name], alt: locale == 'en' ? entry[:alt_en] : entry[:alt_de] }

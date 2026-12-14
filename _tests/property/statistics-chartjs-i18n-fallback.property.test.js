@@ -19,11 +19,11 @@ var path = require('path');
 
 var GERMAN_DEFAULTS = {
   name: 'Statistiken',
-  description: 'Übersicht über den Inhalt der Paddel Buch Datenbank.',
+  description: 'Übersicht über den Inhalt der Paddel-Buch-Datenbank.',
   spots_title: 'Einstiegsorte',
   obstacles_title: 'Hindernisse',
   protected_areas_title: 'Schutzgebiete',
-  paddle_craft_title: 'Verfügbare Einstiegsorte nach Paddelboot-Typ',
+  paddle_craft_title: 'Verfügbare Einstiegsorte nach Paddelboottyp',
   data_source_title: 'Einträge nach Datenquelle',
   data_license_title: 'Einträge nach Datenlizenz',
   with_portage: 'Mit Portage-Route',

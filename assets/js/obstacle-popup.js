@@ -17,14 +17,14 @@
    */
   var strings = {
     de: {
-      portageLabel: 'Umtragen möglich',
+      portageLabel: 'Portage möglich',
       yes: 'Ja',
       no: 'Nein',
       unknown: 'Unbekannt',
       moreDetails: 'Weitere Details'
     },
     en: {
-      portageLabel: 'Portage possible',
+      portageLabel: 'Portage Possible',
       yes: 'Yes',
       no: 'No',
       unknown: 'Unknown',
@@ -72,7 +72,7 @@
     
     // Portage possibility status in a table -- matches Gatsby's table layout
     html += '<table><tbody>';
-    html += '<tr><th>' + localeStrings.portageLabel + ':</th>';
+    html += '<tr><th>' + localeStrings.portageLabel + '</th>';
     html += '<td>' + getPortageStatus(obstacle, locale) + '</td></tr>';
     html += '</tbody></table>';
     

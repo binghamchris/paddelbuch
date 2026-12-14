@@ -21,7 +21,13 @@ end
 
 RSpec.describe 'PrecomputeGenerator properties' do
   # Helper: create a minimal Jekyll site with data for PrecomputeGenerator
+  # The labels come from the real _i18n files (the generator's single source).
+  REPO_I18N_DIR = File.expand_path('../../_i18n', __dir__)
+  I18N = %w[de en].to_h { |l| [l, YAML.safe_load(File.read(File.join(REPO_I18N_DIR, "#{l}.yml")))] }
+
   def build_site(tmpdir, lang: 'de', default_lang: 'de')
+    FileUtils.mkdir_p(File.join(tmpdir, '_i18n'))
+    FileUtils.cp(Dir[File.join(REPO_I18N_DIR, '*.yml')], File.join(tmpdir, '_i18n'))
     config = Jekyll.configuration(
       'source' => tmpdir,
       'destination' => File.join(tmpdir, '_site'),
@@ -252,41 +258,23 @@ RSpec.describe 'PrecomputeGenerator properties' do
               'icon' => craft_meta[slug]['icon'], 'iconOnly' => craft_meta[slug]['iconOnly'] }
           end
 
-          expected_spot_options = if data[:locale] == 'en'
-            [
-              { 'slug' => 'einstieg-ausstieg', 'label' => 'Entry & Exit Spots',
-                'icon' => '/assets/images/icons/entryexit-light.svg', 'colorClass' => 'startingspot' },
-              { 'slug' => 'nur-einstieg', 'label' => 'Entry Only Spots',
-                'icon' => '/assets/images/icons/entry-light.svg', 'colorClass' => 'startingspot' },
-              { 'slug' => 'nur-ausstieg', 'label' => 'Exit Only Spots',
-                'icon' => '/assets/images/icons/exit-light.svg', 'colorClass' => 'otherspot' },
-              { 'slug' => 'rasthalte', 'label' => 'Rest Spots',
-                'icon' => '/assets/images/icons/rest-light.svg', 'colorClass' => 'otherspot' },
-              { 'slug' => 'notauswasserungsstelle', 'label' => 'Emergency Exit Spots',
-                'icon' => '/assets/images/icons/emergency-light.svg', 'colorClass' => 'otherspot' }
-            ]
-          else
-            [
-              { 'slug' => 'einstieg-ausstieg', 'label' => 'Ein-/Ausstiegsorte',
-                'icon' => '/assets/images/icons/entryexit-light.svg', 'colorClass' => 'startingspot' },
-              { 'slug' => 'nur-einstieg', 'label' => 'Einstiegsorte',
-                'icon' => '/assets/images/icons/entry-light.svg', 'colorClass' => 'startingspot' },
-              { 'slug' => 'nur-ausstieg', 'label' => 'Ausstiegsorte',
-                'icon' => '/assets/images/icons/exit-light.svg', 'colorClass' => 'otherspot' },
-              { 'slug' => 'rasthalte', 'label' => 'Rasthalte',
-                'icon' => '/assets/images/icons/rest-light.svg', 'colorClass' => 'otherspot' },
-              { 'slug' => 'notauswasserungsstelle', 'label' => 'Notauswasserungsstelle',
-                'icon' => '/assets/images/icons/emergency-light.svg', 'colorClass' => 'otherspot' }
-            ]
-          end
+          st = I18N[data[:locale]]['spot_types']
+          expected_spot_options = [
+            { 'slug' => 'einstieg-ausstieg', 'label' => st['entry_exit'],
+              'icon' => '/assets/images/icons/entryexit-light.svg', 'colorClass' => 'startingspot' },
+            { 'slug' => 'nur-einstieg', 'label' => st['entry_only'],
+              'icon' => '/assets/images/icons/entry-light.svg', 'colorClass' => 'startingspot' },
+            { 'slug' => 'nur-ausstieg', 'label' => st['exit_only'],
+              'icon' => '/assets/images/icons/exit-light.svg', 'colorClass' => 'otherspot' },
+            { 'slug' => 'rasthalte', 'label' => st['rest'],
+              'icon' => '/assets/images/icons/rest-light.svg', 'colorClass' => 'otherspot' },
+            { 'slug' => 'notauswasserungsstelle', 'label' => st['emergency'],
+              'icon' => '/assets/images/icons/emergency-light.svg', 'colorClass' => 'otherspot' }
+          ]
 
-          expected_layer_labels = if data[:locale] == 'en'
-            { 'noEntry' => 'No Entry Spots', 'eventNotices' => 'Event Notices',
-              'obstacles' => 'Obstacles', 'protectedAreas' => 'Protected Areas' }
-          else
-            { 'noEntry' => 'Keine Zutritt Orte', 'eventNotices' => 'Gewässerereignisse',
-              'obstacles' => 'Hindernisse', 'protectedAreas' => 'Schutzgebiete' }
-          end
+          ly = I18N[data[:locale]]['layers']
+          expected_layer_labels = { 'noEntry' => ly['no_entry_spots'], 'eventNotices' => ly['event_notices'],
+                                    'obstacles' => ly['obstacles'], 'protectedAreas' => ly['protected_areas'] }
 
           # Expected spotTipType dimension (no tip types data provided, only __no_tips__)
           no_tips_label = data[:locale] == 'en' ? 'Spots without tips' : 'Einstiegsorte ohne Tipps'

@@ -266,11 +266,11 @@ RSpec.describe 'CollectionGenerator pre-computation properties' do
       generator = Jekyll::CollectionGenerator.new
 
       expected_icons = {
-        'einstieg-ausstieg' => { name: 'entryexit', alt_de: 'Ein-/Ausstiegsorte Symbol', alt_en: 'Entry and exit spot icon' },
-        'nur-einstieg'      => { name: 'entry',     alt_de: 'Einstiegsorte Symbol',       alt_en: 'Entry spot icon' },
-        'nur-ausstieg'      => { name: 'exit',      alt_de: 'Ausstiegsorte Symbol',       alt_en: 'Exit spot icon' },
-        'rasthalte'         => { name: 'rest',       alt_de: 'Rasthalte Symbol',           alt_en: 'Rest spot icon' },
-        'notauswasserungsstelle' => { name: 'emergency', alt_de: 'Notauswasserungsstelle Symbol', alt_en: 'Emergency exit spot icon' }
+        'einstieg-ausstieg' => { name: 'entryexit', alt_de: 'Symbol Ein-/Ausstiegsort', alt_en: 'Entry and exit spot icon' },
+        'nur-einstieg'      => { name: 'entry',     alt_de: 'Symbol Einstiegsort',        alt_en: 'Entry spot icon' },
+        'nur-ausstieg'      => { name: 'exit',      alt_de: 'Symbol Ausstiegsort',        alt_en: 'Exit spot icon' },
+        'rasthalte'         => { name: 'rest',       alt_de: 'Symbol Rasthalte',           alt_en: 'Rest spot icon' },
+        'notauswasserungsstelle' => { name: 'emergency', alt_de: 'Symbol Notauswasserungsstelle', alt_en: 'Emergency exit spot icon' }
       }
 
       KNOWN_SPOT_TYPE_SLUGS.each do |slug|
@@ -281,7 +281,7 @@ RSpec.describe 'CollectionGenerator pre-computation properties' do
             if is_rejected
               expect(result[:name]).to eq('noentry'),
                 "slug=#{slug}, rejected=true, locale=#{locale}: expected name='noentry', got '#{result[:name]}'"
-              expected_alt = locale == 'en' ? 'No entry spot icon' : 'Kein Zutritt Symbol'
+              expected_alt = locale == 'en' ? 'No entry spot icon' : 'Symbol Ort ohne Zutritt'
               expect(result[:alt]).to eq(expected_alt),
                 "slug=#{slug}, rejected=true, locale=#{locale}: expected alt=#{expected_alt.inspect}, got #{result[:alt].inspect}"
             else
@@ -314,13 +314,13 @@ RSpec.describe 'CollectionGenerator pre-computation properties' do
 
         if data[:is_rejected]
           expect(result[:name]).to eq('noentry')
-          expected_alt = data[:locale] == 'en' ? 'No entry spot icon' : 'Kein Zutritt Symbol'
+          expected_alt = data[:locale] == 'en' ? 'No entry spot icon' : 'Symbol Ort ohne Zutritt'
           expect(result[:alt]).to eq(expected_alt)
         else
           # Unknown slugs fall back to einstieg-ausstieg
           expect(result[:name]).to eq('entryexit'),
             "Unknown slug=#{data[:slug]}, locale=#{data[:locale]}: expected fallback name='entryexit', got '#{result[:name]}'"
-          expected_alt = data[:locale] == 'en' ? 'Entry and exit spot icon' : 'Ein-/Ausstiegsorte Symbol'
+          expected_alt = data[:locale] == 'en' ? 'Entry and exit spot icon' : 'Symbol Ein-/Ausstiegsort'
           expect(result[:alt]).to eq(expected_alt),
             "Unknown slug=#{data[:slug]}, locale=#{data[:locale]}: expected fallback alt=#{expected_alt.inspect}, got #{result[:alt].inspect}"
         end

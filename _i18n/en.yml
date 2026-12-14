@@ -42,7 +42,7 @@ spot_types:
 
 # Rejected spots
 rejected:
-  not_accessible: "This location is not accessible for paddlers."
+  not_accessible: "This location is not accessible to paddlers."
   reason: "Reason"
 
 # Spot type icons (alt text)
@@ -52,6 +52,8 @@ spot_icons:
   exit_only: "Exit spot icon"
   rest: "Rest spot icon"
   emergency: "Emergency exit spot icon"
+  no_entry: "No entry spot icon"
+  generic: "Spot icon"
 
 # Layer controls
 layers:
@@ -88,7 +90,7 @@ actions:
   copy: "Copy"
   copy_gps: "Copy GPS to clipboard"
   copy_address: "Copy approx. address to clipboard"
-  navigate: "Navigate To"
+  navigate: "Get directions"
   back_to_map: "Back to map"
 
 # Obstacles
@@ -126,7 +128,7 @@ waterways:
 # API page
 api:
   title: "Data Download / API"
-  intro: "All of Paddel Buch's data is available here for download and reuse under the terms described in the"
+  intro: "All of Paddel Buch's data is available here for download and reuse under the terms described on the"
   intro_link_text: "Data Licensing"
   intro_suffix: "page."
   intro_json: "Data is published as JSON files which are updated automatically when Paddel Buch's data is changed. German and English data is available in separate files, which can be joined using their slug fields."
@@ -184,8 +186,6 @@ map:
   loading_retry: "Try again"
   filter_title: "Filters"
   filter_close: "Close filters"
-
-# Skip links at the top of the page, visible only when focused
   zoom_in: "Zoom in"
   zoom_out: "Zoom out"
   popup_close: "Close popup"
@@ -194,6 +194,8 @@ map:
   improve_map: "Improve this map"
   leaflet_title: "A JavaScript library for interactive maps"
   osm_contributors: "OpenStreetMap contributors"
+
+# Skip links at the top of the page, visible only when focused
 skip_links:
   search: "Skip to search"
   details: "Skip to details"
@@ -242,10 +244,10 @@ dashboards:
   description: "These visualisations show key information about the current overall quality of the contents of the Paddel Buch database."
   freshness:
     name: "Waterway Freshness"
-    description: "How recently spots for each waterway were updated. Calculated using the median spot based on the <code>updatedAt</code> field."
+    description: "How recently spots for each waterway were updated. Calculated as the median of the spots' <code>updatedAt</code> values."
     legend_title: "Median Age of Entries"
     fresh: "Fresh (≤ 2 years)"
-    aging: "Aging (2–5 years)"
+    aging: "Ageing (2–5 years)"
     stale: "Stale (> 5 years)"
     no_data: "No Spots"
     popup_spots: "Spots"
@@ -260,7 +262,7 @@ dashboards:
     protected_areas_title: "Protected Areas"
     paddle_craft_title: "Available Spots by Paddle Craft Type"
     data_source_title: "Entries by Data Source"
-    data_license_title: "Entries by Data License"
+    data_license_title: "Entries by Data Licence"
     with_portage: "Portage Route Available"
     without_portage: "No Portage Route Available"
     unknown_portage: "Unknown"
@@ -268,7 +270,7 @@ dashboards:
 
   coverage:
     name: "Waterway Coverage"
-    description: "How much of the length of each river or shore of each lake has spots."
+    description: "How much of each river's length, or each lake's shoreline, is covered by spots."
     legend_title: "Waterway Coverage"
     covered: "Covered (within 5 km)"
     not_covered: "Not Covered"
@@ -277,7 +279,7 @@ dashboards:
     name: "Spot Freshness"
     description: "How recently each individual spot which is available for paddlers to use was updated."
     fresh: "Fresh (≤ 2 years)"
-    aging: "Aging (2–5 years)"
+    aging: "Ageing (2–5 years)"
     stale: "Stale (> 5 years)"
     chart_title: "Spot Freshness"
     popup_age: "Age"
