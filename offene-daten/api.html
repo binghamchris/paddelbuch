@@ -50,31 +50,31 @@ permalink: /offene-daten/api/
         <td>{% t api.spots %}</td>
         <td><a href="{{ '/api/spots-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/spots-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['spots'] }}</td>
+        <td>{{ site.data.last_updates['spots'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.waterway_event_notices %}</td>
         <td><a href="{{ '/api/waterwayevents-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/waterwayevents-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['waterwayEventNotices'] }}</td>
+        <td>{{ site.data.last_updates['waterwayEventNotices'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.obstacles %}</td>
         <td><a href="{{ '/api/obstacles-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/obstacles-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['obstacles'] }}</td>
+        <td>{{ site.data.last_updates['obstacles'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.protected_areas %}</td>
         <td><a href="{{ '/api/protectedareas-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/protectedareas-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['protectedAreas'] }}</td>
+        <td>{{ site.data.last_updates['protectedAreas'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.waterways %}</td>
         <td><a href="{{ '/api/waterways-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/waterways-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['waterways'] }}</td>
+        <td>{{ site.data.last_updates['waterways'] | localized_date }}</td>
       </tr>
     </tbody>
   </table>
@@ -95,49 +95,49 @@ permalink: /offene-daten/api/
         <td>{% t api.data_license_types %}</td>
         <td><a href="{{ '/api/datalicensetypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/datalicensetypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['dataLicenseTypes'] }}</td>
+        <td>{{ site.data.last_updates['dataLicenseTypes'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.data_source_types %}</td>
         <td><a href="{{ '/api/datasourcetypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/datasourcetypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['dataSourceTypes'] }}</td>
+        <td>{{ site.data.last_updates['dataSourceTypes'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.obstacle_types %}</td>
         <td><a href="{{ '/api/obstacletypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/obstacletypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['obstacleTypes'] }}</td>
+        <td>{{ site.data.last_updates['obstacleTypes'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.paddle_craft_types %}</td>
         <td><a href="{{ '/api/paddlecrafttypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/paddlecrafttypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['paddleCraftTypes'] }}</td>
+        <td>{{ site.data.last_updates['paddleCraftTypes'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.paddling_environment_types %}</td>
         <td><a href="{{ '/api/paddlingenvironmenttypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/paddlingenvironmenttypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['paddlingEnvironmentTypes'] }}</td>
+        <td>{{ site.data.last_updates['paddlingEnvironmentTypes'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.protected_area_types %}</td>
         <td><a href="{{ '/api/protectedareatypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/protectedareatypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['protectedAreaTypes'] }}</td>
+        <td>{{ site.data.last_updates['protectedAreaTypes'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.spot_types %}</td>
         <td><a href="{{ '/api/spottypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/spottypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['spotTypes'] }}</td>
+        <td>{{ site.data.last_updates['spotTypes'] | localized_date }}</td>
       </tr>
       <tr>
         <td>{% t api.spot_tip_types %}</td>
         <td><a href="{{ '/api/spottiptypes-de.json' | relative_url }}">{% t api.german %} </a></td>
         <td><a href="{{ '/api/spottiptypes-en.json' | relative_url }}">{% t api.english %} </a></td>
-        <td>{{ site.data.last_updates['spotTipTypes'] }}</td>
+        <td>{{ site.data.last_updates['spotTipTypes'] | localized_date }}</td>
       </tr>
     </tbody>
   </table>

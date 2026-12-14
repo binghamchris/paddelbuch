@@ -6,31 +6,19 @@
  *
  * Site-wide standard display format: DD MMM YYYY (e.g. "08 Mar 2026" / "08 Mär 2026").
  * Both locales share the same numeric-day / abbreviated-month / year layout; only the
- * month-name spelling is localised. (formatDateTime / formatLongDate additionally use
- * the Intl API for time and long-form output.)
+ * month-name spelling is localised. Every date the site shows uses this format
+ * (owner rule, docs/glossary.md); formatDateTime adds HH:MM.
  */
 
 (function(global) {
   'use strict';
 
   /**
-   * Locale configuration for date formatting
+   * Locale configuration
    */
   var localeConfig = {
-    de: {
-      separator: '.',
-      locale: 'de-CH',
-      dateFormat: { day: '2-digit', month: '2-digit', year: 'numeric' },
-      dateTimeFormat: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' },
-      longDateFormat: { day: 'numeric', month: 'long', year: 'numeric' }
-    },
-    en: {
-      separator: '/',
-      locale: 'en-GB',
-      dateFormat: { day: '2-digit', month: '2-digit', year: 'numeric' },
-      dateTimeFormat: { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' },
-      longDateFormat: { day: 'numeric', month: 'long', year: 'numeric' }
-    }
+    de: { locale: 'de-CH' },
+    en: { locale: 'en-GB' }
   };
 
   /**
@@ -83,8 +71,8 @@
   }
 
   /**
-   * Formats a date with time according to the specified locale
-   * 
+   * Formats a date with time: DD MMM YYYY HH:MM (e.g. "08 Mär 2026 14:30").
+   *
    * @param {string|Date|number} dateValue - The date to format
    * @param {string} locale - The locale ('de' or 'en')
    * @returns {string} Formatted date-time string
@@ -92,39 +80,21 @@
   function formatDateTime(dateValue, locale) {
     var date = parseDate(dateValue);
     if (!date) return '';
-    
-    var config = localeConfig[locale] || localeConfig.de;
-    
-    try {
-      return new Intl.DateTimeFormat(config.locale, config.dateTimeFormat).format(date);
-    } catch (e) {
-      // Fallback for environments without Intl support
-      var dateStr = formatDate(dateValue, locale);
-      var hours = String(date.getHours()).padStart(2, '0');
-      var minutes = String(date.getMinutes()).padStart(2, '0');
-      return dateStr + ' ' + hours + ':' + minutes;
-    }
+    var hours = String(date.getHours()).padStart(2, '0');
+    var minutes = String(date.getMinutes()).padStart(2, '0');
+    return formatDate(date, locale) + ' ' + hours + ':' + minutes;
   }
 
   /**
-   * Formats a date in long format (e.g., "5 December 2025" or "5. Dezember 2025")
-   * 
+   * Formats a date in the site's one date format, DD MMM YYYY. Kept as an
+   * alias of formatDate: the site has no separate long date format.
+   *
    * @param {string|Date|number} dateValue - The date to format
    * @param {string} locale - The locale ('de' or 'en')
-   * @returns {string} Formatted long date string
+   * @returns {string} Formatted date string (DD MMM YYYY)
    */
   function formatLongDate(dateValue, locale) {
-    var date = parseDate(dateValue);
-    if (!date) return '';
-    
-    var config = localeConfig[locale] || localeConfig.de;
-    
-    try {
-      return new Intl.DateTimeFormat(config.locale, config.longDateFormat).format(date);
-    } catch (e) {
-      // Fallback to simple format
-      return formatDate(dateValue, locale);
-    }
+    return formatDate(dateValue, locale);
   }
 
   /**
@@ -172,17 +142,6 @@
   }
 
   /**
-   * Gets the locale separator character
-   * 
-   * @param {string} locale - The locale ('de' or 'en')
-   * @returns {string} The separator character ('.' for de, '/' for en)
-   */
-  function getLocaleSeparator(locale) {
-    var config = localeConfig[locale] || localeConfig.de;
-    return config.separator;
-  }
-
-  /**
    * Gets the full locale string (e.g., 'de-CH' or 'en-GB')
    * 
    * @param {string} locale - The locale ('de' or 'en')
@@ -202,7 +161,6 @@
     isValidDate: isValidDate,
     isDateInFuture: isDateInFuture,
     isDateInPast: isDateInPast,
-    getLocaleSeparator: getLocaleSeparator,
     getFullLocale: getFullLocale,
     localeConfig: localeConfig,
     monthsAbbr: monthsAbbr

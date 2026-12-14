@@ -30,7 +30,7 @@
     <!-- Obstacle Type -->
     {% if obstacle_type_name %}
     <tr>
-      <th>{% t labels.type %}:</th>
+      <th>{% t labels.type %}</th>
       <td>{{ obstacle_type_name | escape }}</td>
     </tr>
     {% endif %}
@@ -38,7 +38,7 @@
     <!-- GPS Coordinates (center of geometry) -->
     {% if obstacle.centerLat and obstacle.centerLon %}
     <tr>
-      <th>{% t labels.gps %}:</th>
+      <th>{% t labels.gps %}</th>
       <td>{{ obstacle.centerLat }}, {{ obstacle.centerLon }}</td>
     </tr>
     {% endif %}
@@ -46,7 +46,7 @@
     <!-- Waterway Link -->
     {% if waterway_name %}
     <tr>
-      <th>{% t labels.waterway %}:</th>
+      <th>{% t labels.waterway %}</th>
       <td>
         <a hreflang="{{ current_locale }}" href="{{ locale_prefix | append: '/gewaesser/' | append: waterway_slug | append: '/' }}">
           {{ waterway_name | escape }}
@@ -59,7 +59,7 @@
     <!-- Property 19: Date Locale Formatting - using localized_date filter -->
     {% if obstacle.updatedAt %}
     <tr>
-      <th>{% t labels.last_updated %}:</th>
+      <th>{% t labels.last_updated %}</th>
       <td>{{ obstacle.updatedAt | localized_date }}</td>
     </tr>
     {% endif %}
@@ -82,15 +82,15 @@
     <!-- Portage Distance -->
     {% if obstacle.portageDistance %}
     <tr>
-      <th>{% t obstacles.portage_distance %}:</th>
-      <td>{{ obstacle.portageDistance | escape }}m</td>
+      <th>{% t obstacles.portage_distance %}</th>
+      <td>{{ obstacle.portageDistance | escape }} m</td>
     </tr>
     {% endif %}
 
     <!-- Exit Spot Link -->
     {% if obstacle.exitSpot_slug %}
     <tr>
-      <th>{% t obstacles.exit_spot %}:</th>
+      <th>{% t obstacles.exit_spot %}</th>
       <td>
         <a hreflang="{{ current_locale }}" href="{{ locale_prefix | append: '/einstiegsorte/' | append: obstacle.exitSpot_slug | append: '/' }}">
           {{ obstacle.exitSpot_name | escape }}
@@ -102,7 +102,7 @@
     <!-- Re-entry Spot Link -->
     {% if obstacle.reentrySpot_slug %}
     <tr>
-      <th>{% t obstacles.reentry_spot %}:</th>
+      <th>{% t obstacles.reentry_spot %}</th>
       <td>
         <a hreflang="{{ current_locale }}" href="{{ locale_prefix | append: '/einstiegsorte/' | append: obstacle.reentrySpot_slug | append: '/' }}">
           {{ obstacle.reentrySpot_name | escape }}

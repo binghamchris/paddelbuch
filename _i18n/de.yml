@@ -233,8 +233,8 @@ search:
 
 # Date formats
 date:
-  format: "%d.%m.%Y"
-  format_long: "%d. %B %Y"
+  format: "%d %b %Y"
+  format_long: "%d %b %Y"
 
 # Dashboard page
 dashboards:
