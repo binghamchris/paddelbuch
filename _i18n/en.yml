@@ -36,8 +36,8 @@ spot_types:
   entry_exit: "Entry & Exit Spots"
   entry_only: "Entry Only Spots"
   exit_only: "Exit Only Spots"
-  rest: "Rest Spots"
-  emergency: "Emergency Exit Spots"
+  rest: "Rest Stops"
+  emergency: "Emergency Landing Spots"
   no_entry: "No Entry Spot"
 
 # Rejected spots
@@ -50,8 +50,8 @@ spot_icons:
   entry_exit: "Entry and exit spot icon"
   entry_only: "Entry spot icon"
   exit_only: "Exit spot icon"
-  rest: "Rest spot icon"
-  emergency: "Emergency exit spot icon"
+  rest: "Rest stop icon"
+  emergency: "Emergency landing spot icon"
   no_entry: "No entry spot icon"
   generic: "Spot icon"
 
@@ -60,8 +60,8 @@ layers:
   entry_exit_spots: "Entry & Exit Spots"
   entry_only_spots: "Entry Only Spots"
   exit_only_spots: "Exit Only Spots"
-  rest_spots: "Rest Spots"
-  emergency_spots: "Emergency Exit Spots"
+  rest_spots: "Rest Stops"
+  emergency_spots: "Emergency Landing Spots"
   no_entry_spots: "No Entry Spots"
   event_notices: "Waterway Event Notices"
   obstacles: "Obstacles"

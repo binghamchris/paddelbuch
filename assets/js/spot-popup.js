@@ -29,8 +29,8 @@
     'einstieg-ausstieg': { de: 'Ein- und Ausstieg', en: 'Entry and Exit' },
     'nur-einstieg': { de: 'Nur Einstieg', en: 'Entry Only' },
     'nur-ausstieg': { de: 'Nur Ausstieg', en: 'Exit Only' },
-    'rasthalte': { de: 'Rasthalte', en: 'Rest Spot' },
-    'notauswasserungsstelle': { de: 'Notauswasserungsstelle', en: 'Emergency Exit' }
+    'rasthalte': { de: 'Rasthalte', en: 'Rest Stop' },
+    'notauswasserungsstelle': { de: 'Notauswasserungsstelle', en: 'Emergency Landing' }
   };
 
   var configuredNames = null;

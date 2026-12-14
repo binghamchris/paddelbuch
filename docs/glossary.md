@@ -34,8 +34,8 @@ Not issues (leave them as they are): short and long place names (`Thun` / `Lake 
 | Ein- und Ausstieg | Entry and Exit | Spot type `einstieg-ausstieg`. Filter label (en): Entry & Exit Spots. |
 | Nur Einstieg | Entry Only | Spot type `nur-einstieg`. Filter label (en): Entry Only Spots. |
 | Nur Ausstieg | Exit Only | Spot type `nur-ausstieg`. Filter label (en): Exit Only Spots. |
-| Rasthalte | Rest Spot | Spot type `rasthalte`. Filter label (en): Rest Spots. |
-| Notauswasserungsstelle | Emergency Exit | Spot type `notauswasserungsstelle`. Not "Emergency Landing" (an aircraft term). Filter label (en): Emergency Exit Spots. |
+| Rasthalte | Rest Stop | Spot type `rasthalte`. The Contentful spot type name is the reference. Filter label (en): Rest Stops. |
+| Notauswasserungsstelle | Emergency Landing | Spot type `notauswasserungsstelle`. The Contentful spot type name is the reference. Filter label (en): Emergency Landing Spots. |
 | Ort ohne Zutritt, Orte ohne Zutritt | No Entry Spot, No Entry Spots | A rejected spot: paddlers may not use it. |
 | Gewässer | Waterway | A river or a lake. |
 | See, Seen | Lake, Lakes | |

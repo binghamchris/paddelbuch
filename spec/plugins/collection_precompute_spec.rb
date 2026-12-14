@@ -269,8 +269,8 @@ RSpec.describe 'CollectionGenerator pre-computation properties' do
         'einstieg-ausstieg' => { name: 'entryexit', alt_de: 'Symbol Ein-/Ausstiegsort', alt_en: 'Entry and exit spot icon' },
         'nur-einstieg'      => { name: 'entry',     alt_de: 'Symbol Einstiegsort',        alt_en: 'Entry spot icon' },
         'nur-ausstieg'      => { name: 'exit',      alt_de: 'Symbol Ausstiegsort',        alt_en: 'Exit spot icon' },
-        'rasthalte'         => { name: 'rest',       alt_de: 'Symbol Rasthalte',           alt_en: 'Rest spot icon' },
-        'notauswasserungsstelle' => { name: 'emergency', alt_de: 'Symbol Notauswasserungsstelle', alt_en: 'Emergency exit spot icon' }
+        'rasthalte'         => { name: 'rest',       alt_de: 'Symbol Rasthalte',           alt_en: 'Rest stop icon' },
+        'notauswasserungsstelle' => { name: 'emergency', alt_de: 'Symbol Notauswasserungsstelle', alt_en: 'Emergency landing spot icon' }
       }
 
       KNOWN_SPOT_TYPE_SLUGS.each do |slug|

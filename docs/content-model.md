@@ -137,8 +137,8 @@ These are lookup/reference tables used by the fact types above.
 | `einstieg-ausstieg` | Ein-/Ausstiegsorte | Entry & Exit Spots |
 | `nur-einstieg` | Einstiegsorte | Entry Only Spots |
 | `nur-ausstieg` | Ausstiegsorte | Exit Only Spots |
-| `rasthalte` | Rasthalte | Rest Spots |
-| `notauswasserungsstelle` | Notauswasserungsstelle | Emergency Exit Spots |
+| `rasthalte` | Rasthalte | Rest Stops |
+| `notauswasserungsstelle` | Notauswasserungsstelle | Emergency Landing Spots |
 
 ### paddleCraftType
 

@@ -33,8 +33,8 @@ module Jekyll
       'einstieg-ausstieg' => { name: 'entryexit', i18n_key: 'entry_exit', alt_de: 'Symbol Ein-/Ausstiegsort', alt_en: 'Entry and exit spot icon' },
       'nur-einstieg'      => { name: 'entry',     i18n_key: 'entry_only', alt_de: 'Symbol Einstiegsort',       alt_en: 'Entry spot icon' },
       'nur-ausstieg'      => { name: 'exit',      i18n_key: 'exit_only',  alt_de: 'Symbol Ausstiegsort',       alt_en: 'Exit spot icon' },
-      'rasthalte'         => { name: 'rest',      i18n_key: 'rest',       alt_de: 'Symbol Rasthalte',          alt_en: 'Rest spot icon' },
-      'notauswasserungsstelle' => { name: 'emergency', i18n_key: 'emergency', alt_de: 'Symbol Notauswasserungsstelle', alt_en: 'Emergency exit spot icon' }
+      'rasthalte'         => { name: 'rest',      i18n_key: 'rest',       alt_de: 'Symbol Rasthalte',          alt_en: 'Rest stop icon' },
+      'notauswasserungsstelle' => { name: 'emergency', i18n_key: 'emergency', alt_de: 'Symbol Notauswasserungsstelle', alt_en: 'Emergency landing spot icon' }
     }.freeze
 
     # Alt text of the no-entry icon (spot_icons.no_entry in _i18n)

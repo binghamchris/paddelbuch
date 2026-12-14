@@ -313,10 +313,15 @@ describe('client fallbacks equal _i18n', () => {
     popup._resetConfiguredNames();
   });
 
-  test("the fallback spot type names say 'Emergency Exit', never 'Emergency Landing'", () => {
+  test("the spot type names follow the Contentful names 'Emergency Landing' and 'Rest Stop'", () => {
     const popup = require(path.join(ROOT, 'assets/js/spot-popup.js'));
-    expect(popup.spotTypeNames.notauswasserungsstelle.en).toBe('Emergency Exit');
-    expect(read('assets/js/spot-popup.js')).not.toMatch(/Emergency Landing/);
+    expect(popup.spotTypeNames.notauswasserungsstelle.en).toBe('Emergency Landing');
+    expect(popup.spotTypeNames.rasthalte.en).toBe('Rest Stop');
+    const files = ['_i18n/en.yml', 'assets/js/spot-popup.js', '_includes/spot-icon.html',
+      '_plugins/collection_generator.rb', '_plugins/precompute_generator.rb'];
+    files.forEach((f) => expect(read(f)).not.toMatch(/Emergency Exit|emergency exit|Rest Spot|Rest spot|rest spot/));
+    expect(t('en', 'spot_types.emergency')).toBe('Emergency Landing Spots');
+    expect(t('en', 'spot_types.rest')).toBe('Rest Stops');
   });
 });
 
