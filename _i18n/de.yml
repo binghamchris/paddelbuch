@@ -4,9 +4,14 @@
 # Site metadata
 site:
   title: "Paddel Buch"
-  description: "Interaktive Karte für Schweizer Paddelsport-Enthusiasten"
   language: "Deutsch"
   locale: "de-CH"
+
+# Page metadata. meta.description is the <meta name="description"> of pages
+# without their own description (_includes/resolve-meta.html). Not under
+# site.*: {% t site.description %} would read the Liquid variable instead.
+meta:
+  description: "Interaktive Karte für Schweizer Paddelsport-Enthusiasten"
 
 # Navigation
 nav:
@@ -20,6 +25,11 @@ nav:
   more_lakes: "Weitere Seen"
   more_rivers: "Weitere Flüsse"
   data_quality_dashboards: "Datenqualität"
+
+# Site header
+header:
+  logo_alt: "Paddel-Buch-Logo"
+  toggle_navigation: "Navigation ein-/ausblenden"
 
 # Spot types
 spot_types:
@@ -169,9 +179,9 @@ map:
   marker_obstacle: "Hindernis: %{name}"
   marker_spot_age: "Einstiegsort: %{name}, %{age}"
   in_view_toggle: "Einträge im Kartenausschnitt (%{count})"
-  in_view_capped: "%{shown} von %{total} angezeigt, die nächsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen."
+  in_view_capped: "%{shown} von %{total} angezeigt, die der Kartenmitte nächstgelegenen zuerst. Zoomen Sie hinein, um weitere zu sehen."
   in_view_empty: "Keine Einträge im Kartenausschnitt."
-  keyboard_hint: "Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schließen, Tab: Steuerung und Einträge"
+  keyboard_hint: "Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schliessen, Tab: Steuerung und Einträge"
   loading: "Karte wird geladen..."
   loading_slow: "Die Karte lädt langsam"
   loading_slow_hint: "Bitte warten Sie noch einen Moment, oder versuchen Sie es erneut."
@@ -179,7 +189,15 @@ map:
   loading_failed_hint: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   loading_retry: "Erneut versuchen"
   filter_title: "Filter"
-  filter_close: "Filter schließen"
+  filter_close: "Filter schliessen"
+  zoom_in: "Hineinzoomen"
+  zoom_out: "Herauszoomen"
+  popup_close: "Popup schliessen"
+  locate_title: "Meinen Standort anzeigen"
+  locate_outside: "Sie befinden sich offenbar ausserhalb des Kartenbereichs"
+  improve_map: "Karte verbessern"
+  leaflet_title: "Eine JavaScript-Bibliothek für interaktive Karten"
+  osm_contributors: "OpenStreetMap-Mitwirkende"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:

@@ -73,7 +73,7 @@ describe('filter panel sheet controls', () => {
   test('German fallbacks without map-a11y.js', () => {
     setup(null);
     expect(document.querySelector('.filter-panel-toggle').getAttribute('aria-label')).toBe('Filter');
-    expect(document.querySelector('.filter-panel-close').getAttribute('aria-label')).toBe('Filter schlie\u00dfen');
+    expect(document.querySelector('.filter-panel-close').getAttribute('aria-label')).toBe('Filter schliessen');
   });
 
   test('open, close button, events and corner classes stay in step', () => {

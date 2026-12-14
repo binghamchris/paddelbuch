@@ -4,9 +4,14 @@
 # Site metadata
 site:
   title: "Paddel Buch"
-  description: "Interactive map for Swiss paddle sports enthusiasts"
   language: "English"
   locale: "en-GB"
+
+# Page metadata. meta.description is the <meta name="description"> of pages
+# without their own description (_includes/resolve-meta.html). Not under
+# site.*: {% t site.description %} would read the Liquid variable instead.
+meta:
+  description: "Interactive map for Swiss paddle sports enthusiasts"
 
 # Navigation
 nav:
@@ -20,6 +25,11 @@ nav:
   more_lakes: "More lakes"
   more_rivers: "More rivers"
   data_quality_dashboards: "Data Quality"
+
+# Site header
+header:
+  logo_alt: "Paddel Buch logo"
+  toggle_navigation: "Toggle navigation"
 
 # Spot types
 spot_types:
@@ -159,7 +169,7 @@ map:
   dashboard_map_label: "Map for the selected dashboard"
   marker_spot: "Spot: %{name}, %{type}"
   marker_no_entry: "No entry: %{name}"
-  marker_notice: "Waterway event: %{name}"
+  marker_notice: "Waterway event notice: %{name}"
   marker_obstacle: "Obstacle: %{name}"
   marker_spot_age: "Spot: %{name}, %{age}"
   in_view_toggle: "Items in map view (%{count})"
@@ -176,6 +186,14 @@ map:
   filter_close: "Close filters"
 
 # Skip links at the top of the page, visible only when focused
+  zoom_in: "Zoom in"
+  zoom_out: "Zoom out"
+  popup_close: "Close popup"
+  locate_title: "Show my location"
+  locate_outside: "You seem to be outside the boundaries of the map"
+  improve_map: "Improve this map"
+  leaflet_title: "A JavaScript library for interactive maps"
+  osm_contributors: "OpenStreetMap contributors"
 skip_links:
   search: "Skip to search"
   details: "Skip to details"

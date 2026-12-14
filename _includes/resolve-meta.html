@@ -12,6 +12,8 @@
   {% capture _resolved_title %}{% t waterways.rivers %}{% endcapture %}
 {% elsif page.title_key == 'errors.not_found_title' %}
   {% capture _resolved_title %}{% t errors.not_found_title %}{% endcapture %}
+{% elsif page.title_key == 'dashboards.title' %}
+  {% capture _resolved_title %}{% t dashboards.title %}{% endcapture %}
 {% elsif page.title %}
   {% assign _resolved_title = page.title %}
 {% else %}
@@ -27,4 +29,14 @@
   {% assign _resolved_description = page.description %}
 {% else %}
   {% assign _resolved_description = nil %}
+{% endif %}
+
+{% comment %}-- Plain-text description for the meta tags. Rich-text descriptions
+  hold several <p> or <br> blocks: a space goes in before strip_html, so
+  "Hafen.</p><p>Begrenzte" reads "Hafen. Begrenzte", not "Hafen.Begrenzte".
+  Pages without a description use meta.description from _i18n. --{% endcomment %}
+{% if _resolved_description %}
+  {% assign _meta_description = _resolved_description | replace: '</p>', '</p> ' | replace: '<br>', ' ' | replace: '<br/>', ' ' | replace: '<br />', ' ' | strip_html | normalize_whitespace | strip | truncate: 160 %}
+{% else %}
+  {% capture _meta_description %}{% t meta.description %}{% endcapture %}
 {% endif %}
