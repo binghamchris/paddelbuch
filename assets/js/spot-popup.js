@@ -21,7 +21,10 @@
     'notauswasserungsstelle': 'emergency'
   };
 
-  // Spot type translated names (sourced from spot_types.yml)
+  // Spot type names. The page's own names come from the spot type data in
+  // Contentful (spotTypeNames in the #layer-control-config block, written by
+  // precompute_generator.rb), so the popup says what the detail pages say.
+  // This table is only the fallback for a page without that block.
   var spotTypeNames = {
     'einstieg-ausstieg': { de: 'Ein- und Ausstieg', en: 'Entry and Exit' },
     'nur-einstieg': { de: 'Nur Einstieg', en: 'Entry Only' },
@@ -29,6 +32,30 @@
     'rasthalte': { de: 'Rasthalte', en: 'Rest Stop' },
     'notauswasserungsstelle': { de: 'Notauswasserungsstelle', en: 'Emergency Landing' }
   };
+
+  var configuredNames = null;
+
+  /**
+   * Spot type names for the page locale from #layer-control-config, or null.
+   *
+   * @returns {{locale: string, names: Object}|null}
+   */
+  function getConfiguredNames() {
+    if (configuredNames !== null) return configuredNames || null;
+    configuredNames = false;
+    var el = typeof document !== 'undefined' && typeof document.getElementById === 'function' ?
+      document.getElementById('layer-control-config') : null;
+    if (!el) return null;
+    try {
+      var parsed = JSON.parse(el.textContent);
+      if (parsed && parsed.spotTypeNames && typeof parsed.spotTypeNames === 'object') {
+        configuredNames = { locale: parsed.currentLocale, names: parsed.spotTypeNames };
+      }
+    } catch (e) {
+      // Malformed block: use the fallback table.
+    }
+    return configuredNames || null;
+  }
 
   // Paddle craft type translated names (sourced from paddle_craft_types.yml)
   var paddleCraftTypeNames = {
@@ -67,6 +94,12 @@
    * @returns {string}
    */
   function getSpotTypeName(spotTypeSlug, locale) {
+    var configured = getConfiguredNames();
+    if (configured && configured.locale === locale && spotTypeSlug &&
+        Object.prototype.hasOwnProperty.call(configured.names, spotTypeSlug) &&
+        typeof configured.names[spotTypeSlug] === 'string' && configured.names[spotTypeSlug] !== '') {
+      return configured.names[spotTypeSlug];
+    }
     if (spotTypeSlug && Object.prototype.hasOwnProperty.call(spotTypeNames, spotTypeSlug)) {
       return spotTypeNames[spotTypeSlug][locale] || spotTypeNames[spotTypeSlug]['de'] || spotTypeSlug;
     }
@@ -89,7 +122,7 @@
         copy: 'Copy',
         copyGps: 'Copy GPS to clipboard',
         copyAddress: 'Copy approx. address to clipboard',
-        navigate: 'Navigate To',
+        navigate: 'Get directions',
         moreDetails: 'More details'
       };
     }
@@ -100,9 +133,9 @@
       type: 'Typ',
       potentiallyUsableBy: 'Potenziell nutzbar f\u00fcr',
       copy: 'Kopieren',
-      copyGps: 'GPS in der Zwischenablage kopieren',
-      copyAddress: 'Ungefähre Adresse in der Zwischenablage kopieren',
-      navigate: 'Navigieren zu',
+      copyGps: 'GPS-Koordinaten in die Zwischenablage kopieren',
+      copyAddress: 'Ungefähre Adresse in die Zwischenablage kopieren',
+      navigate: 'Route planen',
       moreDetails: 'Weitere Details'
     };
   }
@@ -214,8 +247,8 @@
     var html = [];
     
     var iconPath = getIconPath(null, true, 'light');
-    var noEntryLabel = (locale === 'en') ? 'No Entry Spot' : 'Kein Zutritt Ort';
-    var iconAlt = (locale === 'en') ? 'No entry spot icon' : 'Kein Zutritt Symbol';
+    var noEntryLabel = (locale === 'en') ? 'No Entry Spot' : 'Ort ohne Zutritt';
+    var iconAlt = (locale === 'en') ? 'No entry spot icon' : 'Symbol Ort ohne Zutritt';
     var escapedSlug = spot.slug ? PaddelbuchHtmlUtils.escapeHtml(spot.slug) : '';
 
     // Outer wrapper (marker.click tracking moved to beacon dispatch in layer-control.js)
@@ -256,7 +289,9 @@
     generateRejectedSpotPopupContent: generateRejectedSpotPopupContent,
     getIconPath: getIconPath,
     getLabels: getLabels,
-    getSpotTypeName: getSpotTypeName
+    getSpotTypeName: getSpotTypeName,
+    spotTypeNames: spotTypeNames,
+    _resetConfiguredNames: function() { configuredNames = null; }
   };
 
   // Dual_Export: expose the same public API to Node/Jest via module.exports so tests

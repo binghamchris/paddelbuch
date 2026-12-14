@@ -178,13 +178,13 @@ describe('Preservation Property Tests -- Spot Popup Design (Property 2)', () => 
       ), { numRuns: 50 });
     });
 
-    test('property: rejected spot shows "No Entry Spot" / "Kein Zutritt Ort" label', () => {
+    test('property: rejected spot shows "No Entry Spot" / "Ort ohne Zutritt" label', () => {
       fc.assert(fc.property(arbRejectedSpot, arbLocale, (spot, locale) => {
         const html = generateRejectedSpotPopupContent(spot, locale);
         if (locale === 'en') {
           expect(html).toContain('No Entry Spot');
         } else {
-          expect(html).toContain('Kein Zutritt Ort');
+          expect(html).toContain('Ort ohne Zutritt');
         }
       }), { numRuns: 50 });
     });

@@ -154,7 +154,7 @@ describe('list, keyboard and pane', () => {
     expect(rows[0].querySelector('.search-result-type').textContent).toBe('Ein- und Ausstieg');
     const show = rows[0].querySelector('button.search-result-show');
     expect(show.type).toBe('button');
-    expect(show.textContent).toBe('Auf der Karte zeigen');
+    expect(show.textContent).toBe('Auf der Karte anzeigen');
     expect(show.tabIndex).toBe(0);
     expect(show.getAttribute('aria-describedby')).toBe(name.id);
     const link = rows[0].querySelector('a.search-result-details');
@@ -418,7 +418,7 @@ describe('templates', () => {
   });
 
   test.each([
-    ['de', 'Suche schlie\u00dfen und l\u00f6schen'],
+    ['de', 'Suche schliessen und l\u00f6schen'],
     ['en', 'Close and clear search']
   ])('%s: the X is named for what it does, closing and clearing the search', (loc, label) => {
     expect(t(loc, 'search.results_close')).toBe(label);

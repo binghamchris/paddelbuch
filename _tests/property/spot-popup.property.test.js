@@ -130,7 +130,7 @@ describe('Spot Popup Content - Property 2 (real module)', () => {
     fc.assert(
       fc.property(spotArb.filter((s) => s.location !== undefined), (spot) => {
         const html = generateSpotPopupContent(spot, 'en');
-        return html.includes('Navigate To') && html.includes('More details') &&
+        return html.includes('Get directions') && html.includes('More details') &&
           html.includes('/en/einstiegsorte/' + spot.slug + '/');
       }),
       { numRuns: 100 }

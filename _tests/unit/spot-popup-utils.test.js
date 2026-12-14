@@ -151,14 +151,14 @@ describe('getLabels', () => {
     const labels = getLabels('de');
     expect(labels.approxAddress).toBe('Ungefähre Adresse');
     expect(labels.type).toBe('Typ');
-    expect(labels.navigate).toBe('Navigieren zu');
+    expect(labels.navigate).toBe('Route planen');
   });
 
   test('returns English labels when locale is "en"', () => {
     const labels = getLabels('en');
     expect(labels.approxAddress).toBe('Approx. Address');
     expect(labels.type).toBe('Type');
-    expect(labels.navigate).toBe('Navigate To');
+    expect(labels.navigate).toBe('Get directions');
   });
 
   test('defaults to German for any other locale value', () => {

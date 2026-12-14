@@ -536,7 +536,7 @@
       var lon = firstDefined(notice.location.lon, notice.location.lng, notice.location.longitude);
 
       if (!isFiniteCoordinate(lat) || !isFiniteCoordinate(lon)) return;
-      warnIfOutsideBounds(lat, lon, 'event notice', notice.slug);
+      warnIfOutsideBounds(lat, lon, 'waterway event notice', notice.slug);
 
       // Property 13: Event Notice Date Filtering
       // Only display notices where endDate is in the future (Requirement 7.1)

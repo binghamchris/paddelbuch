@@ -7,7 +7,7 @@
  * - Skip links are hidden until focused and move focus to their target.
  * - The markers-in-view list is hidden until it has keyboard focus; an entry
  *   opens the popup with focus on 'Weitere Details', Tab goes on to
- *   'Navigieren zu', Escape closes it and focus returns to the entry.
+ *   'Route planen', Escape closes it and focus returns to the entry.
  * - Items in view: obstacles and notices are listed with spots, and the
  *   list follows the layer toggles, the zoom-12 rule and the search.
  * - Tab order: the list toggle is the stop straight after the search box
@@ -285,10 +285,10 @@ test('markers-in-view list: hidden until focused; entry opens popup with focus; 
   await page.keyboard.press('Enter');
   const navigate = page.locator('.leaflet-popup-content a.popup-btn:not(.popup-btn-right)');
   if (await navigate.count()) {
-    // Next stop: 'Navigieren zu', then the close button; Shift+Tab reverses.
+    // Next stop: 'Route planen', then the close button; Shift+Tab reverses.
     await page.keyboard.press('Tab');
     await expect(navigate).toBeFocused();
-    await expect(navigate).toHaveText('Navigieren zu');
+    await expect(navigate).toHaveText('Route planen');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Tab');
     await expect(page.locator('.leaflet-popup-close-button')).toBeFocused();

@@ -26,57 +26,27 @@
 {% else %}
   {% assign spot_type = include.type %}
   {% assign is_rejected = include.rejected %}
-  {% assign current_locale = site.lang | default: 'de' %}
-
   {% if is_rejected == true or is_rejected == 'true' %}
     {% assign icon_name = 'noentry' %}
-    {% if current_locale == 'en' %}
-      {% assign icon_alt = 'No entry spot icon' %}
-    {% else %}
-      {% assign icon_alt = 'Kein Zutritt Symbol' %}
-    {% endif %}
+    {% capture icon_alt %}{% t spot_icons.no_entry %}{% endcapture %}
   {% elsif spot_type == 'einstieg-ausstieg' %}
     {% assign icon_name = 'entryexit' %}
-    {% if current_locale == 'en' %}
-      {% assign icon_alt = 'Entry and exit spot icon' %}
-    {% else %}
-      {% assign icon_alt = 'Ein-/Ausstiegsorte Symbol' %}
-    {% endif %}
+    {% capture icon_alt %}{% t spot_icons.entry_exit %}{% endcapture %}
   {% elsif spot_type == 'nur-einstieg' %}
     {% assign icon_name = 'entry' %}
-    {% if current_locale == 'en' %}
-      {% assign icon_alt = 'Entry spot icon' %}
-    {% else %}
-      {% assign icon_alt = 'Einstiegsorte Symbol' %}
-    {% endif %}
+    {% capture icon_alt %}{% t spot_icons.entry_only %}{% endcapture %}
   {% elsif spot_type == 'nur-ausstieg' %}
     {% assign icon_name = 'exit' %}
-    {% if current_locale == 'en' %}
-      {% assign icon_alt = 'Exit spot icon' %}
-    {% else %}
-      {% assign icon_alt = 'Ausstiegsorte Symbol' %}
-    {% endif %}
+    {% capture icon_alt %}{% t spot_icons.exit_only %}{% endcapture %}
   {% elsif spot_type == 'rasthalte' %}
     {% assign icon_name = 'rest' %}
-    {% if current_locale == 'en' %}
-      {% assign icon_alt = 'Rest spot icon' %}
-    {% else %}
-      {% assign icon_alt = 'Rasthalte Symbol' %}
-    {% endif %}
+    {% capture icon_alt %}{% t spot_icons.rest %}{% endcapture %}
   {% elsif spot_type == 'notauswasserungsstelle' %}
     {% assign icon_name = 'emergency' %}
-    {% if current_locale == 'en' %}
-      {% assign icon_alt = 'Emergency exit spot icon' %}
-    {% else %}
-      {% assign icon_alt = 'Notauswasserungsstelle Symbol' %}
-    {% endif %}
+    {% capture icon_alt %}{% t spot_icons.emergency %}{% endcapture %}
   {% else %}
     {% assign icon_name = 'entryexit' %}
-    {% if current_locale == 'en' %}
-      {% assign icon_alt = 'Spot icon' %}
-    {% else %}
-      {% assign icon_alt = 'Einstiegsorte Symbol' %}
-    {% endif %}
+    {% capture icon_alt %}{% t spot_icons.generic %}{% endcapture %}
   {% endif %}
 {% endif %}
 

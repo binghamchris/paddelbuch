@@ -1,6 +1,6 @@
 # i18n Hardcoded-String Audit
 
-Status: audit complete (quality-and-tooling-hardening, Task 4.4 / Requirements 5.3, 5.5)
+Status: audit complete (quality-and-tooling-hardening, Task 4.4 / Requirements 5.3, 5.5); updated by the language consistency work (UX findings C37, C39 and the owner's language rules in `docs/glossary.md`)
 
 This document catalogues every location where user-facing strings are held as parallel
 `de`/`en` literals **outside** the `_i18n/*.yml` translation files, and records the
@@ -30,30 +30,41 @@ best-effort and gated by Requirement 0 (zero user-facing change).
 ## Catalogue
 
 ### `assets/js/spot-popup.js`
-- `spotTypeNames` — slug -> `{de, en}` category labels (e.g. `Ein- und Ausstieg` /
-  `Entry and Exit`).
+- `spotTypeNames` — slug -> `{de, en}` spot type names (e.g. `Ein- und Ausstieg` /
+  `Entry and Exit`). Now only a fallback: the popup reads the page's names from the spot
+  type data (`spotTypeNames` in `#layer-control-config`, written by
+  `precompute_generator.rb`), the same names the detail pages show.
 - `paddleCraftTypeNames` — slug -> `{de, en}` craft labels.
 - `getLabels(locale)` — popup field labels (`GPS`, `Approx. Address`/`Ungefähre Adresse`,
-  `Navigate To`/`Navigieren zu`, `More details`/`Weitere Details`, copy tooltips, ...).
-- `generateRejectedSpotPopupContent` — `No Entry Spot`/`Kein Zutritt Ort` and the icon
+  `Get directions`/`Route planen`, `More details`/`Weitere Details`, copy tooltips, ...).
+- `generateRejectedSpotPopupContent` — `No Entry Spot`/`Ort ohne Zutritt` and the icon
   `alt` text.
 
-Decision: **Keep.** These render in the browser popup HTML, which Task 5 / Property 4
-pins byte-for-byte against the baseline. The category wording (`Entry and Exit`) differs
-from both `_i18n` (`Entry & Exit Spots`) and the filter-panel labels, so re-sourcing them
-would change popup text (Requirement 0). Not localisable per file (see reason 1).
+Decision: **Keep, test-enforced.** The module serves both locales from one file (reason 1).
+`_tests/unit/language-consistency.test.js` fails unless `getLabels`, the rejected-spot label
+and its icon alt equal `_i18n` (`labels.*`, `actions.*`, `spot_types.no_entry`,
+`spot_icons.no_entry`) in both locales.
 
 ### `assets/js/obstacle-popup.js`
-- `strings.{de,en}` — `Umtragen möglich`/`Portage possible`, `Ja`/`Yes`, `Nein`/`No`,
+- `strings.{de,en}` — `Portage möglich`/`Portage Possible`, `Ja`/`Yes`, `Nein`/`No`,
   `Unbekannt`/`Unknown`, `Weitere Details`/`More details`.
 
-Decision: **Keep.** Client-side popup HTML (reason 1); gated by Property 4.
+Decision: **Keep, test-enforced** equal to `obstacles.portage_possible` and `labels.*`.
 
 ### `assets/js/event-notice-popup.js`
 - `strings.{de,en}` — `Ungefähres Startdatum`/`Approx. Start Date`,
   `Ungefähres Enddatum`/`Approx. End Date`, `Weitere Details`/`More details`.
 
-Decision: **Keep.** Client-side popup HTML (reason 1); gated by Property 4.
+Decision: **Keep, test-enforced** equal to `event_notices.approx_*` and `labels.more_details`.
+
+### `assets/js/semantic-search.js` and the dashboard modules
+- `I18N_DEFAULTS` — the German `search.*` strings, used when the page has no search config.
+- `getStrings()` defaults in `statistics-`, `freshness-`, `coverage-`, `spot-freshness-` and
+  `obstacle-portage-dashboard.js` — the German `dashboards.<section>.*` strings (an empty
+  default means no fallback on purpose).
+
+Decision: **Keep, test-enforced.** `_tests/unit/language-consistency.test.js` fails unless
+every non-empty default equals `_i18n/de.yml`.
 
 ### `assets/js/map-a11y.js`
 - `DEFAULT_STRINGS.{de,en}` - fallback copies of the map accessibility strings: marker
@@ -83,30 +94,38 @@ used only when the attributes are missing. `_tests/unit/search-results.test.js` 
 script fallbacks equal _i18n") fails unless they equal `_i18n` in both locales.
 
 ### `_plugins/precompute_generator.rb`
-- `spot_type_options` — `de`/`en` filter labels per spot-type slug. These currently match
-  `_i18n` `spot_types.*` **exactly** for both locales.
-- `layer_labels` — `No Entry Spots`/`Keine Zutritt Orte`, `Event Notices`/`Gewässerereignisse`,
-  `Obstacles`/`Hindernisse`, `Protected Areas`/`Schutzgebiete`.
-- Dimension labels — `Spot Type`/`Ortstyp`, `Paddle Craft Type`/`Paddelboottyp`.
+- `spot_type_options` — filter labels per spot-type slug: now read from `_i18n`
+  `spot_types.*` (`SPOT_TYPE_I18N_KEYS` maps slug to key).
+- `layer_labels` — now read from `_i18n` `layers.*`.
+- `spotTypeNames` (new) — the spot type names from the spot type data, for the popups.
+- Dimension labels — `Spot Type`/`Ortstyp`, `Accessible To`/`Zugänglich für`, `Spot Tips`/`Tipps`,
+  and the `Spots without tips`/`Einstiegsorte ohne Tipps` option: still literals.
 
-Decision: **Keep (deferred consolidation).** Although `spot_type_options` happens to match
-`_i18n` `spot_types` today, the other labels (`layer_labels`, dimension labels) have no
-matching `_i18n` keys, and consolidating only part of the block would split one config
-across two sources. A full consolidation would require adding a slug->i18n-key map and a
-YAML loader to this generator and verifying every label is byte-identical to `_i18n`
-(Requirement 0). That is disproportionate to the benefit here, and the single-source
-guarantee that matters most — that `_i18n/de.yml` and `_i18n/en.yml` never drift — is
-already enforced by `spec/i18n_key_parity_spec.rb`. Recorded as rationale per
-Requirement 5.5.
+Decision: **Consolidated** for the filter and layer labels (one source, `_i18n`); the
+dimension labels stay literals, both locales correct. `spec/plugins/precompute_generator_spec.rb`
+builds its expectations from the real `_i18n` files.
+
+### `_plugins/collection_generator.rb`
+- `SPOT_ICON_MAP` / `NO_ENTRY_ICON_ALT` — spot icon alt texts per locale.
+
+Decision: **Keep, test-enforced.** `spec/plugins/language_consistency_spec.rb` fails unless
+they equal `_i18n` `spot_icons.*`. `_includes/spot-icon.html` reads `spot_icons.*` with `{% t %}`.
+
+### Leaflet controls (`paddelbuch-map.js`, `dashboard-map.js`, `map-a11y.js`)
+Zoom titles, the popup close button, the attribution prefix title, "Improve this map", the
+OpenStreetMap credit and the locate control strings come from `_i18n` `map.*` through
+`#map-a11y-config` (see `docs/frontend.md`, "Map controls in the page language").
 
 ## Summary
 
 | Location | Strings | Decision |
 |---|---|---|
-| `spot-popup.js` | type/craft/field labels | Keep (client-side, wording differs, Property 4) |
-| `obstacle-popup.js` | portage labels | Keep (client-side) |
-| `event-notice-popup.js` | date labels | Keep (client-side) |
-| `precompute_generator.rb` | filter/layer/dimension labels | Keep (deferred; mixed `_i18n` coverage) |
+| `spot-popup.js` | type/craft/field labels | Keep (client-side; labels test-enforced equal to `_i18n`; type names from the type data) |
+| `obstacle-popup.js` | portage labels | Keep (test-enforced equal to `_i18n`) |
+| `event-notice-popup.js` | date labels | Keep (test-enforced equal to `_i18n`) |
+| `semantic-search.js`, dashboard modules | German fallbacks | Keep (test-enforced equal to `_i18n/de.yml`) |
+| `precompute_generator.rb` | filter/layer labels; dimension labels | Filter and layer labels read from `_i18n`; dimension labels literal |
+| `collection_generator.rb` | icon alt texts | Keep (test-enforced equal to `_i18n`) |
 | `map-a11y.js` | marker names, items list labels, keyboard hint, loading notice, filter labels (fallbacks) | Keep (test-enforced equal to `_i18n`) |
 | `search-results.js` | result action labels (fallbacks) | Keep (test-enforced equal to `_i18n`) |
 
@@ -115,5 +134,7 @@ The search results pane (`_includes/search-results-pane.html`) and the map loadi
 labels from the markup and keeps only the fallback copies listed above; its count reuses
 `search.results_one` and `search.results_many` from the search config block.
 
-No string literals were re-sourced, so no rendered user-facing text changes (Requirement 0).
-The enforceable invariant (key parity between the two `_i18n` files) is covered by the new test.
+The original audit re-sourced nothing (Requirement 0). The language consistency work then
+changed the wording of many strings (listed in its pull request) and made every copy above
+test-enforced. Key parity between the two `_i18n` files stays covered by
+`spec/i18n_key_parity_spec.rb`.

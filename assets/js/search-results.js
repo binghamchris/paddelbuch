@@ -58,7 +58,7 @@
   // Used only when the pane markup lacks its data-*-label attributes. A test
   // requires these to equal _i18n (search.show_on_map, labels.more_details).
   var DEFAULT_STRINGS = {
-    de: { showOnMap: 'Auf der Karte zeigen', details: 'Weitere Details' },
+    de: { showOnMap: 'Auf der Karte anzeigen', details: 'Weitere Details' },
     en: { showOnMap: 'Show on map', details: 'More details' }
   };
 

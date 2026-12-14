@@ -17,7 +17,7 @@ const VALID_SPOT_TYPES = [
   'nur-einstieg',           // Entry Only (Req 2.2)
   'nur-ausstieg',           // Exit Only (Req 2.3)
   'rasthalte',              // Rest (Req 2.4)
-  'notauswasserungsstelle'  // Emergency Exit (Req 2.5)
+  'notauswasserungsstelle'  // Emergency Landing (Req 2.5)
 ];
 
 // Expected icon mappings
@@ -119,7 +119,7 @@ describe('Spot Marker Icon Assignment - Property 1', () => {
       );
     });
 
-    test('Rest spots (rasthalte) get rest icon (Req 2.4)', () => {
+    test('Rest stops (rasthalte) get rest icon (Req 2.4)', () => {
       fc.assert(
         fc.property(
           booleanArb.filter(rejected => !rejected),
@@ -132,7 +132,7 @@ describe('Spot Marker Icon Assignment - Property 1', () => {
       );
     });
 
-    test('Emergency Exit spots (notauswasserungsstelle) get emergency icon (Req 2.5)', () => {
+    test('Emergency Landing spots (notauswasserungsstelle) get emergency icon (Req 2.5)', () => {
       fc.assert(
         fc.property(
           booleanArb.filter(rejected => !rejected),

@@ -81,7 +81,7 @@
     // Start date row
     if (notice.startDate) {
       html += '<tr>';
-      html += '<th>' + localeStrings.startDate + ':</th>';
+      html += '<th>' + localeStrings.startDate + '</th>';
       html += '<td>' + PaddelbuchDateUtils.formatDate(notice.startDate, locale, 'short') + '</td>';
       html += '</tr>';
     }
@@ -89,7 +89,7 @@
     // End date row
     if (notice.endDate) {
       html += '<tr>';
-      html += '<th>' + localeStrings.endDate + ':</th>';
+      html += '<th>' + localeStrings.endDate + '</th>';
       html += '<td>' + PaddelbuchDateUtils.formatDate(notice.endDate, locale, 'short') + '</td>';
       html += '</tr>';
     }

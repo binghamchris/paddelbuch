@@ -291,7 +291,7 @@
     var s = a11y && typeof a11y.getStrings === 'function' ? a11y.getStrings() : {};
     return {
       filterTitle: s.filterTitle || 'Filter',
-      filterClose: s.filterClose || 'Filter schlie\u00dfen'
+      filterClose: s.filterClose || 'Filter schliessen'
     };
   }
 

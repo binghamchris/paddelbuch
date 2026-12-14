@@ -6,7 +6,7 @@
  * whose markers exist.
  *
  * - Keyboard: the results are a plain list, each entry with two tab stops
- *   ("Auf der Karte zeigen", "Weitere Details"). ArrowDown in the input
+ *   ("Auf der Karte anzeigen", "Weitere Details"). ArrowDown in the input
  *   focuses the first result's button, arrows move between results, Tab
  *   reaches the details link; the button opens the spot's popup with focus
  *   on "Weitere Details", Escape returns to the button, Escape in the pane
@@ -77,7 +77,7 @@ function focused(page) {
 }
 
 const LABELS = {
-  de: { show: 'Auf der Karte zeigen', details: 'Weitere Details' },
+  de: { show: 'Auf der Karte anzeigen', details: 'Weitere Details' },
   en: { show: 'Show on map', details: 'More details' }
 };
 

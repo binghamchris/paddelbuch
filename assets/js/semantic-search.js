@@ -157,26 +157,27 @@
   var ACTION_CLEAR = 'clear';
   var ACTION_RETRY = 'retry';
 
+  // Fallbacks for a page without the i18n block: the German strings of
+  // search.* in _i18n/de.yml. _tests/unit/language-consistency.test.js
+  // fails when they differ.
   var I18N_DEFAULTS = {
-    placeholder: 'Suche...',
+    placeholder: 'Einstiegsorte suchen...',
     ariaLabel: 'Einstiegsorte durchsuchen',
-    clearLabel: 'Suche loeschen',
-    searching: 'Suche laeuft...',
+    clearLabel: 'Suche löschen',
+    searching: 'Suche läuft...',
     noResults: 'Keine Ergebnisse gefunden',
-    noResultsHint: 'Kein Einstiegsort entspricht Ihrer Suche. Versuchen Sie einen anderen '
-      + 'Begriff, weniger Woerter, oder loeschen Sie die Suche.',
+    noResultsHint: 'Kein Einstiegsort entspricht Ihrer Suche. Versuchen Sie einen anderen Begriff oder weniger Wörter, oder löschen Sie die Suche, um wieder alle Einstiegsorte zu sehen.',
     resultsOne: '1 Ergebnis',
     resultsMany: '{count} Ergebnisse',
-    error: 'Suche momentan nicht verfuegbar',
-    errorHint: 'Bitte versuchen Sie es in einem Moment erneut.',
+    error: 'Suche momentan nicht verfügbar',
+    errorHint: 'Bitte versuchen Sie es in einem Moment erneut. Sie können die Karte weiterhin mit den Filtern nutzen.',
     timeout: 'Die Suche hat zu lange gedauert',
-    timeoutHint: 'Bitte versuchen Sie es erneut.',
+    timeoutHint: 'Die Suche hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut, oder nutzen Sie die Karte weiterhin mit den Filtern.',
     rateLimited: 'Zu viele Suchanfragen',
     rateLimitedHint: 'Bitte warten Sie {seconds} Sekunden und versuchen Sie es erneut.',
     rateLimitedHintGeneric: 'Bitte warten Sie einen Moment und versuchen Sie es erneut.',
-    quotaExhausted: 'Tageslimit fuer Suchanfragen erreicht',
-    quotaExhaustedHint: 'Die Suche ist ab {time} wieder verfuegbar. Sie koennen die Karte '
-      + 'weiterhin mit den Filtern nutzen.',
+    quotaExhausted: 'Tageslimit für Suchanfragen erreicht',
+    quotaExhaustedHint: 'Die Suche ist ab {time} wieder verfügbar. Sie können die Karte weiterhin mit den Filtern nutzen.',
     busy: 'Die Suche ist gerade sehr gefragt',
     busyHint: 'Bitte versuchen Sie es in wenigen Sekunden erneut.',
     retryLabel: 'Erneut versuchen'

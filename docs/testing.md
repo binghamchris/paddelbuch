@@ -97,6 +97,8 @@ Only Jest runs in Amplify, so each of these browser behaviours also has a Jest g
 
 `detail-button-focus.browser.spec.js` tabs to every button in a spot, obstacle, notice and waterway details pane, on desktop and mobile. Each keyboard-focused button must show the popup action links' ring (navy outline, white inset shadow, radius 0), drawn inside it, not clipped, and visible on all four sides in a screenshot; after a mouse click there is no ring.
 
+`language-map-controls.browser.spec.js` reads every rendered title, aria-label, alt, placeholder and line of visible text on the German and English home map, a spot, an obstacle, a notice and the dashboards, and fails on a UI string of the other language. Leaflet writes its control strings at runtime, so only a browser sees them: it also checks the zoom button titles, the attribution link and the popup close button's name in both languages. Run against the build from before the language consistency work, every German page fails on "Zoom in", "Zoom out", "Toggle navigation" and "The Paddel Buch Logo".
+
 `detail-pane-scroll.browser.spec.js` checks the wide-screen details layout and the unchanged stacked layout below 992px. On wide screens:
 
 - the header fits in `$menu-height`;
@@ -185,7 +187,8 @@ spec/
 └── plugins/
     ├── api_generator_spec.rb               ← ApiGenerator core tests (includes spot tip type dimension and spot transform)
     ├── api_generator_api_structure_spec.rb  ← API output structure tests
-    ├── api_generator_cache_spec.rb          ← API caching tests
+    ├── api_generator_cache_spec.rb          ← API caching tests (includes the cache FORMAT marker)
+    ├── api_generator_dimension_locale_spec.rb ← Dimension API files carry their own locale's text, legacy shape
     ├── api_generator_preservation_spec.rb   ← API backward compatibility tests
     ├── build_output_invariance_spec.rb      ← Build determinism tests
     ├── cache_metadata_hash_spec.rb          ← Content hash tests
@@ -197,6 +200,7 @@ spec/
     ├── frozen_string_literal_spec.rb        ← Ensures all plugins use frozen strings
     ├── generator_cache_spec.rb              ← GeneratorCache mixin tests
     ├── i18n_patch_spec.rb                   ← I18nPatch tests
+    ├── language_consistency_spec.rb         ← Owner language rules: DD MMM YYYY filters, icon alts = _i18n, umlaut sort, meta description, no ß
     ├── locale_filter_spec.rb                ← LocaleFilter tests
     ├── parallel_build_spec.rb               ← Parallel build pipeline tests
     ├── pipeline_version_consistency_spec.rb  ← Version consistency tests
@@ -285,6 +289,8 @@ _tests/
 │   ├── maplibre-loader.test.js             ← MapLibre 6 module, worker and bridge wiring; the only ES module
 │   ├── marker-click-event-fix-exploratory.test.js ← Marker click event exploratory test
 │   ├── markers-in-view.test.js             ← One marker per spot, not tab stops, named; items list cap, popup focus, Escape
+│   ├── language-built-site.test.js         ← Built _site/ scan: no other-language UI text, ß, forbidden terms or other date formats (skipped without a build)
+│   ├── language-consistency.test.js        ← Owner language rules in the sources; client fallback strings equal _i18n
 │   ├── markers-in-view-filters.test.js     ← Items list follows filters, search, zoom 12, notice dates and the rejected layer
 │   ├── paddelbuch-map-initial-view.test.js ← Map initial view tests
 │   ├── pre-push-hook.test.js               ← Pre-push hook and pre-push-checks.sh structure
@@ -405,6 +411,17 @@ The resolver throws on media features it does not support. If a new kind of `@me
 - JS unit: `*.test.js`
 - JS property: `*.property.test.js`
 - JS exploration/preservation: `*.exploration.test.js`, `*.preservation.test.js`
+
+## Language Tests
+
+The owner's language rules and the glossary are in `docs/glossary.md`. Four suites check them:
+
+- `_tests/unit/language-consistency.test.js` (Jest, sources): no `ß` in `_i18n`, templates or script strings (also written as `\u00df`); no `Veranstaltungshinweis` or bare `Event Notice`; `DD MMM YYYY` from `date-utils.js`, the notice popup and every date a template prints; no `Intl` or `toLocale*` formatting, and `.` decimals in the dashboard popups; the popup, search and dashboard fallback strings equal `_i18n`; the C37 template fixes.
+- `_tests/unit/language-built-site.test.js` (Jest, built site): scans every page of `_site/`. A German page must carry no English UI string, an English page no German one (an `_i18n` value of the other locale that no value of the page locale shares, minus the proper names in `NAME_ALLOW_LIST`), and no `ß`, forbidden term or other date format. A hit whose text is in the Contentful data (`_data/*.yml`) is printed as a Contentful issue and does not fail; those are fixed in Contentful. Amplify runs it after the build; locally it checks the last build (`npm test` runs before the pre-push build) and is skipped without one.
+- `_tests/browser/language-map-controls.browser.spec.js` (Playwright): the runtime Leaflet controls, see above.
+- `spec/plugins/language_consistency_spec.rb` and `spec/plugins/api_generator_dimension_locale_spec.rb` (RSpec).
+
+The helpers are `_tests/helpers/language-rules.js` (rules, month names, the other-language string sets) and `_tests/helpers/built-page-strings.js` (the user-facing strings of a built page).
 
 ## CI Integration
 

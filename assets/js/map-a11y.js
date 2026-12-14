@@ -135,6 +135,7 @@
       var popup = e && e.popup;
       var popupEl = popup && typeof popup.getElement === 'function' ? popup.getElement() : null;
       if (!popupEl) return;
+      localizePopupClose(popupEl);
       if (lastInput !== 'keyboard') return;
 
       var active = document.activeElement;
@@ -336,9 +337,9 @@
       markerObstacle: 'Hindernis: %{name}',
       markerSpotAge: 'Einstiegsort: %{name}, %{age}',
       inViewToggle: 'Eintr\u00e4ge im Kartenausschnitt (%{count})',
-      inViewCapped: '%{shown} von %{total} angezeigt, die n\u00e4chsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen.',
+      inViewCapped: '%{shown} von %{total} angezeigt, die der Kartenmitte n\u00e4chstgelegenen zuerst. Zoomen Sie hinein, um weitere zu sehen.',
       inViewEmpty: 'Keine Eintr\u00e4ge im Kartenausschnitt.',
-      keyboardHint: 'Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schlie\u00dfen, Tab: Steuerung und Eintr\u00e4ge',
+      keyboardHint: 'Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schliessen, Tab: Steuerung und Eintr\u00e4ge',
       loading: 'Karte wird geladen...',
       loadingSlow: 'Die Karte l\u00e4dt langsam',
       loadingSlowHint: 'Bitte warten Sie noch einen Moment, oder versuchen Sie es erneut.',
@@ -346,12 +347,20 @@
       loadingFailedHint: 'Pr\u00fcfen Sie Ihre Verbindung und versuchen Sie es erneut.',
       loadingRetry: 'Erneut versuchen',
       filterTitle: 'Filter',
-      filterClose: 'Filter schlie\u00dfen'
+      filterClose: 'Filter schliessen',
+      zoomIn: 'Hineinzoomen',
+      zoomOut: 'Herauszoomen',
+      popupClose: 'Popup schliessen',
+      locateTitle: 'Meinen Standort anzeigen',
+      locateOutside: 'Sie befinden sich offenbar ausserhalb des Kartenbereichs',
+      improveMap: 'Karte verbessern',
+      leafletTitle: 'Eine JavaScript-Bibliothek f\u00fcr interaktive Karten',
+      osmContributors: 'OpenStreetMap-Mitwirkende'
     },
     en: {
       markerSpot: 'Spot: %{name}, %{type}',
       markerNoEntry: 'No entry: %{name}',
-      markerNotice: 'Waterway event: %{name}',
+      markerNotice: 'Waterway event notice: %{name}',
       markerObstacle: 'Obstacle: %{name}',
       markerSpotAge: 'Spot: %{name}, %{age}',
       inViewToggle: 'Items in map view (%{count})',
@@ -365,7 +374,15 @@
       loadingFailedHint: 'Check your connection and try again.',
       loadingRetry: 'Try again',
       filterTitle: 'Filters',
-      filterClose: 'Close filters'
+      filterClose: 'Close filters',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      popupClose: 'Close popup',
+      locateTitle: 'Show my location',
+      locateOutside: 'You seem to be outside the boundaries of the map',
+      improveMap: 'Improve this map',
+      leafletTitle: 'A JavaScript library for interactive maps',
+      osmContributors: 'OpenStreetMap contributors'
     }
   };
 
@@ -471,8 +488,57 @@
     return map;
   }
 
+  // Leaflet's own control strings are English. These helpers give the map
+  // controls the page language from getStrings() (UX finding C37).
+
+  function escapeAttr(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /**
+   * Options for L.control.zoom with localised button titles.
+   *
+   * @param {string} position - Leaflet control position
+   * @returns {Object}
+   */
+  function zoomControlOptions(position) {
+    var s = getStrings();
+    return { position: position, zoomInTitle: s.zoomIn, zoomOutTitle: s.zoomOut };
+  }
+
+  /**
+   * Replaces the English title of Leaflet's attribution prefix link
+   * ("A JavaScript library for interactive maps") with the localised one.
+   *
+   * @param {L.Control.Attribution} control
+   * @returns {L.Control.Attribution}
+   */
+  function localizeAttribution(control) {
+    if (!control || typeof control.setPrefix !== 'function') return control;
+    var L = global.L;
+    var prefix = L && L.Control && L.Control.Attribution && L.Control.Attribution.prototype.options.prefix;
+    if (typeof prefix !== 'string' || prefix === '') return control;
+    control.setPrefix(prefix.replace(/title="[^"]*"/, 'title="' + escapeAttr(getStrings().leafletTitle) + '"'));
+    return control;
+  }
+
+  /**
+   * Gives a popup's close button (Leaflet: aria-label "Close popup") the
+   * localised name.
+   *
+   * @param {HTMLElement} popupEl
+   */
+  function localizePopupClose(popupEl) {
+    var btn = popupEl && typeof popupEl.querySelector === 'function' ?
+      popupEl.querySelector('.leaflet-popup-close-button') : null;
+    if (btn) btn.setAttribute('aria-label', getStrings().popupClose);
+  }
+
   var api = {
     attachKeyboard: attachKeyboard,
+    zoomControlOptions: zoomControlOptions,
+    localizeAttribution: localizeAttribution,
+    localizePopupClose: localizePopupClose,
     getStrings: getStrings,
     formatLabel: formatLabel,
     nameMarker: nameMarker,

@@ -79,11 +79,15 @@
     global.addEventListener('paddelbuch:maplibre-ready', addBasemap, { once: true });
   }
 
-  L.control.attribution({ position: 'bottomright' })
-    .addAttribution('&copy; <a href="http://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors')
-    .addTo(map);
+  // Control strings in the page language (map-a11y.js, listed before this module)
+  var a11y = global.PaddelbuchMapA11y;
+  var osmLabel = a11y ? a11y.getStrings().osmContributors : 'OpenStreetMap contributors';
+  var attribution = L.control.attribution({ position: 'bottomright' })
+    .addAttribution('&copy; <a href="http://www.openstreetmap.org/copyright" target="_blank" rel="noopener">' + osmLabel + '</a>');
+  if (a11y) a11y.localizeAttribution(attribution);
+  attribution.addTo(map);
 
-  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.zoom(a11y ? a11y.zoomControlOptions('bottomright') : { position: 'bottomright' }).addTo(map);
 
   // Keyboard access (map-a11y.js, listed before this module): controls
   // first in the tab order, popup focus and Escape-to-close.

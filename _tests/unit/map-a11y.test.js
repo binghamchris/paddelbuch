@@ -271,7 +271,7 @@ describe('map-a11y: keyboard hint', () => {
     expect(hint.hasAttribute('tabindex')).toBe(false);
     expect(hint.getAttribute('aria-live')).toBeNull();
     expect(hint.getAttribute('role')).toBeNull();
-    expect(hint.textContent).toBe('Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schlie\u00dfen, Tab: Steuerung und Eintr\u00e4ge');
+    expect(hint.textContent).toBe('Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schliessen, Tab: Steuerung und Eintr\u00e4ge');
     // A second attach adds nothing.
     a11y.attachKeyboard(map);
     a11y.addKeyboardHint(map);

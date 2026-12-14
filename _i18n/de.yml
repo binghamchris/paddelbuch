@@ -4,9 +4,14 @@
 # Site metadata
 site:
   title: "Paddel Buch"
-  description: "Interaktive Karte für Schweizer Paddelsport-Enthusiasten"
   language: "Deutsch"
   locale: "de-CH"
+
+# Page metadata. meta.description is the <meta name="description"> of pages
+# without their own description (_includes/resolve-meta.html). Not under
+# site.*: {% t site.description %} would read the Liquid variable instead.
+meta:
+  description: "Interaktive Karte für Schweizer Paddelsport-Enthusiasten"
 
 # Navigation
 nav:
@@ -21,14 +26,19 @@ nav:
   more_rivers: "Weitere Flüsse"
   data_quality_dashboards: "Datenqualität"
 
+# Site header
+header:
+  logo_alt: "Paddel-Buch-Logo"
+  toggle_navigation: "Navigation ein-/ausblenden"
+
 # Spot types
 spot_types:
-  entry_exit: "Ein-/Ausstiegsorte"
-  entry_only: "Einstiegsorte"
-  exit_only: "Ausstiegsorte"
+  entry_exit: "Ein- und Ausstieg"
+  entry_only: "Nur Einstieg"
+  exit_only: "Nur Ausstieg"
   rest: "Rasthalte"
   emergency: "Notauswasserungsstelle"
-  no_entry: "Kein Zutritt Ort"
+  no_entry: "Ort ohne Zutritt"
 
 # Rejected spots
 rejected:
@@ -37,27 +47,29 @@ rejected:
 
 # Spot type icons (alt text)
 spot_icons:
-  entry_exit: "Ein-/Ausstiegsorte Symbol"
-  entry_only: "Einstiegsorte Symbol"
-  exit_only: "Ausstiegsorte Symbol"
-  rest: "Rasthalte Symbol"
-  emergency: "Notauswasserungsstelle Symbol"
+  entry_exit: "Symbol Ein-/Ausstiegsort"
+  entry_only: "Symbol Einstiegsort"
+  exit_only: "Symbol Ausstiegsort"
+  rest: "Symbol Rasthalte"
+  emergency: "Symbol Notauswasserungsstelle"
+  no_entry: "Symbol Ort ohne Zutritt"
+  generic: "Symbol Einstiegsort"
 
 # Layer controls
 layers:
-  entry_exit_spots: "Ein-/Ausstiegsorte"
-  entry_only_spots: "Einstiegsorte"
-  exit_only_spots: "Ausstiegsorte"
+  entry_exit_spots: "Ein- und Ausstieg"
+  entry_only_spots: "Nur Einstieg"
+  exit_only_spots: "Nur Ausstieg"
   rest_spots: "Rasthalte"
   emergency_spots: "Notauswasserungsstelle"
-  no_entry_spots: "Keine Zutritt Orte"
+  no_entry_spots: "Orte ohne Zutritt"
   event_notices: "Gewässerereignisse"
   obstacles: "Hindernisse"
   protected_areas: "Schutzgebiete"
 
 # Common labels
 labels:
-  spot: "Einstiegsorte"
+  spot: "Einstiegsort"
   more_details: "Weitere Details"
   gps: "GPS"
   type: "Typ"
@@ -76,9 +88,9 @@ labels:
 # Actions
 actions:
   copy: "Kopieren"
-  copy_gps: "GPS in der Zwischenablage kopieren"
-  copy_address: "Ungefähre Adresse in der Zwischenablage kopieren"
-  navigate: "Navigieren zu"
+  copy_gps: "GPS-Koordinaten in die Zwischenablage kopieren"
+  copy_address: "Ungefähre Adresse in die Zwischenablage kopieren"
+  navigate: "Route planen"
   back_to_map: "Zurück zur Karte"
 
 # Obstacles
@@ -100,10 +112,10 @@ protected_areas:
 event_notices:
   title: "Gewässerereignisse"
   waterway_notices: "Gewässerereignisse"
-  no_notices: "Zurzeit gibt es keine Veranstaltungshinweise für diese Gewässer"
+  no_notices: "Zurzeit gibt es keine Gewässerereignisse für dieses Gewässer."
   approx_start_date: "Ungefähres Startdatum"
   approx_end_date: "Ungefähres Enddatum"
-  affected_area: "Von einer Meldung über ein Wasserstraßenereignis betroffenes Gebiet"
+  affected_area: "Von einem Gewässerereignis betroffenes Gebiet"
 
 # Waterways
 waterways:
@@ -116,14 +128,14 @@ waterways:
 # API page
 api:
   title: "Daten herunterladen / API"
-  intro: "Alle Daten von Paddel Buch stehen hier zum Herunterladen und zur Wiederverwendung unter den im beschriebenen Bedingungen zur Verfügung in der"
+  intro: "Alle Daten von Paddel Buch stehen hier zum Herunterladen und zur Wiederverwendung zur Verfügung, unter den Bedingungen, die auf der Seite"
   intro_link_text: "Datenlizenzen"
-  intro_suffix: "Seite."
+  intro_suffix: "beschrieben sind."
   intro_json: "Die Daten werden als JSON-Dateien veröffentlicht, die automatisch aktualisiert werden, wenn die Daten von Paddel Buch geändert werden. Deutsche und englische Daten stehen in separaten Dateien zur Verfügung, die über ihre slug-Felder zusammengefügt werden können."
   last_update_index: "Verzeichnis der letzten Aktualisierungen"
-  last_update_index_description: "Diese Datei gibt eine Liste aller Tabellen zusammen mit ISO-Zeitstempel ihrer letzten Aktualisierung."
+  last_update_index_description: "Diese Datei enthält eine Liste aller Tabellen mit dem ISO-Zeitstempel ihrer letzten Aktualisierung."
   fact_tables: "Faktentabellen"
-  fact_tables_description: "Diese Tabellen beinhalten das Hauptdaten des Paddel Buch und sind am häufigsten zu aktualisiert"
+  fact_tables_description: "Diese Tabellen enthalten die Hauptdaten von Paddel Buch und werden am häufigsten aktualisiert."
   dimension_tables: "Dimensionstabellen"
   dimension_tables_description: "Diese Tabellen beinhalten Dimensionsdaten, auf die durch Einträge in den Faktentabellen über ihre Slugs verwiesen wird."
   table_name: "Tabellenname"
@@ -141,7 +153,7 @@ api:
   data_license_types: "Datenlizenztypen"
   data_source_types: "Datenquellentypen"
   obstacle_types: "Hindernistypen"
-  paddle_craft_types: "Paddelboot Typen"
+  paddle_craft_types: "Paddelboottypen"
   protected_area_types: "Schutzgebietstypen"
   spot_types: "Einstiegsortstypen"
   spot_tip_types: "Einstiegsort-Tipp-Typen"
@@ -169,9 +181,9 @@ map:
   marker_obstacle: "Hindernis: %{name}"
   marker_spot_age: "Einstiegsort: %{name}, %{age}"
   in_view_toggle: "Einträge im Kartenausschnitt (%{count})"
-  in_view_capped: "%{shown} von %{total} angezeigt, die nächsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen."
+  in_view_capped: "%{shown} von %{total} angezeigt, die der Kartenmitte nächstgelegenen zuerst. Zoomen Sie hinein, um weitere zu sehen."
   in_view_empty: "Keine Einträge im Kartenausschnitt."
-  keyboard_hint: "Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schließen, Tab: Steuerung und Einträge"
+  keyboard_hint: "Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schliessen, Tab: Steuerung und Einträge"
   loading: "Karte wird geladen..."
   loading_slow: "Die Karte lädt langsam"
   loading_slow_hint: "Bitte warten Sie noch einen Moment, oder versuchen Sie es erneut."
@@ -179,7 +191,15 @@ map:
   loading_failed_hint: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   loading_retry: "Erneut versuchen"
   filter_title: "Filter"
-  filter_close: "Filter schließen"
+  filter_close: "Filter schliessen"
+  zoom_in: "Hineinzoomen"
+  zoom_out: "Herauszoomen"
+  popup_close: "Popup schliessen"
+  locate_title: "Meinen Standort anzeigen"
+  locate_outside: "Sie befinden sich offenbar ausserhalb des Kartenbereichs"
+  improve_map: "Karte verbessern"
+  leaflet_title: "Eine JavaScript-Bibliothek für interaktive Karten"
+  osm_contributors: "OpenStreetMap-Mitwirkende"
 
 # Skip links at the top of the page, visible only when focused
 skip_links:
@@ -193,7 +213,7 @@ search:
   clear_label: "Suche löschen"
   searching: "Suche läuft..."
   no_results: "Keine Ergebnisse gefunden"
-  no_results_hint: "Kein Einstiegsort entspricht Ihrer Suche. Versuchen Sie einen anderen Begriff, weniger Wörter, oder löschen Sie die Suche, um wieder alle Einstiegsorte zu sehen."
+  no_results_hint: "Kein Einstiegsort entspricht Ihrer Suche. Versuchen Sie einen anderen Begriff oder weniger Wörter, oder löschen Sie die Suche, um wieder alle Einstiegsorte zu sehen."
   results_one: "1 Ergebnis"
   results_many: "{count} Ergebnisse"
   error: "Suche momentan nicht verfügbar"
@@ -209,25 +229,25 @@ search:
   busy_hint: "Bitte versuchen Sie es in wenigen Sekunden erneut."
   retry_label: "Erneut versuchen"
   results_label: "Suchergebnisse"
-  results_close: "Suche schließen und löschen"
-  show_on_map: "Auf der Karte zeigen"
+  results_close: "Suche schliessen und löschen"
+  show_on_map: "Auf der Karte anzeigen"
   hidden_by_filters: "%{count} weitere durch die Filter ausgeblendet"
 
 # Date formats
 date:
-  format: "%d.%m.%Y"
-  format_long: "%d. %B %Y"
+  format: "%d %b %Y"
+  format_long: "%d %b %Y"
 
 # Dashboard page
 dashboards:
   title: "Datenqualität"
-  description: "Diese Visualisierungen zeigen wichtige Informationen über die aktuelle Gesamtqualität der Inhalte der Paddel Buch Datenbank."
+  description: "Diese Visualisierungen zeigen wichtige Informationen über die aktuelle Gesamtqualität der Inhalte der Paddel-Buch-Datenbank."
   freshness:
     name: "Gewässeraktualität"
-    description: "Wie aktuell die Einstiegsorte für jedes Gewässer sind. Berechnet anhand des Median-Einstiegsorts basierend auf dem <code>updatedAt</code>-Feld."
+    description: "Wie aktuell die Einstiegsorte für jedes Gewässer sind. Berechnet als Median des Feldes <code>updatedAt</code> der Einstiegsorte."
     legend_title: "Median-Alter der Einträge"
     fresh: "Aktuell (≤ 2 Jahre)"
-    aging: "Alternd (2–5 Jahre)"
+    aging: "Mittel (2–5 Jahre)"
     stale: "Veraltet (> 5 Jahre)"
     no_data: "Keine Einstiegsorte"
     popup_spots: "Einstiegsorte"
@@ -236,11 +256,11 @@ dashboards:
     popup_no_data: "Keine Daten vorhanden"
   statistics:
     name: "Statistiken"
-    description: "Übersicht über den Inhalt der Paddel Buch Datenbank."
+    description: "Übersicht über den Inhalt der Paddel-Buch-Datenbank."
     spots_title: "Einstiegsorte"
     obstacles_title: "Hindernisse"
     protected_areas_title: "Schutzgebiete"
-    paddle_craft_title: "Verfügbare Einstiegsorte nach Paddelboot-Typ"
+    paddle_craft_title: "Verfügbare Einstiegsorte nach Paddelboottyp"
     data_source_title: "Einträge nach Datenquelle"
     data_license_title: "Einträge nach Datenlizenz"
     with_portage: "Portage-Route verfügbar"
@@ -250,16 +270,16 @@ dashboards:
 
   coverage:
     name: "Gewässerabdeckung"
-    description: "Wie viel der Länge jedes Flusses oder des Ufers jedes Sees Einstiegsorte hat."
+    description: "Welcher Anteil der Länge jedes Flusses bzw. des Ufers jedes Sees durch Einstiegsorte abgedeckt ist."
     legend_title: "Abdeckung der Gewässer"
     covered: "Abgedeckt (innerhalb 5 km)"
     not_covered: "Nicht abgedeckt"
     popup_spots: "Einstiegsorte"
   spot_freshness:
     name: "Einstiegsort-Aktualität"
-    description: "Wie kürzlich jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, aktualisiert wurde."
+    description: "Wann jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, zuletzt aktualisiert wurde."
     fresh: "Aktuell (≤ 2 Jahre)"
-    aging: "Alternd (2–5 Jahre)"
+    aging: "Mittel (2–5 Jahre)"
     stale: "Veraltet (> 5 Jahre)"
     chart_title: "Aktualität der Einstiegsorte"
     popup_age: "Alter"

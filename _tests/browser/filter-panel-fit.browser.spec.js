@@ -66,7 +66,7 @@ test.describe('C09 desktop', () => {
   });
 });
 
-for (const [locale, prefix, closeLabel] of [['de', '', 'Filter schlie\u00dfen'], ['en', '/en', 'Close filters']]) {
+for (const [locale, prefix, closeLabel] of [['de', '', 'Filter schliessen'], ['en', '/en', 'Close filters']]) {
   test.describe(`C10 phone (${locale})`, () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 

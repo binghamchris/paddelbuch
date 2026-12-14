@@ -214,6 +214,6 @@ describe('items in view: the 50-entry cap', () => {
     expect(labels(ctl).length).toBe(50);
     expect(ctl.element.querySelector('.markers-in-view-toggle').textContent).toBe('Eintr\u00e4ge im Kartenausschnitt (60)');
     expect(ctl.element.querySelector('.markers-in-view-note').textContent)
-      .toBe('50 von 60 angezeigt, die n\u00e4chsten zur Kartenmitte. Zoomen Sie hinein, um weitere zu sehen.');
+      .toBe('50 von 60 angezeigt, die der Kartenmitte n\u00e4chstgelegenen zuerst. Zoomen Sie hinein, um weitere zu sehen.');
   });
 });

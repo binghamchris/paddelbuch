@@ -18,7 +18,8 @@ const {
   isValidDate,
   isDateInFuture,
   isDateInPast,
-  getLocaleSeparator,
+  formatDateTime,
+  formatLongDate,
   getFullLocale
 } = PaddelbuchDateUtils;
 
@@ -217,17 +218,19 @@ describe('Date Utilities', () => {
     });
   });
 
-  describe('getLocaleSeparator', () => {
-    test('returns dot for German locale', () => {
-      expect(getLocaleSeparator('de')).toBe('.');
+  describe('one date format (DD MMM YYYY) for every formatter', () => {
+    test('formatDateTime adds HH:MM to DD MMM YYYY', () => {
+      expect(formatDateTime('2026-03-08T14:30:00', 'de')).toBe('08 M\u00e4r 2026 14:30');
+      expect(formatDateTime('2026-03-08T14:30:00', 'en')).toBe('08 Mar 2026 14:30');
     });
 
-    test('returns slash for English locale', () => {
-      expect(getLocaleSeparator('en')).toBe('/');
+    test('formatLongDate is DD MMM YYYY, not a long or numeric form', () => {
+      expect(formatLongDate('2026-12-05T12:00:00', 'de')).toBe('05 Dez 2026');
+      expect(formatLongDate('2026-12-05T12:00:00', 'en')).toBe('05 Dec 2026');
     });
 
-    test('defaults to dot for unknown locale', () => {
-      expect(getLocaleSeparator('fr')).toBe('.');
+    test('the numeric separators are gone', () => {
+      expect(PaddelbuchDateUtils.getLocaleSeparator).toBeUndefined();
     });
   });
 

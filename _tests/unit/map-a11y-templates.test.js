@@ -104,7 +104,7 @@ describe('#map-a11y-config strings', () => {
   test('the strings a keyboard user meets, de and en', () => {
     const de = render('de');
     const en = render('en');
-    expect(de.keyboardHint).toBe('Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schlie\u00dfen, Tab: Steuerung und Eintr\u00e4ge');
+    expect(de.keyboardHint).toBe('Pfeiltasten: verschieben, + / -: zoomen, Esc: Popup schliessen, Tab: Steuerung und Eintr\u00e4ge');
     expect(en.keyboardHint).toBe('Arrow keys: move, + / -: zoom, Esc: close popup, Tab: controls and items');
     expect(de.inViewToggle).toBe('Eintr\u00e4ge im Kartenausschnitt (%{count})');
     expect(en.inViewToggle).toBe('Items in map view (%{count})');
@@ -113,7 +113,7 @@ describe('#map-a11y-config strings', () => {
     expect(de.markerObstacle).toBe('Hindernis: %{name}');
     expect(en.markerObstacle).toBe('Obstacle: %{name}');
     expect(de.markerNotice).toBe('Gew\u00e4sserereignis: %{name}');
-    expect(en.markerNotice).toBe('Waterway event: %{name}');
+    expect(en.markerNotice).toBe('Waterway event notice: %{name}');
   });
 
   test('the block is on every map page: home, details pages, dashboard', () => {
