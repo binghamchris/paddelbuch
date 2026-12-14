@@ -73,9 +73,9 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 
 | Module | Purpose |
 |--------|---------|
-| `spot-popup.js` | Generates HTML for spot marker popups |
-| `obstacle-popup.js` | Generates HTML for obstacle marker popups |
-| `event-notice-popup.js` | Generates HTML for event notice popups |
+| `spot-popup.js` | Generates HTML for spot marker popups. Spot type names come from the spot type data (`spotTypeNames` in `#layer-control-config`, the names the detail pages show); its own table is the fallback. Its labels are tested copies of `_i18n` |
+| `obstacle-popup.js` | Generates HTML for obstacle marker popups (labels: tested copies of `_i18n`) |
+| `event-notice-popup.js` | Generates HTML for waterway event notice popups (labels: tested copies of `_i18n`; dates `DD MMM YYYY`) |
 | `marker-registry.js` | Deduplicates markers by slug, manages marker add/remove lifecycle |
 | `marker-styles.js` | Defines Leaflet icon styles per spot type (entry/exit, entry-only, etc.), the tip modifier configuration (`TIP_MODIFIER_CONFIG`), and the SVG Composite_Icon builder (`buildTipModifierSvg`) plus the palette colour resolver (`resolveTipColor`) |
 | `layer-styles.js` | Defines colours and styles for GeoJSON layers (obstacles, protected areas, notices) |
@@ -84,7 +84,7 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 
 | Module | Purpose |
 |--------|---------|
-| `date-utils.js` | Locale-aware date formatting (de-CH: `DD.MM.YYYY`, en-GB: `DD/MM/YYYY`) |
+| `date-utils.js` | Date formatting in the site's one format, `DD MMM YYYY` (`08 Mär 2026` / `08 Mar 2026`); `formatDateTime` adds `HH:MM`. See `docs/glossary.md` |
 | `html-utils.js` | HTML escaping and sanitisation helpers |
 | `color-vars.js` | Reads CSS custom properties set by the `ColorGenerator` Jekyll plugin |
 | `locale-filter.js` | Client-side locale detection from the URL path |
@@ -126,7 +126,7 @@ Focus moves into a popup only after keyboard input. A popup opened by mouse or t
 
 Escape closes what is open, innermost first: inside a popup it closes the popup and returns focus to the element that opened it (`map-a11y.js`); inside the expanded items list it collapses the list and focuses its toggle (`markers-in-view.js`); inside the open filter panel it collapses the panel and focuses the filter button (`filter-panel.js`); anywhere in the results pane, and in the search input, it closes the pane, clears the search and focuses the empty input (`search-results.js`, `semantic-search.js`; see "Search results pane").
 
-The search input is a plain search field; the results pane is a plain list (`ul role="list"`), not a listbox, so each entry can hold two real tab stops: a button "Auf der Karte zeigen" / "Show on map" and a link "Weitere Details" / "More details" to the details page (both `aria-describedby` the spot name). The button centres the map on the spot, zooming in to at least the marker-click zoom (default + 3, `paddelbuchHomeTargetZoom`), and opens its popup through the marker's own click path, so focus moves to the popup's "Weitere Details" after keyboard input, and Escape there returns to the button. ArrowDown in the input focuses the first result's button (ArrowUp the last one's) and reopens a closed pane; in the pane ArrowDown and ArrowUp move between the results' buttons, Home and End go to the first and last, and ArrowUp from the first returns to the input. Enter in the input opens the first result.
+The search input is a plain search field; the results pane is a plain list (`ul role="list"`), not a listbox, so each entry can hold two real tab stops: a button "Auf der Karte anzeigen" / "Show on map" and a link "Weitere Details" / "More details" to the details page (both `aria-describedby` the spot name). The button centres the map on the spot, zooming in to at least the marker-click zoom (default + 3, `paddelbuchHomeTargetZoom`), and opens its popup through the marker's own click path, so focus moves to the popup's "Weitere Details" after keyboard input, and Escape there returns to the button. ArrowDown in the input focuses the first result's button (ArrowUp the last one's) and reopens a closed pane; in the pane ArrowDown and ArrowUp move between the results' buttons, Home and End go to the first and last, and ArrowUp from the first returns to the input. Enter in the input opens the first result.
 
 Tab order on home: skip link, header, the map itself, filter button, search input, clear button (when there is text), the search notice's button (while shown), then, while the results pane is open, each result's button and link in result order and the pane's X, then the items-in-view list, locate, zoom and attribution. The pane sits after the map in the DOM, so `search-results.js` applies this order with a capture-phase Tab handler (`tabOrder`): it moves the pane's stops to just before the items-in-view toggle, leaves every step the browser would take anyway to the browser, and goes round to the first stop instead of visiting the pane again after the map. Closed or suspended, the pane is out of the Tab order and the items list follows the search box again.
 
@@ -149,6 +149,17 @@ Every map page does three things. `_tests/unit/map-a11y-templates.test.js` check
 3. creates the map with `paddelbuch-map.js` or `dashboard-map.js`, which call `PaddelbuchMapA11y.moveControlsFirst`, `PaddelbuchMapA11y.attachKeyboard` and `PaddelbuchMarkersInView.attach`. Without the two modules the map still works, without keyboard access.
 
 `map-a11y.js` keeps its own copy of the strings (`DEFAULT_STRINGS`) for a page without the config block. A test requires it to equal `_i18n`, so change both together.
+
+#### Map controls in the page language
+
+Leaflet and the locate plugin write English titles and labels unless they are given others. The same `#map-a11y-config` block carries their strings from `_i18n` (`map.zoom_in`, `map.zoom_out`, `map.popup_close`, `map.locate_title`, `map.locate_outside`, `map.improve_map`, `map.leaflet_title`, `map.osm_contributors`), and `map-a11y.js` applies them:
+
+- `zoomControlOptions(position)`: options for `L.control.zoom` with `zoomInTitle` / `zoomOutTitle` (Leaflet uses them as `title` and `aria-label`). `paddelbuch-map.js` always adds its own zoom control with these options instead of Leaflet's default one; `dashboard-map.js` does the same.
+- `localizeAttribution(control)`: replaces the title of the attribution prefix link ("A JavaScript library for interactive maps").
+- The `popupopen` handler of `attachKeyboard` names each popup's close button (`map.popup_close`; Leaflet says "Close popup").
+- The tile layer attribution link ("Karte verbessern" / "Improve this map"), the dashboard's OpenStreetMap credit and the locate control's title and out-of-bounds message use the same strings.
+
+`_tests/browser/language-map-controls.browser.spec.js` reads the rendered controls on German and English maps and fails on a string of the other language.
 
 Rules for new map UI:
 
@@ -616,7 +627,7 @@ a count, never the query, except `search.query` itself.
 | `search.retry-from-notice` | "Erneut versuchen" in the unavailable notice | none |
 | `search.clear-from-pane` | the results pane's X (it clears the search, see "Search results pane") | none |
 | `search.details` | a result's "Weitere Details" link | the spot slug |
-| `marker.click` | a result's "Auf der Karte zeigen" button, a click on its type or name, or Enter in the input. These open the popup through the marker's own click path (`layer-control.js`), so they count as a marker click | the spot slug |
+| `marker.click` | a result's "Auf der Karte anzeigen" button, a click on its type or name, or Enter in the input. These open the popup through the marker's own click path (`layer-control.js`), so they count as a marker click | the spot slug |
 
 Escape in the input or the pane clears or closes without an event, as before. A restored
 state sends nothing: the search is re-applied without `search.query` (`restoreQuery`), the
@@ -676,14 +687,14 @@ Search results are listed in a pane drawn like a spot page's details pane (UX C0
 
 - Layout: `.home-map-layout` holds the map and the pane. From 992px the pane is beside the map at the details pane's widths (5 of 12 columns, 4 of 12 from 1200px); below 992px it is under the map, at most half the height. Hidden, the map fills the space as before. Opening or closing the pane keeps the map centre (`invalidateSize` with panning), and a new search fits the map after the pane has opened.
 - Header: only the count in the type-row style (brand font 1.2em) and the X (`.search-results-close`, the details pane's X; not `.detail-close-btn`, which would set the restore marker); the list follows the header rule. The line on what is searched (`search.scope`) was removed in PR #189. The old status line keeps the count for screen readers (`.search-box-status--pane-open`, visually hidden) and is larger when shown.
-- Entries: type (icon and localised name from `PaddelbuchSpotPopup`), spot name, then two actions styled like the details page's Copy and Navigate buttons, with the `focus-ring-inset` ring: "Auf der Karte zeigen" (`search.show_on_map`) and the "Weitere Details" link (`labels.more_details`, `data-tinylytics-event="search.details"` with the spot slug, never the query). The pane renders both labels as `data-show-label` and `data-details-label`; `DEFAULT_STRINGS` in the script is the fallback and a test requires it to equal `_i18n`. A click on an entry's type or name does what its button does. The list is redrawn only when its membership changes, so a focused action or a popup's opener survives map moves (`map-a11y.js` finds a redrawn opener by `data-pb-focus-key` on the page as well as in the map). Earlier the pane was a listbox with the link `aria-hidden` and out of the Tab order, because a link inside an option is nested-interactive; keyboard users could not reach it.
+- Entries: type (icon and localised name from `PaddelbuchSpotPopup`), spot name, then two actions styled like the details page's Copy and Navigate buttons, with the `focus-ring-inset` ring: "Auf der Karte anzeigen" (`search.show_on_map`) and the "Weitere Details" link (`labels.more_details`, `data-tinylytics-event="search.details"` with the spot slug, never the query). The pane renders both labels as `data-show-label` and `data-details-label`; `DEFAULT_STRINGS` in the script is the fallback and a test requires it to equal `_i18n`. A click on an entry's type or name does what its button does. The list is redrawn only when its membership changes, so a focused action or a popup's opener survives map moves (`map-a11y.js` finds a redrawn opener by `data-pb-focus-key` on the page as well as in the map). Earlier the pane was a listbox with the link `aria-hidden` and out of the Tab order, because a link inside an option is nested-interactive; keyboard users could not reach it.
 - Membership is read from the map: a result is listed when its spot marker is on the map, so every filter dimension applies as it does to the map; results whose marker is filtered out are counted ("3 weitere durch die Filter ausgeblendet"). Results without a loaded marker appear when their tile loads. Rejected spots are not in the marker registry and are not listed. Order is the search ranking. The list refreshes on `layeradd` and `layerremove`.
 - Phones (below 768px): the filter sheet and the pane never share the screen. While the sheet is open the pane steps aside (`.is-suspended`); new results close the sheet; ArrowDown in the input reopens the pane and closes the sheet.
 - Closing the pane clears the search, so the box never holds a term whose results are not shown. Every close by the visitor goes through `closeToInput` in `search-results.js`, which calls `onClose`, the clear button's own path (`clearBox` in `semantic-search.js`): the box is emptied, the search dimension is removed from the filter engine (the map shows whatever the other filters allow), the count and any no-results or unavailable notice are hidden, a pending `search.query` is cancelled, and a `change` event on the box makes `home-view-memory.js` save the empty term, so a reload does not bring the search back. No request is sent. Focus then goes to the empty input, as after the clear button (which also focuses it after a mouse click). The paths are:
-  - the X ("Suche schließen und löschen" / "Close and clear search", `search.results_close`, as `aria-label` and `title`), by click, tap, Enter or Space; it carries `data-tinylytics-event="search.clear-from-pane"` (no value), as the clear button carries `search.clear` and the notice's button `search.clear-from-notice`;
+  - the X ("Suche schliessen und löschen" / "Close and clear search", `search.results_close`, as `aria-label` and `title`), by click, tap, Enter or Space; it carries `data-tinylytics-event="search.clear-from-pane"` (no value), as the clear button carries `search.clear` and the notice's button `search.clear-from-notice`;
   - Escape anywhere in the pane;
   - Escape in the input while the pane is shown. Earlier a first Escape only closed the pane and a second cleared; now one Escape clears.
-- Not a close, so the search stays: selecting a result ("Auf der Karte zeigen", a click on its type or name, Enter in the input), following "Weitere Details", and on phones opening the filter sheet. The sheet only steps the pane aside: the visitor is narrowing the results, and the pane comes back when the sheet closes. With the sheet open the pane is not shown, so Escape in the input is the search box's own Escape, which clears as before. `clear()` (search cleared, no matches, a failure, a term below the minimum length) closes the pane without calling `onClose`.
+- Not a close, so the search stays: selecting a result ("Auf der Karte anzeigen", a click on its type or name, Enter in the input), following "Weitere Details", and on phones opening the filter sheet. The sheet only steps the pane aside: the visitor is narrowing the results, and the pane comes back when the sheet closes. With the sheet open the pane is not shown, so Escape in the input is the search box's own Escape, which clears as before. `clear()` (search cleared, no matches, a failure, a term below the minimum length) closes the pane without calling `onClose`.
 - Unchanged: the AND with the filters, `limit` 500 and `fields=slim`, the no-results and error notices and their tab placement, and the `search.focus` and `search.query` events.
 
 ## 404 page
