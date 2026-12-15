@@ -15,7 +15,7 @@
  *   when it loads. Rejected spots are not in the marker registry and are not
  *   listed. The order is the search ranking.
  * - The results are a plain list (ul role="list"). Each entry has two
- *   actions, both real tab stops: a button "Auf der Karte zeigen" (centres
+ *   actions, both real tab stops: a button "Auf der Karte anzeigen" (centres
  *   the map on the spot and opens its popup, the same path as a click on the
  *   marker; after keyboard input map-a11y.js moves focus to the popup's
  *   "Weitere Details", and Escape there returns to the button) and a link
@@ -230,7 +230,7 @@
     nameRow.textContent = r.name || r.slug;
 
     // Both actions name the spot through aria-describedby, so "Auf der
-    // Karte zeigen" read on its own still says which spot.
+    // Karte anzeigen" read on its own still says which spot.
     var actions = document.createElement('div');
     actions.className = 'search-result-actions';
     var show = document.createElement('button');

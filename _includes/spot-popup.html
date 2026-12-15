@@ -43,7 +43,7 @@
 
 <!-- Action buttons. 'Weitere Details' comes first in the DOM, so it is the
      first tab stop (and the initial focus, map-a11y.js); it floats right
-     (.popup-btn-right), so 'Navigieren zu' still shows on the left. -->
+     (.popup-btn-right), so 'Route planen' still shows on the left. -->
 {% if spot.slug %}
 <a class="popup-btn popup-btn-right" href="{{ locale_prefix | append: '/einstiegsorte/' | append: spot.slug | append: '/' }}" data-tinylytics-event="popup.details" data-tinylytics-event-value="{{ spot.slug }}">{% t labels.more_details %}</a>
 {% endif %}

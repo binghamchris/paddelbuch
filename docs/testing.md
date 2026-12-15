@@ -91,7 +91,7 @@ npm run test:browser
 
 `search-results.browser.spec.js` answers the search API from the site's own spots JSON and checks the results pane: a plain list (no combobox or listbox), the keyboard (ArrowDown and Tab reach each result's "Auf der Karte zeigen" and "Weitere Details", the button opens the popup with focus on "Weitere Details", Escape steps back out), the Tab order with the pane open (search box, each result's two actions, the X, then the items list; Shift+Tab reverses), mouse selection and the details link, the pane widths beside the map (4 and 5 of 12 columns) and below it on a phone, the filters applied to the list, the phone rule shared with the filter sheet, and no serious or nested-interactive axe-core violation. It also checks that each close (a click on the X, Enter on the X, Escape in the pane, Escape in the input, and a tap on the X on a phone after the filter sheet) clears the search as the clear button does, focuses the empty input and leaves a reload empty, and that selecting a result and opening the phone filter sheet keep the search.
 
-Only Jest runs in Amplify, so each of these browser behaviours also has a Jest guard of its rule where jsdom can check it: `map-overlay-cascade.test.js` and `map-usability-look.test.js` resolve the CSS through `_tests/helpers/css-cascade.js`, `map-loading-scripts.test.js` runs the real map scripts, and `search-clear-on-close.test.js` the real search modules. Overlap, clipping and coverage, the real Tab traversal, axe-core and the 404 rules' file-first matching stay browser-only.
+Only Jest runs in Amplify, so each of these browser behaviours also has a Jest guard of its rule where jsdom can check it (the touch target CSS: `touch-target-css.test.js`): `map-overlay-cascade.test.js` and `map-usability-look.test.js` resolve the CSS through `_tests/helpers/css-cascade.js`, `map-loading-scripts.test.js` runs the real map scripts, and `search-clear-on-close.test.js` the real search modules. Overlap, clipping and coverage, the real Tab traversal, axe-core and the 404 rules' file-first matching stay browser-only.
 
 `privacy-storage.browser.spec.js` drives a whole session: it sets a view, filters, layers, a search and a popup, then checks they come back after a reload, after Back from a details page and after the details X (the search from the session cache, with no new request), that the logo starts fresh, and at the end that no cookie exists, `localStorage` is empty (old search cache entries are removed), only `pbhomeview:v2:*` and `pbsearch:v2:*` keys are in `sessionStorage`, and no URL had a query or a hash.
 
@@ -207,6 +207,7 @@ spec/
     ├── parallel_build_spec.rb               ← Parallel build pipeline tests
     ├── pipeline_version_consistency_spec.rb  ← Version consistency tests
     ├── precompute_generator_spec.rb         ← PrecomputeGenerator tests (includes spotTipType dimension config)
+    ├── precompute_i18n_labels_spec.rb       ← Filter and layer labels from _i18n, spotTypeNames from the type data, unreadable _i18n, umlaut-aware menus
     ├── script_safe_json_spec.rb             ← ScriptSafeJson escaping tests
     ├── spot_tip_type_mapper_spec.rb         ← Spot tip type mapper property tests
     ├── dashboard_metrics_generator_spec.rb  ← DashboardMetricsGenerator tests
@@ -251,7 +252,7 @@ _tests/
 │   ├── copy-vendor-assets.test.js          ← Vendor asset copy script tests
 │   ├── craft-icon-assets.test.js           ← Craft icon asset tests
 │   ├── craft-type-display-structure.test.js ← Craft type display structure tests
-│   ├── css-cascade-helper.test.js          ← Cascade resolver rules (media, specificity, shorthands)
+│   ├── css-cascade-helper.test.js          ← Cascade resolver rules (media, specificity, shorthands, `pseudo` option)
 │   ├── custom-build-image-*.test.js        ← Custom build image consistency tests (6 files)
 │   ├── dashboard-coverage.test.js          ← Coverage dashboard unit tests
 │   ├── dashboard-csp.test.js               ← CSP configuration unit tests
@@ -293,6 +294,12 @@ _tests/
 │   ├── markers-in-view.test.js             ← One marker per spot, not tab stops, named; items list cap, popup focus, Escape
 │   ├── language-built-site.test.js         ← Built _site/ scan: no other-language UI text, ß, forbidden terms or other date formats (skipped without a build)
 │   ├── language-consistency.test.js        ← Owner language rules in the sources; client fallback strings equal _i18n
+│   ├── language-switcher.test.js           ← Header language switcher: aria-label from nav.language_current, aria-current on the active language (source and built site)
+│   ├── map-controls-localised.test.js      ← zoomControlOptions, localizeAttribution, localizePopupClose and the two map modules pass page-language strings to Leaflet
+│   ├── owner-wording.test.js               ← Every string PR #190 and #192 reworded, pinned in both locales (_tests/fixtures/owner-wording.json); "280 m"
+│   ├── spot-icon-include.test.js           ← spot-icon.html fallback: slug -> icon -> spot_icons.* key, owner wording
+│   ├── spot-popup-configured-names.test.js ← getSpotTypeName: page type names over the table; other locale, blank, malformed block
+│   ├── touch-target-css.test.js            ← C42 CSS through the cascade: ::after hit areas, phone popup padding, 16px search text
 │   ├── markers-in-view-filters.test.js     ← Items list follows filters, search, zoom 12, notice dates and the rejected layer
 │   ├── paddelbuch-map-initial-view.test.js ← Map initial view tests
 │   ├── pre-push-hook.test.js               ← Pre-push hook and pre-push-checks.sh structure
@@ -416,12 +423,15 @@ The resolver throws on media features it does not support. If a new kind of `@me
 
 ## Language Tests
 
-The owner's language rules and the glossary are in `docs/glossary.md`. Four suites check them:
+The owner's language rules and the glossary are in `docs/glossary.md`. These suites check them:
 
 - `_tests/unit/language-consistency.test.js` (Jest, sources): no `ß` in `_i18n`, templates or script strings (also written as `\u00df`); no `Veranstaltungshinweis` or bare `Event Notice`; `DD MMM YYYY` from `date-utils.js`, the notice popup and every date a template prints; no `Intl` or `toLocale*` formatting, and `.` decimals in the dashboard popups; the popup, search and dashboard fallback strings equal `_i18n`; the C37 template fixes.
 - `_tests/unit/language-built-site.test.js` (Jest, built site): scans every page of `_site/`. A German page must carry no English UI string, an English page no German one (an `_i18n` value of the other locale that no value of the page locale shares, minus the proper names in `NAME_ALLOW_LIST`), and no `ß`, forbidden term or other date format. A hit whose text is in the Contentful data (`_data/*.yml`) is printed as a Contentful issue and does not fail; those are fixed in Contentful. Amplify runs it after the build; locally it checks the last build (`npm test` runs before the pre-push build) and is skipped without one.
 - `_tests/browser/language-map-controls.browser.spec.js` (Playwright): the runtime Leaflet controls, see above.
-- `spec/plugins/language_consistency_spec.rb` and `spec/plugins/api_generator_dimension_locale_spec.rb` (RSpec).
+- `_tests/unit/owner-wording.test.js` (Jest): every `_i18n` string that the language review added or reworded, pinned in both locales in `_tests/fixtures/owner-wording.json`. Changing one on purpose means changing the fixture in the same commit.
+- `_tests/unit/map-controls-localised.test.js` (Jest): runs the control helpers of `map-a11y.js` against real Leaflet, and `paddelbuch-map.js` and `dashboard-map.js` against a recording Leaflet, for German and English.
+- `_tests/unit/spot-icon-include.test.js`, `_tests/unit/language-switcher.test.js` and `_tests/unit/spot-popup-configured-names.test.js` (Jest): the spot icon alt texts of the template, the header language marker (also on every built page) and the spot type names of the popups.
+- `spec/plugins/language_consistency_spec.rb`, `spec/plugins/precompute_i18n_labels_spec.rb` and `spec/plugins/api_generator_dimension_locale_spec.rb` (RSpec).
 
 The helpers are `_tests/helpers/language-rules.js` (rules, month names, the other-language string sets) and `_tests/helpers/built-page-strings.js` (the user-facing strings of a built page).
 

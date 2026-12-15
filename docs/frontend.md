@@ -156,6 +156,8 @@ The popup content clips at its padding edge (`overflow: auto`), so on phones its
 
 On phones the search input is 16 px, so iOS Safari does not zoom the page when it gets focus; on wider screens it stays 14.4 px. The input's height is fixed at 36 px, so it stays aligned with the filter button (same top, same height, 10 px apart).
 
+`_tests/unit/touch-target-css.test.js` pins the CSS behind the table (Jest, so Amplify runs it); `_tests/browser/touch-targets.browser.spec.js` measures the real hit areas.
+
 The language switcher in the header keeps its visible text ("Sprache" / "Language"). Its accessible name is `nav.language_current` ("Sprache: Deutsch" / "Language: English", set as `aria-label`), and the active language item carries `aria-current="true"`. `_tests/browser/touch-targets.browser.spec.js` checks all of this at 1280x800, 768x1024 and 390x844.
 
 ### Adding keyboard access to a map

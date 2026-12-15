@@ -103,7 +103,7 @@ The `ContentfulFetcher` uses the Contentful Sync API for incremental updates:
 
 The **Entry ID Index** is a persistent mapping of Contentful `sys.id` → `{ slug, content_type }` stored in the sync cache file. It is built during full syncs and maintained incrementally during delta merges. The index is necessary because `DeletedEntry` items from the Contentful Sync API contain only `sys` metadata (no `fields` or `slug`), so the index provides the slug and content type needed to locate and remove the correct rows from the YAML data files.
 
-The `contentful_data_changed` flag propagates through the pipeline. When `false`, the `ApiGenerator` and `TileGenerator` can skip regeneration and serve from their own caches (`_data/.api_cache/` and `_data/.tile_cache/`).
+The `contentful_data_changed` flag propagates through the pipeline. When `false`, the `ApiGenerator` and `TileGenerator` can skip regeneration and serve from their own caches (`_data/.api_cache/` and `_data/.tile_cache/`). The API cache carries a `FORMAT` marker (`ApiGenerator::CACHE_FORMAT`); a cache written by an older generator is rebuilt (see `docs/plugins.md`).
 
 ### Force Sync
 
