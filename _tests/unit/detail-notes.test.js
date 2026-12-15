@@ -36,7 +36,7 @@ describe('C28: no role="alert" on static boxes', () => {
 
   test('the tip boxes and the rejected-spot box keep their alert classes', () => {
     expect(read('_includes/spot-tip-banners.html')).toMatch(/class="alert alert-spot-tip /);
-    expect(read('_includes/rejected-spot-content.html')).toMatch(/class="alert alert-warning /);
+    expect(read('_includes/rejected-spot-content.html')).toMatch(/class="alert alert-no-entry /);
   });
 
   test('the detail note is a note', () => {
