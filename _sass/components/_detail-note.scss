@@ -42,8 +42,10 @@
 
 // Rejected-spot box (_includes/rejected-spot-content.html): the same red scheme,
 // because $danger-red is also the colour of the no-entry map marker. It keeps
-// Bootstrap's alert layout; only the colours come from the mixin.
+// Bootstrap's alert layout; only the colours come from the mixin. Square
+// corners like every other box (Bootstrap's .alert is rounded).
 .alert-no-entry {
+  border-radius: 0;
   @include detail-note-danger-colours;
 }
 
