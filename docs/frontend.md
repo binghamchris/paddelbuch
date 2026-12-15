@@ -140,6 +140,24 @@ Header dropdown items use them too (`_sass/components/_header.scss`): on keyboar
 
 Skip links (`_includes/skip-links.html`) are the first tab stops: "Zur Suche springen" on home (when search is enabled) and "Zu den Details springen" on detail pages. Maps carry `role="region"` with a localised label (`map.home_map_label`, `map.dashboard_map_label` and the existing detail page labels). Header focus uses `$header-focus-ring` on `:focus-visible` only: the logo and top-level nav links, and the skip link, which draws it outside itself because the two-tone ring would merge with its navy border and white fill. The search box's clear button has a single square `$focus-ring-outer` outline, like the input around it (`_search-box.scss`).
 
+### Touch targets and the language marker
+
+The map controls are drawn smaller than a fingertip (zoom and locate 30x30 px, the filter button 34x34 px, popup actions about 25 px high), so each has a transparent `::after` hit area instead of a bigger drawing. Size, borders and focus rings are unchanged. An area only grows away from a neighbouring control, so no tap lands on the wrong one:
+
+| Control | Hit area grows (px past the drawn edge) | Where |
+|---|---|---|
+| Filter button (collapsed panel) | 6 on every side (46x46) | `_filter-panel.scss`; the collapsed panel is `overflow: visible`, the open one clips and gets no extra area |
+| Locate | 14 up, 7 left and right | `_map.scss` |
+| Zoom + | 10 up (the gap to locate), 7 left and right | `_map.scss` |
+| Zoom - | 10 down, 7 left and right | `_map.scss` |
+| Popup actions, phones only (up to 767.98 px) | 9 up and down (about 43 px high) | `_map.scss` |
+
+The popup content clips at its padding edge (`overflow: auto`), so on phones its 13 px vertical margin is split into 4 px margin plus 9 px padding. The popup keeps its size and the buttons their place, and the padding is room for the hit areas. The zoom + and - buttons reach 40 px high, not 44, because the neighbours leave 10 px.
+
+On phones the search input is 16 px, so iOS Safari does not zoom the page when it gets focus; on wider screens it stays 14.4 px. The input's height is fixed at 36 px, so it stays aligned with the filter button (same top, same height, 10 px apart).
+
+The language switcher in the header keeps its visible text ("Sprache" / "Language"). Its accessible name is `nav.language_current` ("Sprache: Deutsch" / "Language: English", set as `aria-label`), and the active language item carries `aria-current="true"`. `_tests/browser/touch-targets.browser.spec.js` checks all of this at 1280x800, 768x1024 and 390x844.
+
 ### Adding keyboard access to a map
 
 Every map page does three things. `_tests/unit/map-a11y-templates.test.js` checks the first two, `_tests/unit/map-a11y-wiring.test.js` the third:

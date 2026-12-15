@@ -49,6 +49,25 @@ $filter-sheet-max-width: 767.98px;
   flex-direction: column;
 }
 
+// Touch target (C42): the collapsed panel lets a transparent ::after on the
+// toggle reach 6px past each edge (46x46 around the 34x34 button). The panel
+// clips (overflow: hidden) only while it is open, where the toggle is a header
+// bar and gets no extra area. The 10px gaps to the map edge, to the search box
+// and to the keyboard hint below leave room for 6px on every side.
+.filter-panel:not(.expanded) {
+  overflow: visible;
+}
+
+.filter-panel:not(.expanded) .filter-panel-toggle {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
 .filter-panel-toggle {
   display: flex;
   align-items: center;

@@ -232,6 +232,72 @@
   border-radius: 0 !important;
 }
 
+// Touch targets (C42): the zoom and locate buttons are drawn 30x30, below the
+// 44px a fingertip needs. A transparent ::after on each link widens the tap
+// area without changing what is drawn (size, border, focus ring unchanged).
+// The area only grows AWAY from a neighbouring control, so no tap lands on the
+// wrong one: locate grows up (its 10px gap to zoom belongs to zoom's +), + grows
+// up into that gap, - grows down into the 10px margin below it, and all grow
+// 7px to each side (the right side stays inside the map: 10px margin).
+// shortcut: + and - reach 40px high (30 + 10), not 44, because the neighbours
+// leave 10px; revisit if the control margins change.
+.leaflet-control-zoom a,
+.leaflet-control-locate a {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: -7px;
+    right: -7px;
+  }
+}
+
+.leaflet-control-locate a::after {
+  top: -14px;
+  bottom: 0;
+}
+
+.leaflet-control-zoom-in::after {
+  top: -10px;
+  bottom: 0;
+}
+
+.leaflet-control-zoom-out::after {
+  top: 0;
+  bottom: -10px;
+}
+
+// Phones: the popup actions are about 25px high. The popup content clips
+// (overflow: auto) at its padding edge, so a ::after outside the button's own
+// box would be cut off or add a scrollbar. Instead the content's vertical
+// margin (13px) moves into padding (4px margin + 9px padding: same total, same
+// popup size and button position), which gives the ::after 9px above and below
+// each button to grow into: about 43px high. Sideways the buttons are already
+// wider than 44px and sit next to each other, so the area does not grow there.
+@media (max-width: 767.98px) {
+  .leaflet-popup-content {
+    margin-top: 4px;
+    margin-bottom: 4px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+
+  .leaflet-popup-content .popup-btn {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      // -10px from the padding edge = 9px past the drawn edge (1px border).
+      top: -10px;
+      bottom: -10px;
+      left: 0;
+      right: 0;
+    }
+  }
+}
+
 /* Override Leaflet default popup wrapper styles */
 .leaflet-popup-content-wrapper {
   border-radius: 0px !important;
