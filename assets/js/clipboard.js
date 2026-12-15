@@ -106,7 +106,8 @@
 
     var labelClass = success ? '.copy-btn-done' : '.copy-btn-failed';
     var label = button.querySelector(labelClass);
-    var message = label ? label.textContent.trim() : '';
+    // The failed label is short ('Fehler'); its data-announce is the fuller text for screen readers.
+    var message = label ? (label.getAttribute('data-announce') || label.textContent.trim()) : '';
 
     button.classList.remove('copy-success', 'copy-error');
     button.classList.add(success ? 'copy-success' : 'copy-error');

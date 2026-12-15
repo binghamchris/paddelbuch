@@ -3,7 +3,7 @@
  *
  * C26: copy feedback. The Permissions-Policy blocks clipboard-write, so the
  * script must not call the async Clipboard API then; the button label
- * changes to 'Copied' / 'Copy failed' for 1.5 s, the same text is announced
+ * changes to 'Copied' / 'Failed' for 1.5 s, the text is announced
  * through #copy-status, then everything is restored.
  */
 
@@ -17,7 +17,7 @@ const MARKUP =
   '<button type="button" class="btn btn-sm clipboard-btn copy-btn" data-copy-gps data-lat="46.8" data-lon="7.1" title="Copy GPS">' +
   '<span class="copy-btn-labels"><span class="copy-btn-rest">Copy</span>' +
   '<span class="copy-btn-done" aria-hidden="true">Copied</span>' +
-  '<span class="copy-btn-failed" aria-hidden="true">Copy failed</span></span></button>';
+  '<span class="copy-btn-failed" aria-hidden="true" data-announce="Copy failed">Failed</span></span></button>';
 
 let writeText;
 let execCommand;
@@ -118,7 +118,7 @@ describe('feedback', () => {
     expect(status()).toBe('');
   });
 
-  test('failure: state failed, "Copy failed" announced, restored', async () => {
+  test('failure: state failed, "Copy failed" announced (label says Failed), restored', async () => {
     const btn = load({ policy: false, exec: false });
     btn.click();
     await flush();

@@ -328,28 +328,24 @@
       border-color: $green-1;
     }
 
-    // Copy feedback (C26): the label swaps in place. The rest and "copied"
-    // labels sit in one grid cell, so the button is as wide as the longer of
-    // the two and does not change size when the label changes (visibility
-    // keeps the hidden one's width). The "failed" label is longer and only
-    // takes space while it is shown.
+    // Copy feedback (C26): the label swaps in place. The rest, "copied" and
+    // "failed" labels all sit in one grid cell, so the button is as wide as
+    // the longest of the three and does not change size when the label
+    // changes (visibility keeps the hidden ones' width).
     .copy-btn-labels {
       display: inline-grid;
       justify-items: center;
     }
 
     .copy-btn-rest,
-    .copy-btn-done {
+    .copy-btn-done,
+    .copy-btn-failed {
       grid-area: 1 / 1;
     }
 
     .copy-btn-done,
     .copy-btn-failed {
       visibility: hidden;
-    }
-
-    .copy-btn-failed {
-      display: none;
     }
 
     &[data-copy-state="copied"] {
@@ -363,13 +359,11 @@
     }
 
     &[data-copy-state="failed"] {
-      .copy-btn-rest,
-      .copy-btn-done {
-        display: none;
+      .copy-btn-rest {
+        visibility: hidden;
       }
 
       .copy-btn-failed {
-        display: inline;
         visibility: visible;
       }
     }

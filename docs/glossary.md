@@ -46,7 +46,7 @@ Not issues (leave them as they are): short and long place names (`Thun` / `Lake 
 | Portage-Route | Portage Route | |
 | Portage nicht möglich, Portage unbekannt | Portage not possible, Portage unknown | Titles of the warning box on obstacle pages without a possible portage. |
 | Portage-Ausstieg für, Portage-Wiedereinstieg für | Portage exit for, Portage re-entry for | Rows on a spot page, linking to the obstacle. |
-| Kopiert, Kopieren fehlgeschlagen | Copied, Copy failed | Copy button feedback on spot pages. |
+| Kopiert, Fehler | Copied, Failed | Copy button feedback on spot pages. Screen readers hear "Kopieren fehlgeschlagen" / "Copy failed". |
 | Beendet | Ended | Title of the box on an ended Gewässerereignis page. |
 | Gewässerereignis, Gewässerereignisse | Waterway Event Notice(s) | Owner rule 3. |
 | Schutzgebiet, Schutzgebiete | Protected Area, Protected Areas | |

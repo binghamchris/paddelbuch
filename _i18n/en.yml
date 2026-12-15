@@ -92,7 +92,8 @@ actions:
   copy_gps: "Copy GPS to clipboard"
   copy_address: "Copy approx. address to clipboard"
   copied: "Copied"
-  copy_failed: "Copy failed"
+  copy_failed: "Failed"
+  copy_failed_announce: "Copy failed"
   navigate: "Get directions"
   back_to_map: "Back to map"
 

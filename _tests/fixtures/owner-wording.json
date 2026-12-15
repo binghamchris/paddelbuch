@@ -8,6 +8,10 @@
     "en": "Copy approx. address to clipboard"
   },
   "actions.copy_failed": {
+    "de": "Fehler",
+    "en": "Failed"
+  },
+  "actions.copy_failed_announce": {
     "de": "Kopieren fehlgeschlagen",
     "en": "Copy failed"
   },

@@ -4,4 +4,4 @@
   visible at rest; the Sass in pages/_spot-details.scss shows the others by
   the button's data-copy-state and keeps the button the same width.
 -->
-<span class="copy-btn-labels"><span class="copy-btn-rest">{% t actions.copy %}</span><span class="copy-btn-done" aria-hidden="true">{% t actions.copied %}</span><span class="copy-btn-failed" aria-hidden="true">{% t actions.copy_failed %}</span></span>
+<span class="copy-btn-labels"><span class="copy-btn-rest">{% t actions.copy %}</span><span class="copy-btn-done" aria-hidden="true">{% t actions.copied %}</span><span class="copy-btn-failed" aria-hidden="true" data-announce="{% t actions.copy_failed_announce %}">{% t actions.copy_failed %}</span></span>

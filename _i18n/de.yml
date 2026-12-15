@@ -92,7 +92,8 @@ actions:
   copy_gps: "GPS-Koordinaten in die Zwischenablage kopieren"
   copy_address: "Ungefähre Adresse in die Zwischenablage kopieren"
   copied: "Kopiert"
-  copy_failed: "Kopieren fehlgeschlagen"
+  copy_failed: "Fehler"
+  copy_failed_announce: "Kopieren fehlgeschlagen"
   navigate: "Route planen"
   back_to_map: "Zurück zur Karte"
 

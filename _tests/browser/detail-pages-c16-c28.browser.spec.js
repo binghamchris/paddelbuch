@@ -7,7 +7,7 @@
  *  - Copy button, with the deployed Permissions-Policy (clipboard-write=()):
  *    no console warning, the label changes to 'Kopiert' for 1.5 s, the text is
  *    announced in the polite status region, the button keeps its size, and
- *    the label is restored. A failed copy shows 'Kopieren fehlgeschlagen'.
+ *    the label is restored. A failed copy shows 'Fehler' (announced as 'Kopieren fehlgeschlagen').
  *
  * Local only: build the site first, then `npm run test:browser`.
  */
@@ -133,16 +133,57 @@ test.describe('C26: copy feedback under the deployed Permissions-Policy', () => 
     expect(warnings.filter((w) => /clipboard/i.test(w))).toEqual([]);
   });
 
-  test('failure: "Kopieren fehlgeschlagen" shown and announced, then restored', async ({ page }) => {
+  test('failure: "Fehler" shown, "Kopieren fehlgeschlagen" announced, then restored', async ({ page }) => {
     await setup(page, { execResult: false });
     const btn = page.locator('[data-copy-gps]');
     await btn.click();
     await expect(btn).toHaveAttribute('data-copy-state', 'failed');
-    expect(await btn.innerText()).toBe('Kopieren fehlgeschlagen');
+    expect(await btn.innerText()).toBe('Fehler');
     await expect(page.locator('#copy-status')).toHaveText('Kopieren fehlgeschlagen');
     await expect(btn).not.toHaveAttribute('data-copy-state', /./, { timeout: 3000 });
     expect(await btn.innerText()).toBe('Kopieren');
   });
+
+  // The button box must be identical at rest, copied and failed, in both languages.
+  for (const [prefix, copied, failed, announced] of [['', 'Kopiert', 'Fehler', 'Kopieren fehlgeschlagen'], ['/en', 'Copied', 'Failed', 'Copy failed']]) {
+    test('button box is identical in rest, copied and failed states (' + (prefix || '/de') + ')', async ({ page }) => {
+      await setup(page);
+      await page.goto(ORIGIN + prefix + spotPage(false));
+      const btn = page.locator('[data-copy-gps]');
+      // Button box and label cell box: the cell shows a label that outgrows the
+      // shared grid cell even when the button itself has a fixed width.
+      const box = async () => {
+        const b = await btn.boundingBox();
+        const l = await btn.locator('.copy-btn-labels').boundingBox();
+        return [b.width, b.height, l.width, l.height];
+      };
+      const rest = await box();
+      // All three labels share one grid cell: same top, and the cell is one line tall.
+      const spans = await btn.evaluate((b) => ['rest', 'done', 'failed'].map((n) => {
+        const r = b.querySelector('.copy-btn-' + n).getBoundingClientRect();
+        return [r.top, r.height];
+      }));
+      expect(spans[1]).toEqual(spans[0]);
+      expect(spans[2]).toEqual(spans[0]);
+      expect(rest[3]).toBeCloseTo(spans[0][1], 0);
+      // Copied
+      await page.evaluate(() => { document.execCommand = () => true; });
+      await btn.click();
+      await expect(btn).toHaveAttribute('data-copy-state', 'copied');
+      expect(await btn.innerText()).toBe(copied);
+      expect(await box()).toEqual(rest);
+      await expect(btn).not.toHaveAttribute('data-copy-state', /./, { timeout: 3000 });
+      // Failed
+      await page.evaluate(() => { document.execCommand = () => false; });
+      await btn.click();
+      await expect(btn).toHaveAttribute('data-copy-state', 'failed');
+      expect(await btn.innerText()).toBe(failed);
+      await expect(page.locator('#copy-status')).toHaveText(announced);
+      expect(await box()).toEqual(rest);
+      await page.screenshot({ path: process.env.COPY_SHOT_DIR ? process.env.COPY_SHOT_DIR + '/copy-3-failed' + (prefix ? '-en' : '') + '.png' : undefined, clip: await (async () => { const b = await btn.boundingBox(); return { x: Math.max(b.x - 40, 0), y: Math.max(b.y - 20, 0), width: b.width + 80, height: b.height + 40 }; })() });
+      console.log('COPYBOX [button w, h, label cell w, h] ' + (prefix || '/de') + ' ' + JSON.stringify(rest));
+    });
+  }
 
   test('English page says Copied', async ({ page }) => {
     await setup(page);
