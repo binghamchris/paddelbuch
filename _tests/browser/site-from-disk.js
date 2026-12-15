@@ -137,4 +137,4 @@ function menuHeightPx() {
   return parseFloat(/\$menu-height:\s*([\d.]+)px/.exec(scss)[1]);
 }
 
-module.exports = { ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx, notFoundRules };
+module.exports = { deployedPermissionsPolicy, ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx, notFoundRules };

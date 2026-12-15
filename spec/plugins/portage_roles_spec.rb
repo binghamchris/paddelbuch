@@ -72,6 +72,35 @@ RSpec.describe 'CollectionGenerator portage roles by spot' do
     expect(r.key?('out')).to be(false)
   end
 
+  it 'sorts a nameless obstacle first without raising, and keeps equal names' do
+    setup_generator(spots)
+    r = roles([obstacle('n1', %w[out], 'name' => nil), obstacle('b', %w[out], 'name' => 'B'),
+               obstacle('b2', %w[out], 'name' => 'B')])
+    expect(r['out']['exit'].map { |o| o['slug'] }.first).to eq('n1')
+    expect(r['out']['exit'].map { |o| o['slug'] }).to contain_exactly('n1', 'b', 'b2')
+  end
+
+  it 'gives the same obstacle to an exit spot and a re-entry spot at once' do
+    setup_generator(spots)
+    r = roles([obstacle('o1', %w[in out])])
+    expect(r['out']['exit'].map { |o| o['slug'] }).to eq(['o1'])
+    expect(r['in']['reentry'].map { |o| o['slug'] }).to eq(['o1'])
+  end
+
+  it 'copes with no spot lookup at all (nil): no roles, no error' do
+    generator.instance_variable_set(:@locale_spots_by_slug, nil)
+    generator.instance_variable_set(:@excluded_waterway_slugs, Set.new)
+    expect(roles([obstacle('o1', %w[out in])]).keys).to be_empty
+  end
+
+  it 'finds no spots when there are none for the locale (obstacle page and reverse index agree)' do
+    setup_generator([])
+    expect(roles([obstacle('o1', %w[out in])]).keys).to be_empty
+    doc = Struct.new(:data).new({})
+    generator.send(:resolve_obstacle_spots, doc, obstacle('o1', %w[out in]), nil, 'de')
+    expect(doc.data).to be_empty
+  end
+
   it 'ignores linked slugs that are not spots of this locale' do
     setup_generator(spots)
     expect(roles([obstacle('o1', %w[nope])]).keys).to be_empty

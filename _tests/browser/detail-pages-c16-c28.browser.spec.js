@@ -194,3 +194,61 @@ test.describe('C26: copy feedback under the deployed Permissions-Policy', () => 
     await expect(page.locator('#copy-status')).toHaveText('Copied');
   });
 });
+
+// C24: the ended box is decided in the browser from the visitor's date, so a
+// notice that ended after the build shows the box and one the build had as
+// ended hides it again.
+test.describe('C24: ended notice box in the browser', () => {
+  // The first built notice page with an end date, and that end date.
+  function noticePage() {
+    const dir = path.join(SITE, 'gewaesserereignisse');
+    for (const slug of fs.readdirSync(dir)) {
+      const f = path.join(dir, slug, 'index.html');
+      if (!fs.existsSync(f)) continue;
+      const m = /data-notice-ended data-end-date="(\d{4}-\d{2}-\d{2})"/.exec(fs.readFileSync(f, 'utf-8'));
+      if (m) return { url: '/gewaesserereignisse/' + slug + '/', end: m[1] };
+    }
+    throw new Error('No built notice page with an end date');
+  }
+  const box = (page) => page.locator('[data-notice-ended]');
+
+  async function openOn(page, isoDay) {
+    const { url } = noticePage();
+    await page.clock.setFixedTime(new Date(isoDay + 'T12:00:00'));
+    await page.goto(ORIGIN + url);
+    await page.waitForSelector('[data-notice-ended]', { state: 'attached' });
+  }
+
+  test('a day after the end date: the box is visible, with title and text', async ({ page }) => {
+    const { end } = noticePage();
+    const next = new Date(end + 'T12:00:00'); next.setDate(next.getDate() + 1);
+    await openOn(page, next.toISOString().slice(0, 10));
+    await expect(box(page)).toBeVisible();
+    await expect(box(page)).toContainText('Beendet');
+    await expect(box(page)).toContainText('Dieses Gewässerereignis ist beendet.');
+    await expect(box(page)).toHaveAttribute('role', 'note');
+  });
+
+  test('on the end date: the box is hidden (the end date still counts as active)', async ({ page }) => {
+    await openOn(page, noticePage().end);
+    await expect(box(page)).toBeHidden();
+  });
+
+  test('a day before the end date: the box is hidden', async ({ page }) => {
+    const { end } = noticePage();
+    const prev = new Date(end + 'T12:00:00'); prev.setDate(prev.getDate() - 1);
+    await openOn(page, prev.toISOString().slice(0, 10));
+    await expect(box(page)).toBeHidden();
+  });
+
+  test('without JavaScript the build-time default stays', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    await serveSite(context, { permissionsPolicy: true });
+    const page = await context.newPage();
+    const { url, end } = noticePage();
+    await page.goto(ORIGIN + url);
+    const today = new Date().toLocaleDateString('sv-SE');
+    if (end >= today) await expect(box(page)).toBeHidden(); else await expect(box(page)).toBeVisible();
+    await context.close();
+  });
+});

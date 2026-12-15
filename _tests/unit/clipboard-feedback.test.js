@@ -22,9 +22,13 @@ const MARKUP =
 let writeText;
 let execCommand;
 
-function load({ policy, clipboard = true, exec = true } = {}) {
+const MARKUP_ADDRESS =
+  '<button type="button" class="btn btn-sm clipboard-btn copy-btn" data-copy-address data-address="Bern" title="Copy address">' +
+  '<span class="copy-btn-labels"><span class="copy-btn-done" aria-hidden="true">Copied</span></span></button>';
+
+function load({ policy, clipboard = true, exec = true, extra = '' } = {}) {
   jest.resetModules();
-  document.body.innerHTML = MARKUP;
+  document.body.innerHTML = MARKUP + extra;
   delete document.permissionsPolicy;
   delete document.featurePolicy;
   if (policy !== undefined) {
@@ -153,5 +157,113 @@ describe('feedback', () => {
     const tpl = fs.readFileSync(path.join(__dirname, '..', '..', '_includes', 'spot-detail-content.html'), 'utf-8');
     expect(tpl).toMatch(/<span class="visually-hidden" id="copy-status" role="status" aria-live="polite"><\/span>/);
     expect(tpl.match(/include copy-btn-label\.html/g)).toHaveLength(2);
+  });
+});
+
+describe('edge cases of the policy check and the feedback', () => {
+  test('a policy that throws counts as allowed (Clipboard API is used)', async () => {
+    const btn = load({ policy: true });
+    document.permissionsPolicy.allowsFeature = () => { throw new Error('unsupported feature'); };
+    expect(window.PaddelbuchClipboard.clipboardWriteAllowed()).toBe(true);
+    btn.click();
+    await flush();
+    expect(writeText).toHaveBeenCalled();
+  });
+
+  test('a policy object without allowsFeature counts as allowed', () => {
+    load();
+    Object.defineProperty(document, 'permissionsPolicy', { configurable: true, value: {} });
+    expect(window.PaddelbuchClipboard.clipboardWriteAllowed()).toBe(true);
+  });
+
+  test('the Clipboard API rejecting (policy allowed) falls back to execCommand', async () => {
+    const btn = load({ policy: true });
+    writeText.mockImplementation(() => Promise.reject(new Error('denied')));
+    btn.click();
+    await flush();
+    expect(execCommand).toHaveBeenCalledWith('copy');
+    expect(btn.getAttribute('data-copy-state')).toBe('copied');
+  });
+
+  test('the address button gets the same feedback', async () => {
+    const saved = MARKUP_ADDRESS;
+    const btn = load({ policy: false, extra: saved });
+    expect(btn).not.toBeNull();
+    const addr = document.querySelector('[data-copy-address]');
+    addr.click();
+    await flush();
+    expect(addr.getAttribute('data-copy-state')).toBe('copied');
+    jest.advanceTimersByTime(50);
+    expect(status()).toBe('Copied');
+    expect(writeText).not.toHaveBeenCalled();
+    expect(execCommand).toHaveBeenCalledWith('copy');
+  });
+
+  test('without data-announce the visible label text is announced', async () => {
+    const btn = load({ policy: false, exec: false });
+    btn.querySelector('.copy-btn-failed').removeAttribute('data-announce');
+    btn.click();
+    await flush();
+    jest.advanceTimersByTime(50);
+    expect(status()).toBe('Failed');
+  });
+
+  test('a button that had no title gets none back after the feedback', async () => {
+    const btn = load({ policy: false });
+    btn.removeAttribute('title');
+    btn.click();
+    await flush();
+    expect(btn.getAttribute('title')).toBe('✓');
+    jest.advanceTimersByTime(1500);
+    expect(btn.hasAttribute('title')).toBe(false);
+  });
+
+  test('a success followed by a failure shows only the failure classes and state', async () => {
+    const btn = load({ policy: false });
+    btn.click();
+    await flush();
+    expect(btn.classList.contains('copy-success')).toBe(true);
+    execCommand.mockReturnValue(false);
+    btn.click();
+    await flush();
+    expect(btn.classList.contains('copy-success')).toBe(false);
+    expect(btn.classList.contains('copy-error')).toBe(true);
+    expect(btn.getAttribute('data-copy-state')).toBe('failed');
+    jest.advanceTimersByTime(50);
+    expect(status()).toBe('Copy failed');
+  });
+
+  test('the live region is emptied at once and filled 50 ms later, so a repeat is announced again', async () => {
+    const btn = load({ policy: false });
+    btn.click();
+    await flush();
+    expect(status()).toBe('');
+    jest.advanceTimersByTime(50);
+    expect(status()).toBe('Copied');
+    btn.click();
+    await flush();
+    expect(status()).toBe('');
+    jest.advanceTimersByTime(50);
+    expect(status()).toBe('Copied');
+  });
+
+  test('no #copy-status element and no button: no error', async () => {
+    const btn = load({ policy: false });
+    document.getElementById('copy-status').remove();
+    btn.click();
+    await flush();
+    jest.advanceTimersByTime(2000);
+    expect(btn.hasAttribute('data-copy-state')).toBe(false);
+    expect(() => window.PaddelbuchClipboard.showCopyFeedback(null, true)).not.toThrow();
+  });
+
+  test('a button without the label spans still gets state and classes, and announces nothing', async () => {
+    const btn = load({ policy: false });
+    btn.innerHTML = 'Copy';
+    btn.click();
+    await flush();
+    jest.advanceTimersByTime(50);
+    expect(btn.getAttribute('data-copy-state')).toBe('copied');
+    expect(status()).toBe('');
   });
 });

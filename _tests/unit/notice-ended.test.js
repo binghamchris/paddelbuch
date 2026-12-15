@@ -63,3 +63,47 @@ describe('update', () => {
     expect(document.querySelector('[data-notice-ended]').hidden).toBe(true);
   });
 });
+
+describe('running at page load', () => {
+  const boxes = '<div id="old" data-notice-ended data-end-date="2000-01-01" hidden></div>' +
+                '<div id="future" data-notice-ended data-end-date="2999-12-31"></div>';
+  const loadScript = (state) => {
+    document.body.innerHTML = boxes;
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => state });
+    jest.isolateModules(() => { require('../../assets/js/notice-ended.js'); });
+  };
+  afterEach(() => { delete document.readyState; });
+
+  test('page already parsed: decides at once, from the real date', () => {
+    loadScript('interactive');
+    expect(document.getElementById('old').hidden).toBe(false);
+    expect(document.getElementById('future').hidden).toBe(true);
+  });
+
+  test('page still loading: waits for DOMContentLoaded', () => {
+    loadScript('loading');
+    expect(document.getElementById('old').hidden).toBe(true);
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(document.getElementById('old').hidden).toBe(false);
+    expect(document.getElementById('future').hidden).toBe(true);
+  });
+
+  test('update() without arguments uses the document and the real date', () => {
+    document.body.innerHTML = boxes;
+    N.update();
+    expect(document.getElementById('old').hidden).toBe(false);
+    expect(document.getElementById('future').hidden).toBe(true);
+  });
+
+  test('update(root) leaves boxes outside the root alone', () => {
+    document.body.innerHTML = '<section id="r"><div data-notice-ended data-end-date="2000-01-01" hidden></div></section>' +
+      '<div id="out" data-notice-ended data-end-date="2000-01-01" hidden></div>';
+    N.update(document.getElementById('r'));
+    expect(document.querySelector('#r [data-notice-ended]').hidden).toBe(false);
+    expect(document.getElementById('out').hidden).toBe(true);
+  });
+
+  test('localDateString pads month and day', () => {
+    expect(N.localDateString(new Date(2026, 0, 5, 12))).toBe('2026-01-05');
+  });
+});

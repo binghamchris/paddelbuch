@@ -281,8 +281,111 @@ describe('C16: portage unknown box has its own icon and its own colour scheme', 
     expect(ratio(parse(r.color), onWhite(r['background-color']))).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('every variant: text contrasts >= 4.5:1 with its box background (WCAG AA)', () => {
+    ['danger', 'warning', 'info'].forEach((v) => {
+      const r = rule(v);
+      expect(ratio(parse(r.color), onWhite(r['background-color']))).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  test('the ended (info) box has the circle-i icon, decorative, and its own colours', () => {
+    expect(/include\.variant == 'info' %\}\s*<svg[^>]*class="bi (bi-info-circle-fill) [^"]*detail-note-icon"[^>]*aria-hidden="true"/.test(tpl)).toBe(true);
+    expect(rule('info').color).not.toBe(rule('danger').color);
+    expect(rule('info').color).not.toBe(rule('warning').color);
+    expect(rule('info')['border-color']).not.toBe(rule('danger')['border-color']);
+  });
+
   test('the danger box colours are unchanged', () => {
     const r = rule('danger');
     expect(r['border-color']).toBe('#c40200');
+  });
+});
+
+describe('C26: copy button label include', () => {
+  const inc = read('_includes/copy-btn-label.html');
+
+  test('has the three texts from the three i18n keys, in one wrapper', () => {
+    expect(inc).toMatch(/<span class="copy-btn-labels"><span class="copy-btn-rest">\{% t actions\.copy %\}<\/span><span class="copy-btn-done" aria-hidden="true">\{% t actions\.copied %\}<\/span><span class="copy-btn-failed" aria-hidden="true" data-announce="\{% t actions\.copy_failed_announce %\}">\{% t actions\.copy_failed %\}<\/span><\/span>/);
+  });
+
+  test('only the visible rest label is exposed; the button keeps its own aria-label', () => {
+    const tpl = read('_includes/spot-detail-content.html');
+    expect(tpl.match(/aria-label="\{% t actions\.copy_(gps|address) %\}"/g)).toHaveLength(2);
+  });
+});
+
+describe('deployed Permissions-Policy helper (browser tests)', () => {
+  const { deployedPermissionsPolicy } = require('../browser/site-from-disk');
+
+  test('reads the whole policy from deploy/frontend-deploy.yaml, one line, clipboard-write blocked', () => {
+    const policy = deployedPermissionsPolicy();
+    expect(policy).not.toMatch(/\n/);
+    expect(policy).toContain('clipboard-write=()');
+    expect(policy).toContain('geolocation=(self)');
+    expect(policy.split(' ').length).toBeGreaterThan(20);
+  });
+});
+
+describeBuilt('C26: built spot pages', () => {
+  const spots = yaml.load(read('_data/spots.yml')).filter((s) => s.locale === 'de' && s.slug);
+  const page = (prefix, s) => {
+    const file = path.join(SITE, prefix, 'einstiegsorte', s.slug, 'index.html');
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : null;
+  };
+  const LABELS = {
+    '': ['Kopieren', 'Kopiert', 'Fehler', 'Kopieren fehlgeschlagen'],
+    en: ['Copy', 'Copied', 'Failed', 'Copy failed']
+  };
+
+  test.each(['', 'en'])('accepted spot pages (%p) have the three labels in every copy button and one live region', (prefix) => {
+    const [rest, done, failed, announce] = LABELS[prefix];
+    let n = 0;
+    spots.filter((s) => !s.rejected).forEach((s) => {
+      const h = page(prefix, s);
+      if (!h) return;
+      n++;
+      expect(h.match(/id="copy-status"/g)).toHaveLength(1);
+      expect(h).toContain('role="status" aria-live="polite"');
+      const label = '<span class="copy-btn-labels"><span class="copy-btn-rest">' + rest + '</span>' +
+        '<span class="copy-btn-done" aria-hidden="true">' + done + '</span>' +
+        '<span class="copy-btn-failed" aria-hidden="true" data-announce="' + announce + '">' + failed + '</span></span>';
+      const buttons = (h.match(/<button[^>]*data-copy-(gps|address)/g) || []).length;
+      expect(buttons).toBeGreaterThan(0);
+      expect(h.split(label).length - 1).toBe(buttons);
+    });
+    expect(n).toBeGreaterThan(0);
+  });
+
+  test('rejected spot pages have no copy buttons, no live region and no portage rows', () => {
+    let n = 0;
+    spots.filter((s) => s.rejected).forEach((s) => {
+      const h = page('', s);
+      if (!h) return;
+      n++;
+      expect(h).not.toContain('copy-btn-labels');
+      expect(h).not.toContain('id="copy-status"');
+      expect(h).not.toContain('Portage-Ausstieg für');
+      expect(h).not.toContain('Portage-Wiedereinstieg für');
+    });
+    expect(n).toBeGreaterThan(0);
+  });
+});
+
+describeBuilt('C24: English notice pages', () => {
+  test('carry the English ended text and the same end date as the German page', () => {
+    const notices = yaml.load(read('_data/notices.yml')).filter((n) => n.locale === 'de' && n.slug && n.endDate);
+    let n = 0;
+    notices.forEach((notice) => {
+      const de = path.join(SITE, 'gewaesserereignisse', notice.slug, 'index.html');
+      const en = path.join(SITE, 'en', 'gewaesserereignisse', notice.slug, 'index.html');
+      if (!fs.existsSync(de) || !fs.existsSync(en)) return;
+      n++;
+      const h = fs.readFileSync(en, 'utf-8');
+      expect(h).toContain('This waterway event notice has ended.');
+      expect(h).toContain('>Ended<');
+      const end = /data-end-date="([^"]+)"/.exec(fs.readFileSync(de, 'utf-8'))[1];
+      expect(h).toContain('data-end-date="' + end + '"');
+    });
+    expect(n).toBeGreaterThan(0);
   });
 });
