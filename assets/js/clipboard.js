@@ -2,6 +2,10 @@
  * Clipboard Module
  * 
  * Provides copy-to-clipboard functionality for GPS coordinates and addresses.
+ * Uses the async Clipboard API unless the page's Permissions-Policy blocks
+ * clipboard-write (the deployed policy does), then execCommand('copy').
+ * After a copy the button's label changes for 1.5 s (data-copy-state, see
+ * _includes/copy-btn-label.html) and the result is announced in #copy-status.
  * 
  * Requirements: 3.2, 3.3, 11.2
  */

@@ -67,14 +67,14 @@ Obstacles on waterways with optional portage information.
 | `portage_distance` | Short text | Portage distance |
 | `portage_description` | Rich text | Portage instructions |
 | `is_portage_necessary` | Boolean | Whether portage is required |
-| `is_portage_possible` | Boolean | Whether portage is possible |
+| `is_portage_possible` | Boolean | Whether portage is possible. On the obstacle page `false` shows a red "Portage nicht möglich" box and a missing value an amber "Portage unbekannt" box; `true` shows no box |
 | `obstacle_type` | Reference → obstacleType | Obstacle classification |
 | `waterway` | Reference → waterway | The waterway this obstacle is on |
 | `spots` | References → spot[] | Related exit/re-entry spots |
 | `data_source_type` | Reference → dataSourceType | Data provenance |
 | `data_license_type` | Reference → dataLicenseType | Licensing terms |
 
-**Relationships:** An obstacle belongs to one waterway and can reference exit/re-entry spots for portage.
+**Relationships:** An obstacle belongs to one waterway and can reference exit/re-entry spots for portage (the first linked spot of type `nur-ausstieg` is the exit, the first of type `nur-einstieg` the re-entry). The spot pages list the obstacles they are the exit or re-entry of, with a link each ("Portage-Ausstieg für" / "Portage-Wiedereinstieg für").
 
 ### protectedArea
 
@@ -110,7 +110,7 @@ Temporary event notices with date ranges (e.g. construction, races, closures).
 | `data_source_type` | Reference → dataSourceType | Data provenance |
 | `data_license_type` | Reference → dataLicenseType | Licensing terms |
 
-**Note:** Event notices are filtered by `endDate` — only notices where `endDate >= today` are shown as active.
+**Note:** Event notices are filtered by `endDate` — only notices where `endDate >= today` are shown as active. Ended notices keep their detail page; a notice with an end date before today shows an "ended" box there (decided again in the browser, see `docs/frontend.md`). A notice without an end date never shows it.
 
 ### staticPage
 

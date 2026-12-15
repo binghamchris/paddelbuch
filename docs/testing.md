@@ -99,7 +99,7 @@ Only Jest runs in Amplify, so each of these browser behaviours also has a Jest g
 
 `detail-button-focus.browser.spec.js` tabs to every button in a spot, obstacle, notice and waterway details pane, on desktop and mobile. Each keyboard-focused button must show the popup action links' ring (navy outline, white inset shadow, radius 0), drawn inside it, not clipped, and visible on all four sides in a screenshot; after a mouse click there is no ring.
 
-`detail-pages-c16-c28.browser.spec.js` checks two detail page fixes in a real browser. On a rejected spot's page the spot's own marker is drawn at the map centre, the no-entry checkbox is ticked, and unticking it removes that marker; on an accepted spot page and the home map the checkbox stays off. With the deployed Permissions-Policy (the spec reads it from `deploy/frontend-deploy.yaml`), the copy button changes its label to "Kopiert" (a failed copy: "Fehler", announced as "Kopieren fehlgeschlagen"; English: "Copied" / "Failed"), announces it in `#copy-status`, keeps exactly the same box in all three states in German and English (all three labels share one grid cell), restores after 1.5 s, makes no Clipboard API call and logs no clipboard warning. Jest guards: `detail-notes.test.js` (portage box states, spot page portage links, ended box markup, no `role="alert"`), `notice-ended.test.js`, `clipboard-feedback.test.js`, `no-entry-own-marker.test.js`; RSpec: `spec/plugins/portage_roles_spec.rb`.
+`detail-pages-c16-c28.browser.spec.js` checks two detail page fixes in a real browser. On a rejected spot's page the spot's own marker is drawn at the map centre, the no-entry checkbox is ticked, and unticking it removes that marker; on an accepted spot page and the home map the checkbox stays off. With the deployed Permissions-Policy (the spec reads it from `deploy/frontend-deploy.yaml`), the copy button changes its label to "Kopiert" (a failed copy: "Fehler", announced as "Kopieren fehlgeschlagen"; English: "Copied" / "Failed"), announces it in `#copy-status`, keeps exactly the same box in all three states in German and English (all three labels share one grid cell), restores after 1.5 s, makes no Clipboard API call and logs no clipboard warning. The same spec checks the ended notice box with a fixed browser clock (shown the day after the end date, hidden on the end date and the day before, build-time default without JavaScript). Jest guards: `detail-notes.test.js` (portage box states, spot page portage links, ended box markup, built copy labels in both languages, contrast of the three box variants, no `role="alert"`), `notice-ended.test.js` (decision, load-time run, scoping), `clipboard-feedback.test.js` (policy, feedback, edge cases), `no-entry-own-marker.test.js`; RSpec: `spec/plugins/portage_roles_spec.rb` (reverse index), `spec/plugins/portage_rows_template_spec.rb` (the two rows on a spot page, rendered with Liquid, including several obstacles per spot) and `spec/plugins/detail_note_templates_spec.rb` (portage box and ended box for every data case). The Liquid specs render the real template text, so a case the Contentful data does not contain (a spot with two obstacles, a notice ending today) is still tested.
 
 `language-map-controls.browser.spec.js` reads every rendered title, aria-label, alt, placeholder and line of visible text on the German and English home map, a spot, an obstacle, a notice and the dashboards, and fails on a UI string of the other language. Leaflet writes its control strings at runtime, so only a browser sees them: it also checks the zoom button titles, the attribution link and the popup close button's name in both languages. Run against the build from before the language consistency work, every German page fails on "Zoom in", "Zoom out", "Toggle navigation" and "The Paddel Buch Logo".
 
@@ -167,6 +167,8 @@ spec/
 ├── cache_metadata_spec.rb                  ← CacheMetadata class tests
 ├── collection_generator_spec.rb            ← CollectionGenerator tests
 ├── plugins/portage_roles_spec.rb           ← Spot pages: obstacles they are the portage exit / re-entry of
+├── plugins/portage_rows_template_spec.rb   ← The two portage rows of spot-detail-content.html, rendered with Liquid
+├── plugins/detail_note_templates_spec.rb   ← Portage and ended boxes of the obstacle and notice includes, rendered with Liquid
 ├── contentful_fetcher_spec.rb              ← ContentfulFetcher tests
 ├── contentful_mappers_spec.rb              ← ContentfulMappers tests
 ├── contentful_sync_properties_spec.rb      ← Sync API property tests
@@ -232,7 +234,7 @@ _tests/
 ├── browser/                                ← Playwright, local only (npm run test:browser)
 │   ├── dashboard-basemap.browser.spec.js   ← MapLibre 6 dashboard basemap loads under the deployed CSP (needs tiles.openfreemap.org)
 │   ├── detail-button-focus.browser.spec.js ← Details pane buttons show the site focus ring from the keyboard only
-│   ├── detail-pages-c16-c28.browser.spec.js ← Rejected spot's own marker; copy feedback under the deployed Permissions-Policy
+│   ├── detail-pages-c16-c28.browser.spec.js ← Rejected spot's own marker; ended notice box; copy feedback under the deployed Permissions-Policy
 │   ├── detail-pane-scroll.browser.spec.js  ← Details pane scrolls on wide screens, stacked layout unchanged
 │   ├── filter-panel-fit.browser.spec.js    ← Filter panel fits at 200% zoom and short windows; phone bottom sheet
 │   ├── map-keyboard.browser.spec.js        ← Tab count to search/filter, skip links, markers-in-view list, Escape, axe-core
@@ -267,9 +269,9 @@ _tests/
 │   ├── dashboard-switcher.test.js          ← Dashboard switcher unit tests
 │   ├── date-utils.test.js                  ← Date formatting unit tests
 │   ├── detail-button-focus.test.js         ← Details pane and dashboard switcher buttons resolve to the popup action ring on :focus-visible
-│   ├── detail-notes.test.js                ← Portage box (3 states), spot page portage links, ended box markup, no role="alert"
-│   ├── notice-ended.test.js                ← Ended notice decision from the end date (same day, missing date)
-│   ├── clipboard-feedback.test.js          ← Copy feedback: policy-blocked path, label, announcement, restore
+│   ├── detail-notes.test.js                ← Portage box, spot page portage links, ended box, copy labels (built de/en), box colours and contrast, no role="alert"
+│   ├── notice-ended.test.js                ← Ended notice decision from the end date, load-time run, root scoping
+│   ├── clipboard-feedback.test.js          ← Copy feedback: policy-blocked path, label, announcement, restore, edge cases
 │   ├── no-entry-own-marker.test.js         ← No-entry layer on only for a rejected spot page
 │   ├── detail-pane-scroll.test.js          ← Wide-screen pane scroll rules in the compiled CSS
 │   ├── download-google-fonts.test.js       ← Font download script tests

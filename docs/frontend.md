@@ -88,7 +88,7 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `html-utils.js` | HTML escaping and sanitisation helpers |
 | `color-vars.js` | Reads CSS custom properties set by the `ColorGenerator` Jekyll plugin |
 | `locale-filter.js` | Client-side locale detection from the URL path |
-| `clipboard.js` | Copy-to-clipboard for GPS coordinates and addresses |
+| `clipboard.js` | Copy-to-clipboard for GPS coordinates and addresses. Skips the async Clipboard API when the Permissions-Policy blocks `clipboard-write`, changes the button label for 1.5 s and announces the result in `#copy-status` (see `copy-btn-label.html`) |
 
 ### Detail Page Maps
 
@@ -98,6 +98,7 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `waterway-map.js` | Map for waterway detail pages (GeoJSON geometry) |
 | `obstacle-map.js` | Map for obstacle detail pages (geometry + portage route) |
 | `notice-map.js` | Map for event notice detail pages (affected area) |
+| `notice-ended.js` | Shows or hides the "ended" box on a notice page from its `data-end-date` and the visitor's local date (see `detail-note.html`) |
 | `home-map.js` | Main homepage map with all layers |
 
 ### Data Quality Dashboards
@@ -273,14 +274,16 @@ The `_includes/spot-tip-banners.html` partial renders advisory tip banners on sp
 - The localised tip type name
 - The rich text description (when present)
 
-Included conditionally in `_layouts/spot.html` when `page.spot_tip_types` is non-empty.
+Included conditionally in `_layouts/spot.html` when `page.spot_tip_types` is non-empty. The banners are static advice, not alerts: they have no `role="alert"` (C28), so screen readers do not announce them when the page loads.
+
+The warning box of a rejected spot (`rejected-spot-content.html`) follows the same rule.
 
 ### detail-note.html
 
-The `_includes/detail-note.html` partial renders the note box at the top of the obstacle and notice details panes. It is built like the tip banners (`alert`, icon, medium-weight title, smaller text, square corners; the styles are in `_sass/components/_detail-note.scss`) but is a note, not an alert: `role="note"`, never `role="alert"` (C28), so screen readers do not announce it as urgent when the page loads. The icon is an inline Bootstrap Icons SVG (`aria-hidden`; the title and text carry the meaning), a triangle for the two portage variants and a circle-i for the ended notice. The box is `display: flex` on its own class, not Bootstrap's `.d-flex`, so the `hidden` attribute works.
+The `_includes/detail-note.html` partial renders the note box at the top of the obstacle and notice details panes. It is built like the tip banners (`alert`, icon, medium-weight title, smaller text, square corners; the styles are in `_sass/components/_detail-note.scss`) but is a note, not an alert: `role="note"`, never `role="alert"` (C28), so screen readers do not announce it as urgent when the page loads. The icon is an inline Bootstrap Icons SVG (`aria-hidden`; the title and text carry the meaning), a triangle for "portage not possible", a question-mark circle for "portage unknown" and a circle-i for the ended notice. The box is `display: flex` on its own class, not Bootstrap's `.d-flex`, so the `hidden` attribute works.
 
 - Parameters: `variant` (`danger`, `warning` or `info`), `title`, `text` (both already translated) and optional `attrs` (extra attributes for the box).
-- **Portage box (C16, `obstacle-detail-content.html`).** Shown only when `isPortagePossible` is `false` (variant `danger`, the red of "without portage" on the statistics charts) or missing (variant `warning`, the yellow of "unknown" there, with navy text). When it is `true`, nothing is added: the portage route section already implies it. There is no table row for it. Text: "An diesem Hindernis ist keine Portage möglich." / "Portage is not possible at this obstacle." and "Ob eine Portage möglich ist, ist nicht bekannt." / "It is not known whether portage is possible."
+- **Portage box (C16, `obstacle-detail-content.html`).** Shown only when `isPortagePossible` is `false` (variant `danger`, the red of "without portage" on the statistics charts) or missing (variant `warning`, the yellow of "unknown" there; icon, title and text use a dark amber of the same hue, 5.7:1 on the box background, because the yellow itself is too light for text). When it is `true`, nothing is added: the portage route section already implies it. There is no table row for it. Text: "An diesem Hindernis ist keine Portage möglich." / "Portage is not possible at this obstacle." and "Ob eine Portage möglich ist, ist nicht bekannt." / "It is not known whether portage is possible."
 - **Ended box (C24, `notice-detail-content.html`).** Variant `info`. Shown only when the notice has ended: its end date is before today, and the end date itself still counts as active. A notice without an end date never shows it. There is no table row for it. The site only rebuilds when content changes, so the build writes the result as the no-JS default (`hidden` when the notice is still active at build time), and `assets/js/notice-ended.js` decides again in the browser from the box's `data-end-date`, using the visitor's local date. **Ended notices are kept on purpose:** shared links keep working and the history stays available, so their pages are not removed, redirected or set to `noindex`; the box is the whole fix. Ended notices are already left off the maps (`layer-control.js` skips them), which is correct, and the notice popup is unchanged.
 
 ### copy-btn-label.html
@@ -345,6 +348,7 @@ _sass/
 │   ├── _search-box.scss             ← Semantic search box and its central notice
 │   ├── _search-results.scss         ← Search results pane and the home map layout around it
 │   ├── _detail-close-btn.scss       ← Details pane close X
+│   ├── _detail-note.scss            ← Portage and ended-notice boxes on obstacle and notice pages
 │   ├── _container.scss              ← Layout containers
 │   ├── _waterway-list.scss          ← Waterway list pages
 │   ├── _dashboard-legend.scss       ← Shared legend styles for data quality dashboards
@@ -570,7 +574,7 @@ The CloudFormation template also sets these headers on all responses (`**/*`):
 | `X-XSS-Protection` | `1; mode=block` | Legacy XSS filter |
 | `X-Content-Type-Options` | `nosniff` | Prevents MIME-type sniffing |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Limits referrer information to external sites |
-| `Permissions-Policy` | (restrictive) | Only `fullscreen`, `geolocation`, and `vertical-scroll` are allowed for `self`; all other browser features are disabled |
+| `Permissions-Policy` | (restrictive) | Only `fullscreen`, `geolocation`, and `vertical-scroll` are allowed for `self`; all other browser features are disabled, including `clipboard-read` and `clipboard-write` (`clipboard.js` checks the policy and uses `execCommand('copy')` instead of the Clipboard API) |
 
 The Permissions-Policy is long on purpose. A feature the header does not name keeps the browser's default, which for most features is allowed for the site itself, so the header names 38 features one by one, including some that current browsers do not know or no longer support. A browser ignores a name it does not know (Chrome logs a console warning), and the feature is already off when a browser adds it. Do not trim the list to silence the warnings. UX finding C15 (about 120 tile 404s per home load, and this header) was left out of the map usability work on purpose: the header and the tile sources stay as they are.
 
