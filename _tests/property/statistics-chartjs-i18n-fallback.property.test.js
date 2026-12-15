@@ -28,7 +28,7 @@ var GERMAN_DEFAULTS = {
   data_license_title: 'Einträge nach Datenlizenz',
   with_portage: 'Mit Portage-Route',
   without_portage: 'Ohne Portage-Route',
-  no_entry: 'Kein Zutritt'
+  no_entry: 'Ort ohne Zutritt'
 };
 
 var ALL_KEYS = Object.keys(GERMAN_DEFAULTS);

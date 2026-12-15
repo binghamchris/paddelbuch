@@ -30,7 +30,7 @@ RSpec.describe 'CollectionGenerator pre-computation properties' do
     i18n_dir = File.join(tmpdir, '_i18n')
     FileUtils.mkdir_p(i18n_dir)
     File.write(File.join(i18n_dir, 'de.yml'), YAML.dump({
-      'spot_types' => { 'no_entry' => 'Kein Zutritt Ort' }
+      'spot_types' => { 'no_entry' => 'Ort ohne Zutritt' }
     }))
     File.write(File.join(i18n_dir, 'en.yml'), YAML.dump({
       'spot_types' => { 'no_entry' => 'No Entry Spot' }
@@ -112,7 +112,7 @@ RSpec.describe 'CollectionGenerator pre-computation properties' do
           doc = generator.send(:create_document, site, collection, entry, 'test-spot', 'spot-details', data[:locale])
 
           if data[:is_rejected]
-            expected = data[:locale] == 'en' ? 'No Entry Spot' : 'Kein Zutritt Ort'
+            expected = data[:locale] == 'en' ? 'No Entry Spot' : 'Ort ohne Zutritt'
           else
             matching = data[:spot_types].find { |t| t['slug'] == data[:spot_type_slug] && t['locale'] == data[:locale] }
             expected = if matching

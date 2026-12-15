@@ -253,3 +253,12 @@ $search-box-height: 36px;
     outline-offset: 2px;
   }
 }
+
+// Phones (C42): iOS Safari zooms the page when a text field under 16px gets
+// focus. The input's drawn height is fixed above, so the bigger text does not
+// move it or the filter button beside it.
+@media (max-width: 767.98px) {
+  .search-box-input {
+    font-size: 16px;
+  }
+}

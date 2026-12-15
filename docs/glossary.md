@@ -50,6 +50,7 @@ Not issues (leave them as they are): short and long place names (`Thun` / `Lake 
 | Datenquelle | Data Source | |
 | Datenlizenz | Data Licence | British noun. |
 | Tipp, Tipps | Tip, Tips | Spot tips, e.g. Swiss Canoe tips. |
+| Swiss Canoe Tip, Swiss Canoe Öko Tip | Swiss Canoe Tip, Swiss Canoe Eco Tip | The tip type names, unhyphenated in German (owner ruling, 14 Dec 2026). Never hyphenate them. Contentful holds the names. |
 | Datenqualität | Data Quality | The dashboards page. |
 | Zuletzt aktualisiert | Last Updated | Followed by a `DD MMM YYYY` date. |
 | Route planen | Get directions | The popup button that opens directions to a spot. |
@@ -61,4 +62,6 @@ Not issues (leave them as they are): short and long place names (`Thun` / `Lake 
 - `_tests/unit/language-consistency.test.js` (Jest): no `ß` in `_i18n`, templates or script strings; no forbidden event notice terms; one date format in `date-utils.js`, the popups and every date a template prints; no locale number formatting; client fallback strings equal `_i18n`.
 - `_tests/unit/language-built-site.test.js` (Jest, needs a built `_site/`; Amplify runs it after the build): every built page, German and English, for UI text of the other language, `ß`, forbidden terms and date formats. Text that comes from Contentful is listed in the test output, not failed.
 - `_tests/browser/language-map-controls.browser.spec.js` (Playwright, local): the Leaflet map controls, which are written at runtime, in the page language.
-- `spec/plugins/language_consistency_spec.rb` (RSpec): the Liquid date filters, the icon alt texts, the umlaut-aware alphabetical order and the meta description.
+- `_tests/unit/owner-wording.test.js` (Jest): the strings of this glossary that the language review changed, pinned in `_tests/fixtures/owner-wording.json`. If you change a term here, change it there too.
+- `_tests/unit/map-controls-localised.test.js`, `spot-icon-include.test.js`, `language-switcher.test.js` and `spot-popup-configured-names.test.js` (Jest): the runtime map control strings, the icon alt texts, the language marker and the spot type names.
+- `spec/plugins/language_consistency_spec.rb` and `spec/plugins/precompute_i18n_labels_spec.rb` (RSpec): the Liquid date filters, the icon alt texts, the umlaut-aware alphabetical order, the meta description, and the filter, layer and spot type labels.

@@ -13,7 +13,7 @@
  *   clearing them brings the spots back;
  * - obstacles are listed from zoom 12 and leave below it;
  * - an expired notice is not listed, a current one is;
- * - rejected spots ("Kein Zutritt") are listed only while their layer is on;
+ * - rejected spots ("Ort ohne Zutritt") are listed only while their layer is on;
  * - the cap is 50 entries, with a note giving the count.
  */
 
@@ -147,14 +147,14 @@ describe('items in view: notice dates and rejected spots', () => {
     expect(labels(miv.attach(map))).toEqual(['Gew\u00e4sserereignis: Bauarbeiten']);
   });
 
-  test('rejected spots are listed as "Kein Zutritt" only while their layer is on the map', () => {
+  test('rejected spots are listed as "Ort ohne Zutritt" only while their layer is on the map', () => {
     const { map, miv } = setupPage();
     window.paddelbuchAddSpotMarker(spot(0));
     window.paddelbuchAddSpotMarker(spot(1, { name: 'Privat', slug: 'privat', rejected: true }));
     const ctl = miv.attach(map);
     expect(labels(ctl)).toEqual(['Einstiegsort: Spot 0, Nur Einstieg']);
     window.paddelbuchLayerGroups.noEntry.addTo(map);
-    expect(labels(ctl)).toEqual(['Einstiegsort: Spot 0, Nur Einstieg', 'Kein Zutritt: Privat']);
+    expect(labels(ctl)).toEqual(['Einstiegsort: Spot 0, Nur Einstieg', 'Ort ohne Zutritt: Privat']);
     map.removeLayer(window.paddelbuchLayerGroups.noEntry);
     expect(labels(ctl)).toEqual(['Einstiegsort: Spot 0, Nur Einstieg']);
   });
@@ -184,7 +184,7 @@ describe('keyboard open of the real popups: initial focus', () => {
     const { map, miv } = setupPage();
     window.paddelbuchAddSpotMarker(spot(1, { name: 'Privat', slug: 'privat', rejected: true }));
     window.paddelbuchLayerGroups.noEntry.addTo(map);
-    const popup = openEntry(miv.attach(map), 'Kein Zutritt: Privat');
+    const popup = openEntry(miv.attach(map), 'Ort ohne Zutritt: Privat');
     expect(document.activeElement).toBe(popup.querySelector('a.popup-btn.popup-btn-right'));
     expect(document.activeElement.getAttribute('href')).toBe('/einstiegsorte/privat/');
   });

@@ -253,8 +253,12 @@ function appliesToElementAtRest(selector) {
  * Returns resolve(element, property, env) over the given parsed rules.
  * Matching is done with the element's own `matches()` (jsdom), so the
  * element must belong to a document whose structure mirrors the page.
+ *
+ * With `{ pseudo: '::after' }` it resolves the declarations of that
+ * pseudo-element of the element instead (only selectors ending in it).
  */
-function createResolver(rules) {
+function createResolver(rules, options) {
+  const pseudo = options && options.pseudo;
   const matchCache = new WeakMap();
 
   function matchingDeclarations(el) {
@@ -263,9 +267,13 @@ function createResolver(rules) {
     for (const rule of rules) {
       let best = null;
       for (const sel of rule.selectors) {
-        if (!appliesToElementAtRest(sel)) continue;
+        let target = sel;
+        if (pseudo) {
+          if (!sel.endsWith(pseudo)) continue;
+          target = sel.slice(0, -pseudo.length) || '*';
+        } else if (!appliesToElementAtRest(sel)) continue;
         let ok = false;
-        try { ok = el.matches(sel); } catch (e) { ok = false; }
+        try { ok = el.matches(target); } catch (e) { ok = false; }
         if (ok) {
           const sp = specificity(sel);
           if (!best || compareSpec(sp, best) > 0) best = sp;
