@@ -30,10 +30,21 @@
 }
 
 // Portage not possible: the red of "without portage" on the statistics charts.
-.alert-detail-note-danger {
+@mixin detail-note-danger-colours {
   background-color: rgba($danger-red, 0.12);
   border-color: $danger-red;
   color: darken($danger-red, 10%);
+}
+
+.alert-detail-note-danger {
+  @include detail-note-danger-colours;
+}
+
+// Rejected-spot box (_includes/rejected-spot-content.html): the same red scheme,
+// because $danger-red is also the colour of the no-entry map marker. It keeps
+// Bootstrap's alert layout; only the colours come from the mixin.
+.alert-no-entry {
+  @include detail-note-danger-colours;
 }
 
 // Portage unknown: the yellow of "unknown" on the statistics charts. The yellow
