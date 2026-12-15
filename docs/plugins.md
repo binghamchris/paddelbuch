@@ -80,10 +80,12 @@ Plugins run in priority order. Hooks run at specific lifecycle points.
 **Inputs:** `site.data['spots']`, `site.data['waterways']`, `site.data['obstacles']`, `site.data['notices']`, `site.data['static_pages']`
 
 **Outputs:** Virtual `Jekyll::Document` objects added to each collection. Pre-computes per-document fields:
-- Spots: resolved type name, craft type names, icon name/alt text, waterway name
+- Spots: resolved type name, craft type names, icon name/alt text, waterway name, `portage_exit_for` and `portage_reentry_for` (the obstacles this spot is the portage exit / re-entry of, as `{name, slug}` lists sorted by name; a key is only set when the list is not empty)
 - Obstacles: resolved type name, waterway name, geometry centre point, exit/re-entry spots
 - Waterways: active event notices
 - Notices: resolved waterway objects
+
+**Portage roles:** `portage_spots_for(entry)` picks an obstacle's exit spot (first linked spot of type `nur-ausstieg`) and re-entry spot (first of type `nur-einstieg`). `resolve_obstacle_spots` uses it for the obstacle page and `build_portage_roles_by_spot` for the reverse index the spot pages use, so the two pages always agree. Only obstacles that get a page in this build and locale are indexed.
 
 **Exclusions:** Whitewater waterways (`paddlingEnvironmentType_slug == 'wildwasser'`) and non-navigable waterways (`navigableByPaddlers == false`) are excluded from page generation. Obstacles linked to these waterways are also excluded.
 

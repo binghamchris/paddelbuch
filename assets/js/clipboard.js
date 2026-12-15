@@ -2,6 +2,10 @@
  * Clipboard Module
  * 
  * Provides copy-to-clipboard functionality for GPS coordinates and addresses.
+ * Uses the async Clipboard API unless the page's Permissions-Policy blocks
+ * clipboard-write (the deployed policy does), then execCommand('copy').
+ * After a copy the button's label changes for 1.5 s (data-copy-state, see
+ * _includes/copy-btn-label.html) and the result is announced in #copy-status.
  * 
  * Requirements: 3.2, 3.3, 11.2
  */
@@ -17,8 +21,9 @@
    * @returns {Promise<boolean>} Promise resolving to true if successful
    */
   function copyToClipboard(text) {
-    // Modern Clipboard API
-    if (navigator.clipboard && navigator.clipboard.writeText) {
+    // Modern Clipboard API, unless the page's Permissions-Policy blocks
+    // clipboard-write: the call would only log a console warning and fail (C26).
+    if (clipboardWriteAllowed() && navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text)
         .then(function() {
           return true;
@@ -29,8 +34,26 @@
         });
     }
     
-    // Fallback for older browsers
+    // Fallback for older browsers and policy-blocked pages
     return Promise.resolve(fallbackCopyToClipboard(text));
+  }
+
+  /**
+   * Whether the Permissions-Policy allows the async Clipboard API's write.
+   * Unknown (no policy object) counts as allowed, as before.
+   *
+   * @returns {boolean}
+   */
+  function clipboardWriteAllowed() {
+    var policy = document.permissionsPolicy || document.featurePolicy;
+    if (policy && typeof policy.allowsFeature === 'function') {
+      try {
+        return policy.allowsFeature('clipboard-write');
+      } catch (err) {
+        return true;
+      }
+    }
+    return true;
   }
 
   /**
@@ -64,31 +87,65 @@
     return successful;
   }
 
+  var FEEDBACK_MS = 1500;
+
   /**
-   * Shows a brief visual feedback when copy is successful
+   * Shows brief feedback after a copy: the button's label changes to the
+   * "copied" / "failed" text (the button keeps its size, see the Sass), the
+   * same text is announced through #copy-status, and after 1.5 s everything
+   * is restored. A second click while the first is showing restarts the timer.
    * 
    * @param {HTMLElement} button - The button element that was clicked
    * @param {boolean} success - Whether the copy was successful
    */
   function showCopyFeedback(button, success) {
     if (!button) return;
-    
-    var originalTitle = button.getAttribute('title');
-    var originalClass = button.className;
-    
-    if (success) {
-      button.classList.add('copy-success');
-      button.setAttribute('title', '✓');
+
+    if (button._copyTimer) {
+      clearTimeout(button._copyTimer);
     } else {
-      button.classList.add('copy-error');
-      button.setAttribute('title', '✗');
+      button._copyOriginalTitle = button.getAttribute('title');
+      button._copyOriginalClass = button.className;
     }
-    
-    // Reset after 1.5 seconds
-    setTimeout(function() {
-      button.className = originalClass;
-      button.setAttribute('title', originalTitle);
-    }, 1500);
+
+    var labelClass = success ? '.copy-btn-done' : '.copy-btn-failed';
+    var label = button.querySelector(labelClass);
+    // The failed label is short ('Fehler'); its data-announce is the fuller text for screen readers.
+    var message = label ? (label.getAttribute('data-announce') || label.textContent.trim()) : '';
+
+    button.classList.remove('copy-success', 'copy-error');
+    button.classList.add(success ? 'copy-success' : 'copy-error');
+    button.setAttribute('title', success ? '✓' : '✗');
+    button.setAttribute('data-copy-state', success ? 'copied' : 'failed');
+    announce(message);
+
+    button._copyTimer = setTimeout(function() {
+      button._copyTimer = null;
+      button.className = button._copyOriginalClass;
+      if (button._copyOriginalTitle === null) {
+        button.removeAttribute('title');
+      } else {
+        button.setAttribute('title', button._copyOriginalTitle);
+      }
+      button.removeAttribute('data-copy-state');
+      announce('');
+    }, FEEDBACK_MS);
+  }
+
+  /**
+   * Puts a message into the polite live region (#copy-status).
+   * The region is emptied first so the same message is announced again.
+   *
+   * @param {string} message - The text to announce ('' clears the region)
+   */
+  function announce(message) {
+    var status = document.getElementById('copy-status');
+    if (!status) return;
+    status.textContent = '';
+    if (message) {
+      // Set in a later task so the empty-then-filled change is seen.
+      setTimeout(function() { status.textContent = message; }, 50);
+    }
   }
 
   /**
@@ -173,7 +230,8 @@
     copyGPS: copyGPS,
     copyAddress: copyAddress,
     copy: copy,
-    showCopyFeedback: showCopyFeedback
+    showCopyFeedback: showCopyFeedback,
+    clipboardWriteAllowed: clipboardWriteAllowed
   };
 
 })(typeof window !== 'undefined' ? window : this);

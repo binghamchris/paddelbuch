@@ -209,7 +209,8 @@ graph TD
 | `html-utils.js` | HTML escaping and sanitisation |
 | `color-vars.js` | Reads CSS custom properties set by `ColorGenerator` |
 | `locale-filter.js` | Client-side locale detection |
-| `clipboard.js` | GPS/address copy-to-clipboard functionality |
+| `clipboard.js` | GPS/address copy-to-clipboard functionality, with policy check, label feedback and screen reader announcement |
+| `notice-ended.js` | Shows the "ended" box on notice detail pages from the end date and the visitor's date |
 | `dashboard-data.js` | Parses JSON data blocks for data quality and statistics dashboards |
 | `dashboard-map.js` | Creates Leaflet maps with Positron vector tiles for dashboards |
 | `dashboard-switcher.js` | Tab-style switcher for toggling between dashboard views |

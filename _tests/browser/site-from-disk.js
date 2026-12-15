@@ -53,8 +53,18 @@ function missingResponse(rel, extraHeaders) {
   return { status: 404, body: fs.readFileSync(path.join(SITE, rule.target)), headers };
 }
 
+// The Permissions-Policy that Amplify sends, read from the deploy template.
+function deployedPermissionsPolicy() {
+  const tpl = fs.readFileSync(path.join(PROJECT_ROOT, 'deploy/frontend-deploy.yaml'), 'utf-8');
+  const m = /- key: Permissions-Policy\n(\s*)value: >-\n((?:\1  .*\n)+)/.exec(tpl);
+  if (!m) throw new Error('Permissions-Policy not found in deploy/frontend-deploy.yaml');
+  return m[2].split('\n').map(l => l.trim()).filter(Boolean).join(' ');
+}
+
 // options.amplify404: answer missing paths the way the deployed Amplify rules do.
+// options.permissionsPolicy: HTML responses carry the deployed Permissions-Policy.
 async function serveSite(context, options = {}) {
+  const policy = options.permissionsPolicy ? deployedPermissionsPolicy() : null;
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin !== ORIGIN) return route.fulfill({ status: 204, body: '' });
@@ -67,7 +77,8 @@ async function serveSite(context, options = {}) {
     return route.fulfill({
       status: 200,
       body: fs.readFileSync(file),
-      contentType: TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream'
+      contentType: TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      headers: policy && rel.endsWith('.html') ? { 'permissions-policy': policy } : {}
     });
   });
 }
@@ -126,4 +137,4 @@ function menuHeightPx() {
   return parseFloat(/\$menu-height:\s*([\d.]+)px/.exec(scss)[1]);
 }
 
-module.exports = { ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx, notFoundRules };
+module.exports = { deployedPermissionsPolicy, ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx, notFoundRules };

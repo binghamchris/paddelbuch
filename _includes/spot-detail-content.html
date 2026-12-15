@@ -3,7 +3,10 @@
   
   Displays the full content for a non-rejected spot on the detail page.
   Shows: description, then details table with paddle craft types, GPS,
-  approximate address, waterway link, and last updated timestamp.
+  approximate address, waterway link, the obstacles this spot is the portage
+  exit / re-entry of (C17, links, only when there are any), and last updated
+  timestamp. Copy buttons use copy-btn-label.html; #copy-status announces
+  the copy result (C26).
   
   Parameters:
   - include.spot: The spot object containing all spot data
@@ -31,6 +34,9 @@
 <!-- Paddle Craft Type Display (side-by-side, above the details table) -->
 {% include craft-type-display.html spot=spot %}
 
+<!-- Copy result, announced politely to screen readers (clipboard.js fills it) -->
+<span class="visually-hidden" id="copy-status" role="status" aria-live="polite"></span>
+
 <!-- Spot Details Table -->
 <table class="spot-details-table">
   <tbody>
@@ -54,7 +60,7 @@
                 data-tinylytics-event-value="{{ spot.slug }}"
                 title="{% t actions.copy_gps %}"
                 aria-label="{% t actions.copy_gps %}">
-          {% t actions.copy %}
+          {% include copy-btn-label.html %}
         </button>
       </td>
     </tr>
@@ -77,7 +83,7 @@
                 data-tinylytics-event-value="{{ spot.slug }}"
                 title="{% t actions.copy_address %}"
                 aria-label="{% t actions.copy_address %}">
-          {% t actions.copy %}
+          {% include copy-btn-label.html %}
         </button>
       </td>
     </tr>
@@ -91,6 +97,30 @@
         <a href="{{ locale_prefix | append: '/gewaesser/' | append: include.waterway_slug | append: '/' }}">
           {{ include.waterway_name | escape }}
         </a>
+      </td>
+    </tr>
+    {% endif %}
+
+    <!-- Portage exit / re-entry of obstacles (C17): one row each, only with a link -->
+    {% assign portage_exit_for = page.portage_exit_for %}
+    {% if portage_exit_for and portage_exit_for.size > 0 %}
+    <tr>
+      <th>{% t obstacles.portage_exit_for %}</th>
+      <td colspan="2">
+        {% for obstacle in portage_exit_for %}
+          <a href="{{ locale_prefix | append: '/hindernisse/' | append: obstacle.slug | append: '/' }}">{{ obstacle.name | escape }}</a>{% unless forloop.last %}<br>{% endunless %}
+        {% endfor %}
+      </td>
+    </tr>
+    {% endif %}
+    {% assign portage_reentry_for = page.portage_reentry_for %}
+    {% if portage_reentry_for and portage_reentry_for.size > 0 %}
+    <tr>
+      <th>{% t obstacles.portage_reentry_for %}</th>
+      <td colspan="2">
+        {% for obstacle in portage_reentry_for %}
+          <a href="{{ locale_prefix | append: '/hindernisse/' | append: obstacle.slug | append: '/' }}">{{ obstacle.name | escape }}</a>{% unless forloop.last %}<br>{% endunless %}
+        {% endfor %}
       </td>
     </tr>
     {% endif %}

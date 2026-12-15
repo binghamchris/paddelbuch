@@ -91,6 +91,9 @@ actions:
   copy: "Copy"
   copy_gps: "Copy GPS to clipboard"
   copy_address: "Copy approx. address to clipboard"
+  copied: "Copied"
+  copy_failed: "Failed"
+  copy_failed_announce: "Copy failed"
   navigate: "Get directions"
   back_to_map: "Back to map"
 
@@ -104,6 +107,12 @@ obstacles:
   portage_description: "Portage Description"
   exit_spot: "Exit Spot"
   reentry_spot: "Re-entry Spot"
+  portage_not_possible_title: "Portage not possible"
+  portage_not_possible: "Portage is not possible at this obstacle."
+  portage_unknown_title: "Portage unknown"
+  portage_unknown: "It is not known whether portage is possible."
+  portage_exit_for: "Portage exit for"
+  portage_reentry_for: "Portage re-entry for"
 
 # Protected areas
 protected_areas:
@@ -117,6 +126,8 @@ event_notices:
   approx_start_date: "Approx. Start Date"
   approx_end_date: "Approx. End Date"
   affected_area: "Area affected by a waterway event notice"
+  ended_title: "Ended"
+  ended: "This waterway event notice has ended."
 
 # Waterways
 waterways:
