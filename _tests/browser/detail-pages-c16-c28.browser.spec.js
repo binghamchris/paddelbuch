@@ -1,0 +1,155 @@
+/**
+ * Detail page fixes C25 (own marker) and C26 (copy feedback), in a real browser.
+ *
+ *  - The details page of a rejected ('Ort ohne Zutritt') spot draws its own
+ *    marker at the centre of its map, and the filter panel's no-entry
+ *    checkbox is ticked. An accepted spot page and the home map keep it off.
+ *  - Copy button, with the deployed Permissions-Policy (clipboard-write=()):
+ *    no console warning, the label changes to 'Kopiert' for 1.5 s, the text is
+ *    announced in the polite status region, the button keeps its size, and
+ *    the label is restored. A failed copy shows 'Kopieren fehlgeschlagen'.
+ *
+ * Local only: build the site first, then `npm run test:browser`.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { test, expect } = require('@playwright/test');
+const { ORIGIN, SITE, assertSiteBuilt, serveSite } = require('./site-from-disk');
+
+assertSiteBuilt();
+
+// The first built spot page (in directory order) whose map-config says rejected / not rejected.
+function spotPage(rejected) {
+  const dir = path.join(SITE, 'einstiegsorte');
+  const marker = rejected ? '"isRejected": true' : '"isRejected": false';
+  const slug = fs.readdirSync(dir).find((s) => {
+    const f = path.join(dir, s, 'index.html');
+    return fs.existsSync(f) && fs.readFileSync(f, 'utf-8').includes(marker)
+      && (rejected || fs.readFileSync(f, 'utf-8').includes('data-copy-gps'));
+  });
+  return '/einstiegsorte/' + slug + '/';
+}
+
+test.beforeEach(async ({ context }) => {
+  await serveSite(context, { permissionsPolicy: true });
+});
+
+const noEntryBox = (page) => page.locator('input[data-layer="noEntry"]');
+
+async function openFilterPanel(page) {
+  await page.waitForSelector('input[data-layer="noEntry"]', { state: 'attached' });
+}
+
+test.describe('C25: the rejected spot is on its own map', () => {
+  test('rejected spot page: marker at the map centre, checkbox ticked', async ({ page }) => {
+    await page.goto(ORIGIN + spotPage(true));
+    await openFilterPanel(page);
+    await expect(noEntryBox(page)).toBeChecked();
+
+    const map = page.locator('#spot-map');
+    const marker = map.locator('.leaflet-marker-icon').first();
+    await expect(marker).toBeVisible({ timeout: 15000 });
+    const m = await marker.boundingBox();
+    const c = await map.boundingBox();
+    // The spot is at the centre; the icon sits within 60 px of it.
+    expect(Math.abs(m.x + m.width / 2 - (c.x + c.width / 2))).toBeLessThan(60);
+    expect(Math.abs(m.y + m.height / 2 - (c.y + c.height / 2))).toBeLessThan(60);
+  });
+
+  test('unticking the checkbox removes the own marker, ticking brings it back', async ({ page }) => {
+    await page.goto(ORIGIN + spotPage(true));
+    await openFilterPanel(page);
+    const markers = page.locator('#spot-map .leaflet-marker-icon');
+    await expect(markers.first()).toBeVisible({ timeout: 15000 });
+    // Markers anchored (bottom centre) within 25 px of the map centre: the spot's own.
+    const atCentre = () => page.evaluate(() => {
+      const c = document.querySelector('#spot-map').getBoundingClientRect();
+      return [...document.querySelectorAll('#spot-map .leaflet-marker-icon')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return Math.abs(r.x + r.width / 2 - (c.x + c.width / 2)) < 25 && Math.abs(r.bottom - (c.y + c.height / 2)) < 25;
+      }).length;
+    });
+    await expect.poll(atCentre).toBe(1);
+    await page.click('.filter-panel-toggle');
+    await noEntryBox(page).uncheck();
+    await expect.poll(atCentre).toBe(0);
+    await noEntryBox(page).check();
+    await expect.poll(atCentre).toBe(1);
+  });
+
+  test('accepted spot page and home map: checkbox not ticked', async ({ page }) => {
+    await page.goto(ORIGIN + spotPage(false));
+    await openFilterPanel(page);
+    await expect(noEntryBox(page)).not.toBeChecked();
+
+    await page.goto(ORIGIN + '/');
+    await openFilterPanel(page);
+    await expect(noEntryBox(page)).not.toBeChecked();
+  });
+});
+
+test.describe('C26: copy feedback under the deployed Permissions-Policy', () => {
+  async function setup(page, { execResult = true } = {}) {
+    const warnings = [];
+    page.on('console', (msg) => { if (msg.type() === 'warning' || msg.type() === 'error') warnings.push(msg.text()); });
+    await page.addInitScript((result) => {
+      window.__clipboardWriteCalls = 0;
+      const orig = navigator.clipboard && navigator.clipboard.writeText;
+      if (orig) {
+        navigator.clipboard.writeText = function () { window.__clipboardWriteCalls++; return orig.apply(this, arguments); };
+      }
+      document.execCommand = function (cmd) { return cmd === 'copy' ? result : false; };
+    }, execResult);
+    await page.goto(ORIGIN + spotPage(false));
+    return warnings;
+  }
+
+  test('success: label, announcement, stable size, restore, no warning', async ({ page }) => {
+    const warnings = await setup(page);
+    const btn = page.locator('[data-copy-gps]');
+    const status = page.locator('#copy-status');
+    await expect(status).toHaveAttribute('aria-live', 'polite');
+    await expect(status).toHaveAttribute('role', 'status');
+
+    const before = await btn.boundingBox();
+    expect(await btn.innerText()).toBe('Kopieren');
+    await btn.click();
+
+    await expect(btn).toHaveAttribute('data-copy-state', 'copied');
+    expect(await btn.innerText()).toBe('Kopiert');
+    await expect(status).toHaveText('Kopiert');
+    const during = await btn.boundingBox();
+    expect(during.width).toBeCloseTo(before.width, 0);
+    expect(during.height).toBeCloseTo(before.height, 0);
+
+    await expect(btn).not.toHaveAttribute('data-copy-state', /./, { timeout: 3000 });
+    expect(await btn.innerText()).toBe('Kopieren');
+    await expect(status).toHaveText('');
+    const after = await btn.boundingBox();
+    expect(after.width).toBeCloseTo(before.width, 0);
+
+    expect(await page.evaluate(() => window.__clipboardWriteCalls)).toBe(0);
+    expect(warnings.filter((w) => /clipboard/i.test(w))).toEqual([]);
+  });
+
+  test('failure: "Kopieren fehlgeschlagen" shown and announced, then restored', async ({ page }) => {
+    await setup(page, { execResult: false });
+    const btn = page.locator('[data-copy-gps]');
+    await btn.click();
+    await expect(btn).toHaveAttribute('data-copy-state', 'failed');
+    expect(await btn.innerText()).toBe('Kopieren fehlgeschlagen');
+    await expect(page.locator('#copy-status')).toHaveText('Kopieren fehlgeschlagen');
+    await expect(btn).not.toHaveAttribute('data-copy-state', /./, { timeout: 3000 });
+    expect(await btn.innerText()).toBe('Kopieren');
+  });
+
+  test('English page says Copied', async ({ page }) => {
+    await setup(page);
+    await page.goto(ORIGIN + '/en' + spotPage(false));
+    const btn = page.locator('[data-copy-gps]');
+    await btn.click();
+    expect(await btn.innerText()).toBe('Copied');
+    await expect(page.locator('#copy-status')).toHaveText('Copied');
+  });
+});

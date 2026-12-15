@@ -42,6 +42,7 @@ function makeMapStub() {
       getSouth: () => 45.8, getWest: () => 5.9, getNorth: () => 47.8, getEast: () => 10.5
     }),
     getZoom: () => 10,
+    hasLayer: () => false,
     on: jest.fn(),
     getContainer: () => document.getElementById('map'),
     getPanes: () => ({}),

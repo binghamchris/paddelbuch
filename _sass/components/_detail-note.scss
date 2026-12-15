@@ -1,0 +1,52 @@
+@use "../settings/settings" as *;
+
+// Note box at the top of the obstacle and notice details panes (C16, C24).
+// Built like the spot tip banners (.alert-spot-tip in pages/_spot-details.scss):
+// square corners, icon, medium-weight title, smaller text. The box is
+// display: flex on its own class, not Bootstrap's .d-flex, so [hidden] wins
+// (the ended-notice box starts hidden while the notice is still active).
+.alert-detail-note {
+  display: flex;
+  align-items: flex-start;
+  border-radius: 0;
+  margin-bottom: 0.75rem;
+
+  &[hidden] {
+    display: none;
+  }
+
+  .detail-note-icon {
+    margin-top: 0.15em;
+  }
+
+  .detail-note-title {
+    font-weight: 500;
+  }
+
+  .detail-note-text {
+    margin-top: 0.25rem;
+    font-size: 0.9em;
+  }
+}
+
+// Portage not possible: the red of "without portage" on the statistics charts.
+.alert-detail-note-danger {
+  background-color: rgba($danger-red, 0.12);
+  border-color: $danger-red;
+  color: darken($danger-red, 10%);
+}
+
+// Portage unknown: the yellow of "unknown" on the statistics charts, with navy
+// text (the yellow itself is too light for text).
+.alert-detail-note-warning {
+  background-color: rgba($warning-yellow, 0.15);
+  border-color: $warning-yellow;
+  color: $swisscanoe-blue;
+}
+
+// Ended notice: neutral.
+.alert-detail-note-info {
+  background-color: rgba($secondary-blue, 0.15);
+  border-color: $secondary-blue;
+  color: $swisscanoe-blue;
+}

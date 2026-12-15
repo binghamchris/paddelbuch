@@ -621,11 +621,29 @@
       bindMarkerRecenter(marker);
     }
 
+    // True on a spot details page whose spot is rejected (spot.html writes
+    // "isRejected": true into #map-config; no other page has it).
+    function isRejectedSpotPage() {
+      var configEl = document.getElementById('map-config');
+      if (!configEl) return false;
+      try {
+        return JSON.parse(configEl.textContent).isRejected === true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     // Add non-spot layers to map (spot markers are managed individually by Filter Engine)
     layerGroups.eventNotices.addTo(map);
     layerGroups.obstacles.addTo(map);
     layerGroups.protectedAreas.addTo(map);
-    // Note: layerGroups.noEntry is NOT added to map by default (Requirement 2.8)
+    // Note: layerGroups.noEntry is NOT added to map by default (Requirement 2.8),
+    // except on the details page of a rejected ('Ort ohne Zutritt') spot, where
+    // the page's own marker would otherwise be missing from its map (C25).
+    // map-data-init.js reads the layer's state for the filter panel checkbox.
+    if (isRejectedSpotPage()) {
+      layerGroups.noEntry.addTo(map);
+    }
 
     // Store layer groups globally for other scripts to access
     window.paddelbuchLayerGroups = layerGroups;

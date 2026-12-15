@@ -20,6 +20,21 @@
 
 {% include locale-prefix.html %}
 
+<!-- Ended status box (C24): shown only when the notice has ended (end date before
+     today; the end date itself still counts as active). Not a table row.
+     The site only rebuilds when content changes, so the build-time result below
+     is the no-JS default; notice-ended.js decides again in the browser from
+     data-end-date. Ended notice pages are kept on purpose: shared links keep
+     working and the history stays available. -->
+{% if notice.endDate %}
+  {% assign notice_end_date = notice.endDate | date: '%Y-%m-%d' %}
+  {% assign build_today = 'now' | date: '%Y-%m-%d' %}
+  {% capture ended_title %}{% t event_notices.ended_title %}{% endcapture %}
+  {% capture ended_text %}{% t event_notices.ended %}{% endcapture %}
+  {% capture ended_attrs %}data-notice-ended data-end-date="{{ notice_end_date }}"{% if notice_end_date >= build_today %} hidden{% endif %}{% endcapture %}
+  {% include detail-note.html variant="info" title=ended_title text=ended_text attrs=ended_attrs %}
+{% endif %}
+
 <!-- Full Description (Requirement 7.4) -->
 {% if notice.description %}
 <div>

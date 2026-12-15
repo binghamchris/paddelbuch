@@ -91,6 +91,8 @@ actions:
   copy: "Kopieren"
   copy_gps: "GPS-Koordinaten in die Zwischenablage kopieren"
   copy_address: "Ungefähre Adresse in die Zwischenablage kopieren"
+  copied: "Kopiert"
+  copy_failed: "Kopieren fehlgeschlagen"
   navigate: "Route planen"
   back_to_map: "Zurück zur Karte"
 
@@ -104,6 +106,12 @@ obstacles:
   portage_description: "Portage-Beschreibung"
   exit_spot: "Ausstiegsstelle"
   reentry_spot: "Wiedereinstiegsstelle"
+  portage_not_possible_title: "Portage nicht möglich"
+  portage_not_possible: "An diesem Hindernis ist keine Portage möglich."
+  portage_unknown_title: "Portage unbekannt"
+  portage_unknown: "Ob eine Portage möglich ist, ist nicht bekannt."
+  portage_exit_for: "Portage-Ausstieg für"
+  portage_reentry_for: "Portage-Wiedereinstieg für"
 
 # Protected areas
 protected_areas:
@@ -117,6 +125,8 @@ event_notices:
   approx_start_date: "Ungefähres Startdatum"
   approx_end_date: "Ungefähres Enddatum"
   affected_area: "Von einem Gewässerereignis betroffenes Gebiet"
+  ended_title: "Beendet"
+  ended: "Dieses Gewässerereignis ist beendet."
 
 # Waterways
 waterways:

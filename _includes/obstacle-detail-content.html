@@ -24,6 +24,19 @@
 
 {% include locale-prefix.html %}
 
+<!-- Portage status box (C16): only when portage is not possible ('Nein') or not
+     known ('Unbekannt'). When it is possible, the portage route section below
+     already implies it. A box, not a table row. -->
+{% if obstacle.isPortagePossible == false %}
+  {% capture portage_title %}{% t obstacles.portage_not_possible_title %}{% endcapture %}
+  {% capture portage_text %}{% t obstacles.portage_not_possible %}{% endcapture %}
+  {% include detail-note.html variant="danger" title=portage_title text=portage_text %}
+{% elsif obstacle.isPortagePossible == nil %}
+  {% capture portage_title %}{% t obstacles.portage_unknown_title %}{% endcapture %}
+  {% capture portage_text %}{% t obstacles.portage_unknown %}{% endcapture %}
+  {% include detail-note.html variant="warning" title=portage_title text=portage_text %}
+{% endif %}
+
 <!-- Obstacle Details Table (Requirement 5.4) -->
 <table>
   <tbody>

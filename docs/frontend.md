@@ -187,6 +187,10 @@ Rules for new map UI:
 - A new marker is created with `keyboard: false` and named with `PaddelbuchMapA11y.nameMarker`, so it is listed in the items list instead of being a tab stop.
 - A new focusable control on a map or details pane takes the site ring with `@include focus-ring-inset;` under `:focus-visible` (`@use "../util/focus-ring" as *;`). Its colours come from `$focus-ring-outer` and `$focus-ring-inner` in `_paddelbuch_colours.scss`.
 
+## Spot layers on a rejected spot's page
+
+The no-entry layer (`layerGroups.noEntry`, "Ort ohne Zutritt" in the filter panel) is off on every map by default. The one exception is the details page of a rejected spot (`"isRejected": true` in `#map-config`): `layer-control.js` adds the layer to the map at load, so the page shows its own marker, and `map-data-init.js` ticks the filter panel checkbox from the layer's state (`map.hasLayer`). The home map and all other pages keep the default.
+
 ## Map Initialisation Flow
 
 On the homepage, the map initialisation follows this sequence:
@@ -270,6 +274,18 @@ The `_includes/spot-tip-banners.html` partial renders advisory tip banners on sp
 - The rich text description (when present)
 
 Included conditionally in `_layouts/spot.html` when `page.spot_tip_types` is non-empty.
+
+### detail-note.html
+
+The `_includes/detail-note.html` partial renders the note box at the top of the obstacle and notice details panes. It is built like the tip banners (`alert`, icon, medium-weight title, smaller text, square corners; the styles are in `_sass/components/_detail-note.scss`) but is a note, not an alert: `role="note"`, never `role="alert"` (C28), so screen readers do not announce it as urgent when the page loads. The icon is an inline Bootstrap Icons SVG (`aria-hidden`; the title and text carry the meaning), a triangle for the two portage variants and a circle-i for the ended notice. The box is `display: flex` on its own class, not Bootstrap's `.d-flex`, so the `hidden` attribute works.
+
+- Parameters: `variant` (`danger`, `warning` or `info`), `title`, `text` (both already translated) and optional `attrs` (extra attributes for the box).
+- **Portage box (C16, `obstacle-detail-content.html`).** Shown only when `isPortagePossible` is `false` (variant `danger`, the red of "without portage" on the statistics charts) or missing (variant `warning`, the yellow of "unknown" there, with navy text). When it is `true`, nothing is added: the portage route section already implies it. There is no table row for it. Text: "An diesem Hindernis ist keine Portage möglich." / "Portage is not possible at this obstacle." and "Ob eine Portage möglich ist, ist nicht bekannt." / "It is not known whether portage is possible."
+- **Ended box (C24, `notice-detail-content.html`).** Variant `info`. Shown only when the notice has ended: its end date is before today, and the end date itself still counts as active. A notice without an end date never shows it. There is no table row for it. The site only rebuilds when content changes, so the build writes the result as the no-JS default (`hidden` when the notice is still active at build time), and `assets/js/notice-ended.js` decides again in the browser from the box's `data-end-date`, using the visitor's local date. **Ended notices are kept on purpose:** shared links keep working and the history stays available, so their pages are not removed, redirected or set to `noindex`; the box is the whole fix. Ended notices are already left off the maps (`layer-control.js` skips them), which is correct, and the notice popup is unchanged.
+
+### copy-btn-label.html
+
+The label of the Copy buttons on spot pages (C26). It writes the three texts `clipboard.js` swaps between (`actions.copy`, `actions.copied`, `actions.copy_failed`) as three spans, so the script has no strings of its own. `clipboard.js` sets `data-copy-state="copied"` or `"failed"` on the button for 1.5 s and the Sass in `_spot-details.scss` shows the matching span. The rest and "copied" spans share one grid cell, so the button keeps the width of the longer one and does not change size when the label changes; the longer "failed" text is the only one that takes space while shown. The same text goes into the polite status region `#copy-status` (written once in `spot-detail-content.html`). Before using the async Clipboard API the script asks `document.permissionsPolicy.allowsFeature('clipboard-write')` (`featurePolicy` in older browsers); the deployed Permissions-Policy blocks it, so the script goes straight to the `execCommand('copy')` fallback and logs no console warning. The Permissions-Policy itself is not changed.
 
 ### detail-close-btn.html
 
