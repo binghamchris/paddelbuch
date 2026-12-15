@@ -208,3 +208,81 @@ describeBuilt('C24: built notice pages', () => {
     expect(active).toBeGreaterThan(0);
   });
 });
+
+describe('C16: portage unknown box has its own icon and its own colour scheme', () => {
+  const sass = require('sass');
+  const tpl = read('_includes/detail-note.html');
+  // Render the include's svg class for a variant by reading the branches.
+  const iconClass = (variant) => {
+    const re = variant === 'warning' ? /elsif include\.variant == 'warning' %\}\s*<svg[^>]*class="bi (bi-[a-z-]+)/
+      : /\{% else %\}\s*<svg[^>]*class="bi (bi-[a-z-]+)/;
+    const m = re.exec(tpl);
+    return m && m[1];
+  };
+
+  let css;
+  beforeAll(() => {
+    let src = read('assets/css/application.scss').replace(/^---\s*\n[\s\S]*?\n---\s*\n?/, '');
+    css = sass.compileString(src, {
+      style: 'compressed',
+      quietDeps: true,
+      logger: sass.Logger.silent,
+      loadPaths: [path.join(ROOT, '_sass'), path.join(ROOT, 'node_modules')]
+    }).css;
+  });
+
+  const parse = (v) => {
+    let m = /^#([0-9a-f]{6})$/i.exec(v);
+    if (m) return [0, 2, 4].map((i) => parseInt(m[1].substr(i, 2), 16));
+    m = /^#([0-9a-f]{3})$/i.exec(v);
+    if (m) return [0, 1, 2].map((i) => parseInt(m[1][i] + m[1][i], 16));
+    m = /^rgba?\(([^)]+)\)$/.exec(v);
+    const parts = m[1].split(',').map((x) => x.trim());
+    return parts.slice(0, 3).map((x) => (x.endsWith('%') ? (parseFloat(x) * 255) / 100 : parseFloat(x)));
+  };
+  const alpha = (v) => { const m = /^rgba\(([^)]+)\)$/.exec(v); return m ? parseFloat(m[1].split(',')[3]) : 1; };
+  const lum = (c) => {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const rule = (variant) => {
+    const m = new RegExp('\\.alert-detail-note-' + variant + '\\{([^}]*)\\}').exec(css);
+    const props = {};
+    m[1].split(';').forEach((d) => { const i = d.indexOf(':'); if (i > 0) props[d.slice(0, i)] = d.slice(i + 1); });
+    return props;
+  };
+  const onWhite = (v) => { const c = parse(v), a = alpha(v); return c.map((x) => 255 * (1 - a) + x * a); };
+
+  test('the two portage boxes use different icons; danger keeps the triangle', () => {
+    expect(iconClass('warning')).toBe('bi-question-circle-fill');
+    expect(iconClass('danger')).toBe('bi-exclamation-triangle-fill');
+    expect(iconClass('warning')).not.toBe(iconClass('danger'));
+  });
+
+  test('the question icon is decorative, same size as the others', () => {
+    const m = /bi-question-circle-fill[^>]*>/.exec(tpl)[0];
+    expect(tpl.match(/<svg[^>]*bi-question-circle-fill[^>]*>/)[0]).toMatch(/width="24" height="24"[^>]*aria-hidden="true"/);
+    expect(m).toContain('detail-note-icon');
+  });
+
+  test('unknown box text and icon use an amber of its own hue, not navy', () => {
+    const r = rule('warning');
+    const [h] = parse(r.color);
+    const c = parse(r.color);
+    expect(r.color).not.toBe('#1b1e43');
+    expect(c[0]).toBeGreaterThan(c[1]);   // amber: red > green > blue
+    expect(c[1]).toBeGreaterThan(c[2]);
+    expect(h).toBeLessThan(255);
+  });
+
+  test('unknown box text contrasts >= 4.5:1 with its background (WCAG AA)', () => {
+    const r = rule('warning');
+    expect(ratio(parse(r.color), onWhite(r['background-color']))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('the danger box colours are unchanged', () => {
+    const r = rule('danger');
+    expect(r['border-color']).toBe('#c40200');
+  });
+});

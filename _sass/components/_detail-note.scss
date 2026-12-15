@@ -36,12 +36,13 @@
   color: darken($danger-red, 10%);
 }
 
-// Portage unknown: the yellow of "unknown" on the statistics charts, with navy
-// text (the yellow itself is too light for text).
+// Portage unknown: the yellow of "unknown" on the statistics charts. The yellow
+// itself is too light for text, so icon, title and text use a dark amber of the
+// same hue (darken 25%: 5.7:1 on the box background, WCAG AA needs 4.5:1).
 .alert-detail-note-warning {
   background-color: rgba($warning-yellow, 0.15);
   border-color: $warning-yellow;
-  color: $swisscanoe-blue;
+  color: darken($warning-yellow, 25%);
 }
 
 // Ended notice: neutral.
