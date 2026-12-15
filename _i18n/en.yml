@@ -22,6 +22,7 @@ nav:
   open_data: "Open Data"
   public_database_api: "Public Database/API"
   language: "Language"
+  language_current: "Language: English"
   more_lakes: "More lakes"
   more_rivers: "More rivers"
   data_quality_dashboards: "Data Quality"

@@ -14,7 +14,7 @@ Paddel Buch supports German (default, `de`) and English (`en`). Every user-facin
 3. Event notices: German `Gewässerereignis` / `Gewässerereignisse`, English `Waterway Event Notice(s)`. Never `Veranstaltungshinweis(e)`, never a bare `Event Notice(s)`
 4. Dates: only `DD MMM YYYY` (`08 Mär 2026` / `08 Mar 2026`), everywhere without exception
 
-Use the terms in `#[[file:docs/glossary.md]]` (German and English for spot, waterway, obstacle, Gewässerereignis, Portage and the rest). The language tests listed there enforce the rules.
+Use the terms in `#[[file:docs/glossary.md]]` (German and English for spot, waterway, obstacle, Gewässerereignis, Portage and the rest). The language tests listed there enforce the rules. `_tests/fixtures/owner-wording.json` pins the agreed wording of every reworded string: change it with the string.
 
 ## Translation Workflow
 

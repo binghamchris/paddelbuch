@@ -272,8 +272,8 @@ module Jekyll
         # The type data holds one row per slug and locale. Take the row of this
         # file's locale, so `*-en.json` carries the English description, summaryUrl
         # and fullTextUrl; a slug without such a row falls back to its first row.
-        # Slugs keep the order of their first appearance, and the entry keys
-        # their legacy order.
+        # The caller sorts the entries by slug; the entry keys keep their legacy
+        # order.
         rows = {}
         data.each do |item|
           slug = item['slug']

@@ -332,7 +332,7 @@
   var DEFAULT_STRINGS = {
     de: {
       markerSpot: 'Einstiegsort: %{name}, %{type}',
-      markerNoEntry: 'Kein Zutritt: %{name}',
+      markerNoEntry: 'Ort ohne Zutritt: %{name}',
       markerNotice: 'Gew\u00e4sserereignis: %{name}',
       markerObstacle: 'Hindernis: %{name}',
       markerSpotAge: 'Einstiegsort: %{name}, %{age}',

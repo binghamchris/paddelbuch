@@ -369,8 +369,8 @@ Paddel Buch provides a JSON API for accessing paddle sports data. Documentation 
 **Fact Tables:**
 - `/api/spots-{locale}.json` - All spots
 - `/api/obstacles-{locale}.json` - All obstacles
-- `/api/notices-{locale}.json` - Event notices
-- `/api/protected-areas-{locale}.json` - Protected areas
+- `/api/waterwayevents-{locale}.json` - Waterway event notices
+- `/api/protectedareas-{locale}.json` - Protected areas
 - `/api/waterways-{locale}.json` - Waterways
 
 **Dimension Tables:**
@@ -378,10 +378,12 @@ Paddel Buch provides a JSON API for accessing paddle sports data. Documentation 
 - `/api/spottiptypes-{locale}.json`
 - `/api/obstacletypes-{locale}.json`
 - `/api/paddlecrafttypes-{locale}.json`
-- And more...
+- And more (`paddlingenvironmenttypes`, `protectedareatypes`, `datasourcetypes`, `datalicensetypes`)
+
+Each `-{locale}` file holds the text of its own language: `spottypes-en.json` and the other dimension files carry the English name, description, `summaryUrl` and `fullTextUrl` (they carried the German description until the language review).
 
 **Metadata:**
-- `/api/lastUpdateIndex.json` - Last update timestamps
+- `/api/lastUpdateIndex.json` - Last update timestamps (ISO 8601; the API page shows them as `DD MMM YYYY`)
 
 ## License
 

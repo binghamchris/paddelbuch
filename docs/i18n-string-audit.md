@@ -85,7 +85,7 @@ the rendered block equals the fallbacks in both locales, so the copies cannot dr
 
 ### `assets/js/search-results.js`
 - `DEFAULT_STRINGS.{de,en}` - fallback copies of the two action labels in each search
-  result: `Auf der Karte zeigen`/`Show on map` (`search.show_on_map`) and
+  result: `Auf der Karte anzeigen`/`Show on map` (`search.show_on_map`) and
   `Weitere Details`/`More details` (`labels.more_details`).
 
 Decision: **Keep.** `_includes/search-results-pane.html` renders both labels from `_i18n`

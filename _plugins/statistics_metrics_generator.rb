@@ -436,7 +436,7 @@ module Jekyll
       if metrics['spots'] && metrics['spots']['byType']
         metrics['spots']['byType'].each do |entry|
           if entry['slug'] == 'no-entry'
-            entry['name'] = locale == 'en' ? 'No Entry' : 'Kein Zutritt'
+            entry['name'] = locale == 'en' ? 'No Entry' : 'Ort ohne Zutritt'
           else
             entry['name'] = type_lookups['spot_types'][entry['slug']] || entry['slug']
           end

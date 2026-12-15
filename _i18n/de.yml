@@ -22,6 +22,7 @@ nav:
   open_data: "Offene Daten"
   public_database_api: "Öffentliche Datenbank/API"
   language: "Sprache"
+  language_current: "Sprache: Deutsch"
   more_lakes: "Weitere Seen"
   more_rivers: "Weitere Flüsse"
   data_quality_dashboards: "Datenqualität"
@@ -176,7 +177,7 @@ map:
   home_map_label: "Karte der Einstiegsorte"
   dashboard_map_label: "Karte zum gewählten Dashboard"
   marker_spot: "Einstiegsort: %{name}, %{type}"
-  marker_no_entry: "Kein Zutritt: %{name}"
+  marker_no_entry: "Ort ohne Zutritt: %{name}"
   marker_notice: "Gewässerereignis: %{name}"
   marker_obstacle: "Hindernis: %{name}"
   marker_spot_age: "Einstiegsort: %{name}, %{age}"
@@ -266,7 +267,7 @@ dashboards:
     with_portage: "Portage-Route verfügbar"
     without_portage: "Keine Portage-Route verfügbar"
     unknown_portage: "Unbekannt"
-    no_entry: "Kein Zutritt"
+    no_entry: "Ort ohne Zutritt"
 
   coverage:
     name: "Gewässerabdeckung"

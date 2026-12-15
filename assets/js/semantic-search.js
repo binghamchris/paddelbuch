@@ -1853,7 +1853,7 @@
    */
   function onKeyDown(event) {
     // The results pane goes first: ArrowDown / ArrowUp move focus to a
-    // result's "Auf der Karte zeigen", Enter opens the first result, and an
+    // result's "Auf der Karte anzeigen", Enter opens the first result, and an
     // Escape closes the pane, which clears the search (onClose, below).
     var pane = resultsPane();
     if (pane) {

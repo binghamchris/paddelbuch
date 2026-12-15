@@ -110,7 +110,7 @@
           
           <!-- Language Switcher -->
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="nav-dropdown-lang" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <a class="nav-link dropdown-toggle" href="#" id="nav-dropdown-lang" role="button" aria-label="{% t nav.language_current %}" data-bs-toggle="dropdown" aria-expanded="false">
               {% t nav.language %}
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-dropdown-lang">
@@ -118,7 +118,7 @@
               {% for lang in switcher_languages %}
               <li>
                 {% if lang == site.lang %}
-                <a class="dropdown-item active" href="#" hreflang="{{ lang }}">
+                <a class="dropdown-item active" href="#" hreflang="{{ lang }}" aria-current="true">
                   <span class="nav-link">{{ lang | upcase }}</span>
                 </a>
                 {% else %}

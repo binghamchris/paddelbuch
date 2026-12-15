@@ -139,4 +139,16 @@ describe('createResolver', () => {
   test('returns undefined when nothing applies', () => {
     expect(resolveOn('.b{top:1px}', '<div class="a"></div>', '.a', 'top')).toBeUndefined();
   });
+
+  test("with { pseudo: '::after' } it resolves the pseudo-element's own declarations only", () => {
+    const css = '.a{top:1px}.a::after{inset:-6px}.a:hover{top:3px}.b::after{top:9px}';
+    const d = doc('<div class="a"></div>');
+    const el = d.querySelector('.a');
+    const resolve = createResolver(parseCss(css), { pseudo: '::after' });
+    expect(resolve(el, 'top', env)).toBe('-6px'); // inset expands, the element's own top is not used
+    expect(resolve(el, 'left', env)).toBe('-6px');
+    expect(createResolver(parseCss('.a{top:1px}.a::after{top:-7px}'), { pseudo: '::after' })(el, 'top', env)).toBe('-7px');
+    expect(createResolver(parseCss('.a{top:1px}.a::after{top:-7px}'))(el, 'top', env)).toBe('1px');
+    expect(createResolver(parseCss('.b::after{top:9px}'), { pseudo: '::after' })(el, 'top', env)).toBeUndefined();
+  });
 });
