@@ -1,7 +1,19 @@
 {
+  "actions.copied": {
+    "de": "Kopiert",
+    "en": "Copied"
+  },
   "actions.copy_address": {
     "de": "Ungefähre Adresse in die Zwischenablage kopieren",
     "en": "Copy approx. address to clipboard"
+  },
+  "actions.copy_failed": {
+    "de": "Fehler",
+    "en": "Failed"
+  },
+  "actions.copy_failed_announce": {
+    "de": "Kopieren fehlgeschlagen",
+    "en": "Copy failed"
   },
   "actions.copy_gps": {
     "de": "GPS-Koordinaten in die Zwischenablage kopieren",
@@ -90,6 +102,14 @@
   "event_notices.affected_area": {
     "de": "Von einem Gewässerereignis betroffenes Gebiet",
     "en": "Area affected by a waterway event notice"
+  },
+  "event_notices.ended": {
+    "de": "Dieses Gewässerereignis ist beendet.",
+    "en": "This waterway event notice has ended."
+  },
+  "event_notices.ended_title": {
+    "de": "Beendet",
+    "en": "Ended"
   },
   "event_notices.no_notices": {
     "de": "Zurzeit gibt es keine Gewässerereignisse für dieses Gewässer.",
@@ -206,6 +226,30 @@
   "nav.language_current": {
     "de": "Sprache: Deutsch",
     "en": "Language: English"
+  },
+  "obstacles.portage_exit_for": {
+    "de": "Portage-Ausstieg für",
+    "en": "Portage exit for"
+  },
+  "obstacles.portage_not_possible": {
+    "de": "An diesem Hindernis ist keine Portage möglich.",
+    "en": "Portage is not possible at this obstacle."
+  },
+  "obstacles.portage_not_possible_title": {
+    "de": "Portage nicht möglich",
+    "en": "Portage not possible"
+  },
+  "obstacles.portage_reentry_for": {
+    "de": "Portage-Wiedereinstieg für",
+    "en": "Portage re-entry for"
+  },
+  "obstacles.portage_unknown": {
+    "de": "Ob eine Portage möglich ist, ist nicht bekannt.",
+    "en": "It is not known whether portage is possible."
+  },
+  "obstacles.portage_unknown_title": {
+    "de": "Portage unbekannt",
+    "en": "Portage unknown"
   },
   "rejected.not_accessible": {
     "en": "This location is not accessible to paddlers.",

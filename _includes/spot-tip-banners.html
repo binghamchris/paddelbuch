@@ -15,7 +15,7 @@
 {% assign current_locale = site.lang | default: 'de' %}
 
 {% for tip in spot_tip_types %}
-<div class="alert alert-spot-tip alert-spot-tip-{{ tip.slug }} d-flex align-items-start" role="alert">
+<div class="alert alert-spot-tip alert-spot-tip-{{ tip.slug }} d-flex align-items-start">
   <img src="{{ '/assets/images/tips/tip-banner-' | append: tip.slug | append: '.svg' | relative_url }}"
        width="24" height="24"
        class="flex-shrink-0 me-2 spot-tip-icon"

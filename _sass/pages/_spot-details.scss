@@ -328,6 +328,46 @@
       border-color: $green-1;
     }
 
+    // Copy feedback (C26): the label swaps in place. The rest, "copied" and
+    // "failed" labels all sit in one grid cell, so the button is as wide as
+    // the longest of the three and does not change size when the label
+    // changes (visibility keeps the hidden ones' width).
+    .copy-btn-labels {
+      display: inline-grid;
+      justify-items: center;
+    }
+
+    .copy-btn-rest,
+    .copy-btn-done,
+    .copy-btn-failed {
+      grid-area: 1 / 1;
+    }
+
+    .copy-btn-done,
+    .copy-btn-failed {
+      visibility: hidden;
+    }
+
+    &[data-copy-state="copied"] {
+      .copy-btn-rest {
+        visibility: hidden;
+      }
+
+      .copy-btn-done {
+        visibility: visible;
+      }
+    }
+
+    &[data-copy-state="failed"] {
+      .copy-btn-rest {
+        visibility: hidden;
+      }
+
+      .copy-btn-failed {
+        visibility: visible;
+      }
+    }
+
     // Keyboard focus: the site's ring (focus-ring-inset). Bootstrap's own
     // .btn:focus-visible ring never showed here: it sets outline: 0 and a
     // box-shadow built from --bs-btn-focus-shadow-rgb, which only the colour

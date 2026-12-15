@@ -69,6 +69,7 @@ describe('map-data-init.js reports the first view to the loading notice', () => 
     const map = {
       getBounds: () => ({}),
       getZoom: () => 10,
+      hasLayer: () => false,
       on: jest.fn(),
       fire: jest.fn((name) => events.push(name)),
       getContainer: () => container,

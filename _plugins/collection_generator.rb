@@ -70,6 +70,8 @@ module Jekyll
         end
       end
 
+      @portage_roles_by_spot = build_portage_roles_by_spot(site.data['obstacles'], current_locale)
+
       COLLECTIONS.each do |collection_name, config|
         collection = site.collections[collection_name]
         next unless collection
@@ -151,29 +153,61 @@ module Jekyll
       doc
     end
 
-    # Resolve exit and re-entry spots for an obstacle from its spots array.
-    # Identifies exit/re-entry spots by their spotType_slug.
-    # Uses pre-built @locale_spots_by_slug hash for O(1) lookups.
-    def resolve_obstacle_spots(doc, entry, site, locale)
-      return if @locale_spots_by_slug.nil? || @locale_spots_by_slug.empty?
-
-      linked_slugs = entry['spots'] || []
-      return if linked_slugs.empty?
+    # Find the exit and re-entry spot of an obstacle from its spots array.
+    # Identifies them by their spotType_slug ('nur-ausstieg' / 'nur-einstieg');
+    # the first match of each kind wins. Uses the pre-built
+    # @locale_spots_by_slug hash for O(1) lookups.
+    # Returns [exit_spot, reentry_spot] (either may be nil).
+    def portage_spots_for(entry)
+      return [nil, nil] if @locale_spots_by_slug.nil? || @locale_spots_by_slug.empty?
 
       exit_spot = nil
       reentry_spot = nil
 
-      linked_slugs.each do |spot_slug|
+      (entry['spots'] || []).each do |spot_slug|
         spot = @locale_spots_by_slug[spot_slug]
         next unless spot
         exit_spot ||= spot if spot['spotType_slug'] == 'nur-ausstieg'
         reentry_spot ||= spot if spot['spotType_slug'] == 'nur-einstieg'
       end
 
+      [exit_spot, reentry_spot]
+    end
+
+    # Resolve exit and re-entry spots for an obstacle's portage table.
+    def resolve_obstacle_spots(doc, entry, site, locale)
+      exit_spot, reentry_spot = portage_spots_for(entry)
+
       doc.data['exitSpot_slug'] = exit_spot['slug'] if exit_spot
       doc.data['exitSpot_name'] = exit_spot['name'] if exit_spot
       doc.data['reentrySpot_slug'] = reentry_spot['slug'] if reentry_spot
       doc.data['reentrySpot_name'] = reentry_spot['name'] if reentry_spot
+    end
+
+    # Reverse of resolve_obstacle_spots: for every spot slug, the obstacles
+    # (that get a page in this build) whose exit / re-entry spot it is.
+    # Same rule as the obstacle page, so both pages always agree.
+    # Returns { spot_slug => { 'exit' => [{'name','slug'}], 'reentry' => [...] } },
+    # each list sorted by name.
+    def build_portage_roles_by_spot(obstacles_data, locale)
+      roles = Hash.new { |h, k| h[k] = { 'exit' => [], 'reentry' => [] } }
+      return roles unless obstacles_data.is_a?(Array)
+
+      obstacles_data.each do |entry|
+        next unless entry['locale'] == locale && entry['slug'] && !entry['slug'].empty?
+        next if @excluded_waterway_slugs.include?(entry['waterway_slug'])
+
+        ref = { 'name' => entry['name'], 'slug' => entry['slug'] }
+        exit_spot, reentry_spot = portage_spots_for(entry)
+        roles[exit_spot['slug']]['exit'] << ref if exit_spot
+        roles[reentry_spot['slug']]['reentry'] << ref if reentry_spot
+      end
+
+      roles.each_value do |r|
+        r['exit'].sort_by! { |o| o['name'].to_s }
+        r['reentry'].sort_by! { |o| o['name'].to_s }
+      end
+      roles
     end
 
     # Pre-compute spot-specific fields: type name, craft type names, icon, waterway name
@@ -201,6 +235,13 @@ module Jekyll
       # Spot tip types (resolved array of type hashes)
       tip_slugs = entry['spotTipType_slugs'] || []
       doc.data['spot_tip_types'] = tip_slugs.filter_map { |slug| @spot_tip_type_lookup[slug] }
+
+      # Obstacles this spot is the portage exit / re-entry of (C17)
+      roles = @portage_roles_by_spot&.fetch(entry['slug'], nil)
+      if roles
+        doc.data['portage_exit_for'] = roles['exit'] unless roles['exit'].empty?
+        doc.data['portage_reentry_for'] = roles['reentry'] unless roles['reentry'].empty?
+      end
 
       # Waterway name
       if entry['waterway_slug'] && @waterway_lookup&.[](entry['waterway_slug'])

@@ -122,8 +122,11 @@ describe('Map Layers Preservation (Existing Map and Layer Control Behavior)', ()
         fc.property(
           fc.constant(null),
           () => {
+            // The one exception: the details page of a rejected spot (C25),
+            // behind the isRejectedSpotPage() guard.
+            const guarded = /if \(isRejectedSpotPage\(\)\) \{\s*layerGroups\.noEntry\.addTo\(map\);\s*\}/g;
             const noEntryAddTo = /layerGroups\.noEntry\.addTo\(map\)/;
-            expect(noEntryAddTo.test(layerControlSource)).toBe(false);
+            expect(noEntryAddTo.test(layerControlSource.replace(guarded, ''))).toBe(false);
           }
         ),
         { verbose: true }
