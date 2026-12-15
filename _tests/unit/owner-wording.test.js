@@ -65,6 +65,23 @@ describe('tip type names stay unhyphenated (owner ruling)', () => {
   });
 });
 
+describe("the no-entry spot is 'Ort ohne Zutritt' (owner ruling)", () => {
+  test("'Kein' plus 'Zutritt' appears nowhere in _i18n, templates, scripts or plugins", () => {
+    const dirs = ['_i18n', '_includes', '_layouts', '_plugins', 'assets/js'];
+    const offenders = [];
+    const visit = (dir) => {
+      fs.readdirSync(path.join(R.ROOT, dir), { withFileTypes: true }).forEach((d) => {
+        const rel = dir + '/' + d.name;
+        if (d.isDirectory()) { if (d.name !== 'vendor' && d.name !== 'archive') visit(rel); return; }
+        if (!/\.(js|rb|html|yml|md)$/.test(d.name)) return;
+        if (new RegExp("Kein" + " Zutritt").test(fs.readFileSync(path.join(R.ROOT, rel), 'utf-8'))) offenders.push(rel);
+      });
+    };
+    dirs.forEach(visit);
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe('units take a space', () => {
   test("the obstacle detail page prints the portage distance as '280 m'", () => {
     const html = fs.readFileSync(path.join(R.ROOT, '_includes', 'obstacle-detail-content.html'), 'utf-8');

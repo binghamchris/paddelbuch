@@ -177,7 +177,7 @@ map:
   home_map_label: "Karte der Einstiegsorte"
   dashboard_map_label: "Karte zum gewählten Dashboard"
   marker_spot: "Einstiegsort: %{name}, %{type}"
-  marker_no_entry: "Kein Zutritt: %{name}"
+  marker_no_entry: "Ort ohne Zutritt: %{name}"
   marker_notice: "Gewässerereignis: %{name}"
   marker_obstacle: "Hindernis: %{name}"
   marker_spot_age: "Einstiegsort: %{name}, %{age}"

@@ -171,6 +171,10 @@
     "de": "Meinen Standort anzeigen",
     "en": "Show my location"
   },
+  "map.marker_no_entry": {
+    "de": "Ort ohne Zutritt: %{name}",
+    "en": "No entry: %{name}"
+  },
   "map.marker_notice": {
     "en": "Waterway event notice: %{name}",
     "de": "Gewässerereignis: %{name}"
