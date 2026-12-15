@@ -71,6 +71,10 @@
     "de": "Übersicht über den Inhalt der Paddel-Buch-Datenbank.",
     "en": "Overview of the contents of the Paddel Buch database."
   },
+  "dashboards.statistics.no_entry": {
+    "de": "Ort ohne Zutritt",
+    "en": "No Entry"
+  },
   "dashboards.statistics.paddle_craft_title": {
     "de": "Verfügbare Einstiegsorte nach Paddelboottyp",
     "en": "Available Spots by Paddle Craft Type"

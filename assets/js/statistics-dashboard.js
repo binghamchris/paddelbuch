@@ -86,7 +86,7 @@
       with_portage: 'Portage-Route verfügbar',
       without_portage: 'Keine Portage-Route verfügbar',
       unknown_portage: 'Unbekannt',
-      no_entry: 'Kein Zutritt'
+      no_entry: 'Ort ohne Zutritt'
     };
 
     var el = document.getElementById('statistics-i18n');
