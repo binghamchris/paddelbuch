@@ -137,4 +137,18 @@ function menuHeightPx() {
   return parseFloat(/\$menu-height:\s*([\d.]+)px/.exec(scss)[1]);
 }
 
-module.exports = { deployedPermissionsPolicy, ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx, notFoundRules };
+// The home welcome card (UX C06) shows on the first home view of a tab
+// session. A spec about something else starts as a visitor who has already
+// seen it in this tab: the legend chip, not the card. The card itself is
+// covered by home-welcome.browser.spec.js and map-overlay-layout.browser.spec.js.
+async function skipWelcomeCard(context) {
+  await context.addInitScript(() => {
+    try {
+      sessionStorage.setItem('pbwelcome:v1:seen', '1');
+    } catch (e) {
+      // No storage on this page: nothing to skip.
+    }
+  });
+}
+
+module.exports = { deployedPermissionsPolicy, ORIGIN, SITE, assertSiteBuilt, serveSite, serveSiteWithCsp, deployedCsp, largestPages, menuHeightPx, notFoundRules, skipWelcomeCard };

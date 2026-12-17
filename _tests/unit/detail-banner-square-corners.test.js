@@ -2,7 +2,8 @@
  * Detail-page banners have square corners.
  *
  * Bootstrap's .alert is rounded, so every banner class used on a detail page
- * must set border-radius: 0 itself. Compiled CSS is checked.
+ * must set border-radius: 0 itself. Compiled CSS is checked. The home welcome
+ * card, its buttons and the legend chip (UX C06) are checked the same way.
  */
 const fs = require('fs');
 const path = require('path');
@@ -68,5 +69,37 @@ describe('detail-page banners are square', () => {
       (html.match(/alert-(?:no-entry|detail-note|spot-tip)(?![\w{-])/g) || []).forEach((c) => used.add('.' + c));
     });
     used.forEach((c) => expect(BANNERS).toContain(c));
+  });
+});
+
+// The home welcome card, its buttons, the legend sheet and the chip (UX C06)
+// are square like the details panes. The tip Beads stay round: they copy the
+// round Beads on the map markers they explain.
+describe('home welcome card and legend chip are square', () => {
+  const css = compile();
+
+  test.each(['.home-welcome', '.home-welcome-close', '.home-welcome-chip', '.btn'])(
+    '%s sets border-radius 0',
+    (cls) => {
+      const r = radii(css, cls);
+      expect(r.length).toBeGreaterThan(0);
+      expect(r[r.length - 1]).toBe('0');
+    }
+  );
+
+  test('no home-welcome rule sets a non-zero radius, except the round tip Beads', () => {
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    const found = [];
+    let m;
+    while ((m = re.exec(css))) {
+      if (!/home-welcome/.test(m[1])) continue;
+      const d = /(?:^|;)\s*border-radius\s*:\s*([^;]+)/.exec(m[2]);
+      if (d) found.push([m[1].trim(), d[1].trim()]);
+    }
+    expect(found.length).toBeGreaterThan(3);
+    found.forEach(([sel, v]) => {
+      if (sel === '.home-welcome-bead') expect(v).toBe('50%');
+      else expect([sel, v]).toEqual([sel, '0']);
+    });
   });
 });

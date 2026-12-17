@@ -37,7 +37,7 @@
 
 const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { ORIGIN, assertSiteBuilt, serveSite } = require('./site-from-disk');
+const { ORIGIN, assertSiteBuilt, serveSite, skipWelcomeCard } = require('./site-from-disk');
 
 assertSiteBuilt();
 
@@ -46,6 +46,8 @@ const SPOT_PAGE = '/einstiegsorte/gottlieben-bootsrampe/';
 
 test.beforeEach(async ({ context, page }) => {
   await serveSite(context);
+  // The tab order with the welcome card open: home-welcome.browser.spec.js.
+  await skipWelcomeCard(context);
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 

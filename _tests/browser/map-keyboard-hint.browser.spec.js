@@ -27,7 +27,7 @@
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { ORIGIN, SITE, assertSiteBuilt, serveSite } = require('./site-from-disk');
+const { ORIGIN, SITE, assertSiteBuilt, serveSite, skipWelcomeCard } = require('./site-from-disk');
 
 assertSiteBuilt();
 
@@ -57,6 +57,8 @@ async function routeSearch(context) {
 
 async function openMap(page, context, map) {
   await serveSite(context);
+  // The hint below the open welcome card: map-overlay-layout.browser.spec.js.
+  await skipWelcomeCard(context);
   await routeSearch(context);
   if (map.noSearch) {
     await page.route(ORIGIN + '/', route => route.fulfill({
