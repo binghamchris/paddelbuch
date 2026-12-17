@@ -276,7 +276,11 @@ const CONTRACTS = {
     ['phones: right 0', page.card, 'right', { phone: '0', zoom200: '0' }, LEGEND],
     ['phones: at most 55% of the window', page.card, 'max-height', { phone: '55dvh', zoom200: '55dvh' }, LEGEND],
     ['phones: corner raised over the bottom-right controls', page.corner, 'z-index', { phone: '1001', zoom200: '1001', wide: '1000' }, LEGEND],
-    ['phones: the slot gives up its line (hint stays below the controls)', page.slot, 'margin-top', { phone: '0', zoom200: '0', wide: '10px' }, LEGEND]
+    ['phones: the slot gives up its line (hint stays below the controls)', page.slot, 'margin-top', { phone: '0', zoom200: '0', wide: '10px' }, LEGEND],
+    // The notice row is not a tip: a rule and space below the Tipps group.
+    ['phones: a rule above the notice row', page.q('.home-welcome-list-other'), 'border-top', { phone: '1px solid #606589', zoom200: '1px solid #606589', wide: undefined }, LEGEND],
+    ['phones: space above the rule', page.q('.home-welcome-list-other'), 'margin-top', { phone: '.7em', zoom200: '.7em' }, LEGEND],
+    ['phones: space below the rule', page.q('.home-welcome-list-other'), 'padding-top', { phone: '.5em', zoom200: '.5em' }, LEGEND]
   ],
   legendChip: () => [
     ['bottom-left corner: bottom 0', page.bottomLeft, 'bottom', { wide: '0', phone: '0' }],

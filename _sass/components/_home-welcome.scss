@@ -402,7 +402,7 @@ $home-welcome-top-offset: 66px;
       margin: 0 0 0.2em;
     }
 
-    // One column, in groups: spot types, tips, then the notice.
+    // One column, in groups: spot types, tips, then the notice below a rule.
     .home-welcome-items {
       display: block;
     }
@@ -413,6 +413,15 @@ $home-welcome-top-offset: 66px;
 
     .home-welcome-list {
       display: block;
+    }
+
+    // The notice is not a tip: a rule and space set it off from the Tipps
+    // group, as the filter panel's separator (.filter-panel-separator) sets
+    // its layer rows off from the filter groups.
+    .home-welcome-list-other {
+      margin-top: 0.7em;
+      padding-top: 0.5em;
+      border-top: 1px solid $secondary-blue;
     }
 
     .home-welcome-note {

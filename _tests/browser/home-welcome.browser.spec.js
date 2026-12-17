@@ -182,6 +182,17 @@ test.describe('desktop (1440x900)', () => {
     await expect(page.locator('#home-welcome-title')).toBeHidden();
     await expect(card(page).locator('.home-welcome-actions')).toBeHidden();
     expect(await focused(page, '.home-welcome-close')).toBe(true);
+    // Wide legend grid: the notice is not in the tips group either; it sits
+    // in the spot type rows, beside Notauswasserungsstelle.
+    const row = await page.evaluate(() => {
+      const top = sel => Math.round(document.querySelector(sel).getBoundingClientRect().top);
+      const notice = document.querySelector('#home-welcome [data-legend-icon="waterwayevent"]');
+      return { inTips: !!notice.closest('.home-welcome-list-tips'), notice: top('#home-welcome [data-legend-icon="waterwayevent"]'),
+        emergency: top('#home-welcome [data-spot-type="notauswasserungsstelle"]'), firstTip: top('#home-welcome .home-welcome-list-tips li') };
+    });
+    expect(row.inTips).toBe(false);
+    expect(row.notice).toBe(row.emergency);
+    expect(row.firstTip).toBeGreaterThan(row.notice);
     expect(await axe(page)).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(card(page)).toBeHidden();
@@ -244,6 +255,25 @@ test.describe('phone (390x844)', () => {
     expect(Math.round(sheet.y + sheet.height)).toBe(844);
     expect(sheet.height).toBeLessThanOrEqual(844 * 0.55 + 1);
     await expect(card(page).locator('.home-welcome-group')).toHaveText(['Ortstyp', 'Tipps']);
+    // The notice is not a tip: outside the Tipps list, below a rule with
+    // space on both sides, like the filter panel's layer rows.
+    const sep = await page.evaluate(() => {
+      const notice = document.querySelector('#home-welcome [data-legend-icon="waterwayevent"]');
+      const tips = document.querySelector('#home-welcome .home-welcome-list-tips');
+      const other = notice.parentElement;
+      const cs = getComputedStyle(other);
+      return {
+        inTips: tips.contains(notice),
+        tipsBottom: tips.getBoundingClientRect().bottom,
+        ruleTop: other.getBoundingClientRect().top,
+        noticeTop: notice.getBoundingClientRect().top,
+        rule: [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor]
+      };
+    });
+    expect(sep.inTips).toBe(false);
+    expect(sep.rule).toEqual(['1px', 'solid', 'rgb(96, 101, 137)']);
+    expect(sep.ruleTop - sep.tipsBottom).toBeGreaterThanOrEqual(8);
+    expect(sep.noticeTop - sep.ruleTop).toBeGreaterThanOrEqual(6);
     // Drawn over the zoom buttons.
     const zoom = await page.locator('.leaflet-control-zoom-in').boundingBox();
     if (zoom.y + zoom.height / 2 > sheet.y) {

@@ -404,6 +404,16 @@ describe('template', () => {
       expect(styles.TIP_MODIFIER_CONFIG['swiss-canoe-eco-tip'].colorKey).toBe('green1');
     });
 
+    test('the waterway event notice is not in the tips group: its own list after it', () => {
+      document.body.innerHTML = render('de');
+      const notice = document.querySelector('[data-legend-icon="waterwayevent"]');
+      expect(notice.closest('.home-welcome-list-tips')).toBeNull();
+      expect(notice.parentElement.classList.contains('home-welcome-list-other')).toBe(true);
+      const tips = document.querySelector('.home-welcome-list-tips');
+      expect([...tips.children].every((li) => li.hasAttribute('data-legend-tip'))).toBe(true);
+      expect(tips.nextElementSibling).toBe(notice.parentElement);
+    });
+
     test('every marker image the legend points at exists', () => {
       document.body.innerHTML = render('de');
       [...document.querySelectorAll('.home-welcome img, .home-welcome-chip img')].forEach((img) => {
