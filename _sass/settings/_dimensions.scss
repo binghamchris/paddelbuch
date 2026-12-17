@@ -1,1 +1,7 @@
 $menu-height: 65px;
+
+// Below 992px the search results pane sits under the home map and takes at
+// most this share of the space below the site header (_search-results.scss).
+// The phone legend sheet is that tall too (_home-welcome.scss), so either
+// leaves the same part of the map visible.
+$home-map-stacked-pane-share: 0.5;

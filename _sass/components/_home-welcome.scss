@@ -1,0 +1,506 @@
+@use "../settings/settings" as *;
+@use "../util/focus-ring" as *;
+
+// Home page welcome card with the map legend, and the legend chip (UX C06,
+// _includes/home-welcome.html, assets/js/home-welcome.js). Drawn like the
+// search results and details panes: white, $secondary-blue border, a brand
+// font header row with a rule below it and the X at its right, square
+// corners. Colours come from _sass/settings/_paddelbuch_colours.scss.
+
+// Phones: below this width the intro card is short and the legend opens as
+// a bottom sheet (the filter sheet's breakpoint, _filter-panel.scss).
+$home-welcome-sheet-max-width: 767.98px;
+
+// The legend rows. Every icon sits in a box as tall as a map pin, so pins
+// and tip Beads share one column and one centre line; the label's first
+// line is centred on that box. Rows are 6 px apart: no pin touches the
+// next, and the list still reads as one block (0 px was cramped, 10 px too
+// airy for the owner).
+$home-welcome-icon-box: 30px;
+$home-welcome-row-gap: 6px;
+$home-welcome-label-line: 1.2em;
+
+// The search box and the filter button are 36px tall with Leaflet's 10px
+// margin above, and the card keeps 10px below them and above the map's
+// bottom edge: 10 + 36 + 10 + 10.
+$home-welcome-top-offset: 66px;
+
+// Room for the map keyboard hint (_a11y.scss) below the card while the map
+// has keyboard focus: its 10px margin and two lines of 0.9rem text at
+// line-height 1.4 with its padding and border (54px).
+// shortcut: assumes the hint wraps to at most two lines (true from 360 px
+// wide in both languages); measure it in JS if the hint text grows.
+$home-welcome-hint-reserve: 64px;
+
+// The slot is the card's line in the top-left control corner: a full-width
+// item (like the keyboard hint, _a11y.scss) so it always starts its own line
+// below the filter button and search box, in the home map's row layout
+// (_search-box.scss) and the stacked one alike. It takes no pointer events;
+// the card inside does. Its height is capped by the corner, which spans the
+// map's height (_filter-panel.scss), so the card scrolls inside the map.
+.home-welcome-slot {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 100%;
+  float: left;
+  clear: both;
+  max-height: calc(100% - #{$home-welcome-top-offset});
+  margin: 10px 0 0 10px;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// The keyboard hint goes below the card while the map has keyboard focus;
+// the card gives it room, scrolling inside on a short map.
+.pb-map-keyboard-focus .home-welcome-slot {
+  max-height: calc(100% - #{$home-welcome-top-offset} - #{$home-welcome-hint-reserve});
+}
+
+.home-welcome {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 440px;
+  max-width: calc(100vw - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.5em 1.3em;
+  font-family: $font-default;
+  font-size: 0.97rem;
+  line-height: 1.45;
+  color: $swisscanoe-blue;
+  background-color: $white;
+  border: 1px solid $secondary-blue;
+  border-radius: 0;
+  box-shadow: 0 2px 8px $map-overlay-shadow;
+  pointer-events: auto;
+  cursor: auto;
+
+  // One mode at a time (home-welcome.js sets data-mode). The legend-only
+  // mode is the phone sheet (below); wider screens always show the full
+  // card, so only the intro's parts show there.
+  [data-hw-legend] {
+    display: none;
+  }
+}
+
+// The header row: the search results pane's (.search-results-header), in
+// rem so its pixels match although the card's text is a little smaller: 1rem
+// above it, the label centred in a 40px row, 0.6rem down to the rule. The X
+// centres on the row above that bottom padding, so the label's optical
+// centre (between its cap height and x-height) is level with the X's.
+.home-welcome-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 1rem;
+  padding: 0 2.75rem 0.6rem 0;
+  border-bottom: 1px solid $secondary-blue;
+}
+
+.home-welcome-label {
+  margin: 0;
+  padding: 0;
+  font-family: $font-brand;
+  font-size: 1.2em;
+  font-weight: 400;
+  line-height: 1.2;
+  color: $swisscanoe-blue;
+}
+
+// The details pane's X, as a button (.search-results-close).
+.home-welcome-close {
+  position: absolute;
+  top: calc(50% - 0.3rem);
+  right: -0.6rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  color: $swisscanoe-blue;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+
+  svg {
+    pointer-events: none;
+  }
+
+  &:hover {
+    background-color: $secondary-blue-20;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+}
+
+.home-welcome-title {
+  margin: 0.65em 0 0.4em;
+  padding: 0;
+  font-family: $font-heading;
+  font-size: 1.4em;
+  font-weight: 500;
+  line-height: 1.2;
+  color: $swisscanoe-blue;
+}
+
+.home-welcome-body {
+  margin: 0 0 0.9em;
+}
+
+// Wider screens show the long text and the search button, phones the short
+// text and "Legende anzeigen" (the button rules below set display, hence the
+// extra weight).
+.home-welcome .home-welcome-narrow,
+.home-welcome .home-welcome-actions .btn.home-welcome-narrow {
+  display: none;
+}
+
+.home-welcome-legend-heading {
+  margin: 0.2em 0 0.9em;
+  padding: 0;
+  line-height: inherit;
+  font-family: $font-brand;
+  font-size: 1em;
+  font-weight: 400;
+  color: $swisscanoe-blue;
+}
+
+.home-welcome-subtitle {
+  margin: 0.6em 0 0.4em;
+  font-size: 0.95em;
+  color: $secondary-blue;
+}
+
+// Wider screens: every symbol in one two-column grid, read row by row
+// (the groups' lists dissolve into it; the notice follows the spot types).
+.home-welcome-items {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  column-gap: 1.1em;
+  row-gap: $home-welcome-row-gap;
+}
+
+.home-welcome-group {
+  display: none;
+  margin: 0.8em 0 0.35em;
+  padding: 0;
+  line-height: inherit;
+  font-family: $font-brand;
+  font-size: 1em;
+  font-weight: 400;
+  color: $swisscanoe-blue;
+}
+
+.home-welcome-list {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // The icon box at the top, the label's first line centred on it, so a
+  // label that wraps hangs below without moving its icon. A label too long
+  // for its column (the eco tip, Waterway Event Notice) breaks into
+  // two even lines rather than leaving one word alone on the second.
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6em;
+    min-height: $home-welcome-icon-box;
+    line-height: 1.2;
+
+    > span + span {
+      padding-top: calc((#{$home-welcome-icon-box} - #{$home-welcome-label-line}) / 2);
+      text-wrap: balance;
+    }
+  }
+}
+
+.home-welcome-list-types li { order: 1; }
+.home-welcome-list-other li { order: 2; }
+.home-welcome-list-tips li { order: 3; }
+
+.home-welcome-icon {
+  display: flex;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: $home-welcome-icon-box;
+}
+
+// The map pin (assets/images/markers), at 19x30.
+.home-welcome-pin {
+  display: block;
+  width: 19px;
+  height: 30px;
+}
+
+// The tip Bead drawn on the map markers (marker-styles.js): a white disc
+// with the tip's colour as its border and its glyph inside. Round like the
+// marker it explains; everything else here is square.
+.home-welcome-bead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: $white;
+  border: 1.5px solid $secondary-blue;
+  border-radius: 50%;
+
+  img {
+    display: block;
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.home-welcome-bead-swiss-canoe-tip { border-color: $swisscanoe-blue; }
+.home-welcome-bead-swiss-canoe-eco-tip { border-color: $green-1; }
+
+.home-welcome-note {
+  margin: 0.7em 0 1em;
+  font-size: 0.88em;
+  color: $secondary-blue;
+  text-wrap: pretty; // no single word alone on its last line
+}
+
+.home-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+// The spot pane's buttons: navy for the main action, $secondary-blue for
+// the other; square, with the site's ring on keyboard focus. The selector
+// outweighs Bootstrap's .btn states, as the details page's does.
+.home-welcome-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.95em;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: $white;
+  background-color: $secondary-blue;
+  border: 1px solid $secondary-blue;
+  border-radius: 0;
+
+  &:hover,
+  &:active {
+    color: $white;
+    background-color: $swisscanoe-blue;
+    border-color: $swisscanoe-blue;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+
+  &.home-welcome-explore {
+    background-color: $swisscanoe-blue;
+    border-color: $swisscanoe-blue;
+
+    &:hover,
+    &:active {
+      background-color: $secondary-blue;
+      border-color: $secondary-blue;
+    }
+  }
+}
+
+// The chip: bottom left, its bottom edge level with the zoom buttons' (both
+// 10px above the attribution line, Leaflet's 0.75rem text at line-height 1.4).
+.home-welcome-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 36px;
+  padding: 0 12px 0 9px;
+  font-family: $font-default;
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1;
+  color: $white;
+  cursor: pointer;
+  background-color: $swisscanoe-blue;
+  border: 1px solid $secondary-blue;
+  border-radius: 0;
+
+  img {
+    display: block;
+    width: 14px;
+    height: 22px;
+  }
+
+  &:hover {
+    background-color: $secondary-blue;
+  }
+
+  &:focus-visible {
+    @include focus-ring-inset;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Outweighs Leaflet's `.leaflet-bottom .leaflet-control { margin-bottom: 10px }`.
+.leaflet-bottom.leaflet-left .home-welcome-chip {
+  margin-bottom: calc(10px + 0.75rem * 1.4);
+}
+
+@media (max-width: $home-welcome-sheet-max-width) {
+  // Still 440px at most (the map less 20px on a phone): on a wide, short
+  // window (200% zoom of 1440x900) a full-width card would run into the
+  // bottom-right controls.
+  .home-welcome {
+    padding: 0 1rem 1rem;
+    font-size: 0.94rem;
+  }
+
+  .home-welcome-title {
+    font-size: 1.25em;
+  }
+
+  .home-welcome .home-welcome-wide,
+  .home-welcome .home-welcome-actions .btn.home-welcome-wide {
+    display: none;
+  }
+
+  .home-welcome .home-welcome-narrow {
+    display: block;
+  }
+
+  .home-welcome .home-welcome-actions .btn.home-welcome-narrow {
+    display: inline-flex;
+  }
+
+  // The short intro has no legend: "Legende anzeigen" opens it.
+  .home-welcome[data-mode="intro"] .home-welcome-legend {
+    display: none;
+  }
+
+  // The legend sheet: its own title and subtitle, none of the intro.
+  .home-welcome[data-mode="legend"] [data-hw-legend] {
+    display: block;
+  }
+
+  .home-welcome[data-mode="legend"] [data-hw-intro] {
+    display: none;
+  }
+
+  // The legend: a bottom sheet over the lower part of the map, like the
+  // filter sheet (C10). As tall as the search results pane on phones: the
+  // pane's share of the space below the site header
+  // ($home-map-stacked-pane-share, _search-results.scss), always, so the
+  // same part of the map stays visible whichever is open. The title row
+  // stays at the top; the legend below it scrolls inside (focusable, so
+  // the keyboard can scroll it: home-welcome.js). The corner is raised
+  // above the bottom-right controls while it is open, and the slot gives up
+  // its line, so the keyboard hint stays below the controls.
+  .leaflet-top.leaflet-left.home-welcome-legend-open {
+    z-index: 1001;
+
+    > .home-welcome-slot {
+      max-height: none;
+      margin: 0;
+    }
+  }
+
+  .home-welcome[data-mode="legend"] {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    max-width: none;
+    height: calc((100dvh - #{$menu-height}) * #{$home-map-stacked-pane-share});
+    padding-bottom: 0;
+    border: none;
+    border-top: 2px solid $swisscanoe-blue;
+    box-shadow: 0 -2px 8px $map-overlay-shadow;
+
+    // Its full height always: as a flex item it would otherwise shrink to
+    // its 40px min-height and crowd the X onto the rule.
+    .home-welcome-head {
+      flex-shrink: 0;
+      justify-content: space-between;
+      margin: 0 -1rem;
+      padding: 0.4rem 0.5rem 0.4rem 1rem;
+    }
+
+    // The scroll area: the rest of the sheet below the title row (a scroll
+    // container shrinks below its content), full width, so the scroll bar
+    // and the focus ring sit at the sheet's edges.
+    .home-welcome-legend {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: 0 -1rem;
+      padding: 0.6em 1rem 1rem;
+
+      &:focus-visible {
+        @include focus-ring-inset;
+      }
+    }
+
+    .home-welcome-label {
+      font-weight: 500;
+    }
+
+    .home-welcome-close {
+      position: static;
+      transform: none;
+    }
+
+    .home-welcome-subtitle {
+      margin: 0 0 0.2em;
+    }
+
+    // One column, in groups: spot types, tips, then the notice below a rule.
+    // A group is set off by more space (0.95em) than its rows (6 px).
+    .home-welcome-items {
+      display: block;
+    }
+
+    .home-welcome-group {
+      display: block;
+      margin: 0.95em 0 0.4em;
+    }
+
+    .home-welcome-list {
+      display: flex;
+      flex-direction: column;
+      gap: $home-welcome-row-gap;
+    }
+
+    // The notice is not a tip: a rule and space set it off from the Tipps
+    // group, as the filter panel's separator (.filter-panel-separator) sets
+    // its layer rows off from the filter groups.
+    .home-welcome-list-other {
+      margin-top: 0.75em;
+      padding-top: 0.65em;
+      border-top: 1px solid $secondary-blue;
+    }
+
+    .home-welcome-note {
+      margin: 0.65em 0 0;
+      font-size: 0.9em;
+    }
+  }
+}

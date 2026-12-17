@@ -8,8 +8,9 @@
  * the page's order) against real markup: the real Leaflet map with zoom,
  * locate and attribution, the real filter panel, the search box, the
  * keyboard hint, the items-in-view list, the loading notice from
- * _includes/map-loading.html, the search notice, an open popup and the
- * search results pane in the home layout.
+ * _includes/map-loading.html, the search notice, an open popup, the
+ * search results pane in the home layout, and the welcome card, legend and
+ * legend chip from _includes/home-welcome.html.
  *
  * The Jest half of the overlay layout guard (Amplify runs only Jest): every
  * overlay in _tests/fixtures/map-overlay-anchors.json has a CSS contract here
@@ -97,6 +98,20 @@ function buildHomeMap() {
   const hint = map.getContainer().querySelector('.map-keyboard-hint');
   corner.appendChild(hint);
 
+  // The welcome card and the legend chip (_includes/home-welcome.html),
+  // where home-welcome.js puts them: the card's slot after the search box
+  // and before the hint, the chip in the bottom-left corner.
+  const holder = document.createElement('div');
+  holder.innerHTML = fs.readFileSync(path.join(ROOT, '_includes/home-welcome.html'), 'utf-8')
+    .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '')
+    .replace(/\{%[\s\S]*?%\}/g, '').replace(/\{\{[\s\S]*?\}\}/g, 'x');
+  const slot = holder.querySelector('.home-welcome-slot');
+  slot.hidden = false;
+  corner.insertBefore(slot, hint);
+  const chip = holder.querySelector('.home-welcome-chip');
+  chip.hidden = false;
+  map._controlCorners.bottomleft.appendChild(chip);
+
   const notice = document.createElement('div');
   notice.className = 'map-search-notice';
   notice.innerHTML = '<div class="map-search-notice-inner"><p class="map-search-notice-title">x</p>' +
@@ -122,6 +137,9 @@ function buildHomeMap() {
     map, corner, hint, q,
     container: map.getContainer(),
     bottomRight: map._controlCorners.bottomright,
+    bottomLeft: map._controlCorners.bottomleft,
+    slot, chip,
+    card: q('#home-welcome'),
     panel: q('.filter-panel'),
     panelContent: q('.filter-panel .filter-panel-content')
   };
@@ -142,9 +160,27 @@ function withPanelOpen(fn) {
   try { return fn(); } finally { window.PaddelbuchFilterPanel.setExpanded(false); }
 }
 
+// Runs fn with the welcome card in legend mode (as home-welcome.js sets it).
+function withLegendOpen(fn) {
+  page.card.setAttribute('data-mode', 'legend');
+  page.corner.classList.add('home-welcome-legend-open');
+  try { return fn(); } finally {
+    page.card.setAttribute('data-mode', 'intro');
+    page.corner.classList.remove('home-welcome-legend-open');
+  }
+}
+
+// Runs fn with the map in keyboard focus (as map-a11y.js marks it).
+function withKeyboardFocus(fn) {
+  page.container.classList.add('pb-map-keyboard-focus');
+  try { return fn(); } finally { page.container.classList.remove('pb-map-keyboard-focus'); }
+}
+
 // One CSS contract per overlay of the fixture:
-// [description, element, property, {env: expected}, OPEN (with the filter panel open)?].
+// [description, element, property, {env: expected}, OPEN (with the filter panel open)
+// or LEGEND (with the legend open)?].
 const OPEN = true;
+const LEGEND = withLegendOpen;
 const CONTRACTS = {
   filterButton: () => [
     ['top-left corner: absolute', page.corner, 'position', { wide: 'absolute', phone: 'absolute' }],
@@ -227,6 +263,69 @@ const CONTRACTS = {
     ['5 of 12 from 992 px', page.q('#search-results-pane'), 'flex-basis', { mid: '41.666667%' }],
     ['stacked: at most half the height', page.q('#search-results-pane'), 'max-height', { phone: '50%', zoom200: '50%', wide: 'none' }]
   ],
+  welcomeCard: () => [
+    ['own line in the row, below the controls', page.slot, 'flex-basis', { wide: '100%', zoom200: '100%', phone: '100%' }],
+    ['below the stacked controls', page.slot, 'clear', { wide: 'both', phone: 'both' }],
+    ['float like a control', page.slot, 'float', { wide: 'left', phone: 'left' }],
+    ['10 px below', page.slot, 'margin-top', { wide: '10px', phone: '10px' }],
+    ['10 px from the left', page.slot, 'margin-left', { wide: '10px', phone: '10px' }],
+    ['ends 10 px above the map bottom', page.slot, 'max-height', { wide: 'calc(100% - 66px)', zoom200: 'calc(100% - 66px)', phone: 'calc(100% - 66px)' }],
+    ['map keyboard focus: room for the hint below', page.slot, 'max-height', { wide: 'calc(100% - 66px - 64px)', phone: 'calc(100% - 66px - 64px)' }, withKeyboardFocus],
+    ['scrolls inside', page.card, 'overflow-y', { wide: 'auto', phone: 'auto' }],
+    ['440 px wide', page.card, 'width', { wide: '440px', mid: '440px', zoom200: '440px', phone: '440px' }],
+    ['at most the map less 20 px (phones)', page.card, 'max-width', { wide: 'calc(100vw - 20px)', zoom200: 'calc(100vw - 20px)', phone: 'calc(100vw - 20px)' }],
+    ['not a sheet', page.card, 'position', { wide: undefined, phone: undefined }],
+    // Header row: the search results pane's (.search-results-header) in rem,
+    // 1rem above the label, 0.6rem down to the rule; the X centred on the
+    // row above that padding, level with the label.
+    ['header: 1rem above it, as the search results header', page.q('.home-welcome-head'), 'margin-top', { wide: '1rem', phone: '1rem' }],
+    ['header: 0.6rem down to the rule', page.q('.home-welcome-head'), 'padding-bottom', { wide: '.6rem', phone: '.6rem' }],
+    ['header: the X centred above the bottom padding', page.q('.home-welcome-close'), 'top', { wide: 'calc(50% - .3rem)', phone: 'calc(50% - .3rem)' }],
+    // Legend rows: 6 px apart, icons in a pin-tall box at the top of the
+    // row, the label's first line centred on it; the columns 1.1em apart.
+    ['legend grid: rows 6 px apart', page.q('.home-welcome-items'), 'row-gap', { wide: '6px', mid: '6px' }],
+    ['legend grid: columns 1.1em apart', page.q('.home-welcome-items'), 'column-gap', { wide: '1.1em', mid: '1.1em' }],
+    ['legend: zoom note .7em below the grid', page.q('.home-welcome-note'), 'margin-top', { wide: '.7em', mid: '.7em' }],
+    ['legend row: icon at the top', page.q('.home-welcome-list li'), 'align-items', { wide: 'flex-start', phone: 'flex-start' }],
+    ['legend icon box: as tall as a pin', page.q('.home-welcome-icon'), 'height', { wide: '30px', phone: '30px' }],
+    ['legend label: first line centred on the icon box', page.q('.home-welcome-list li > span + span'), 'padding-top', { wide: 'calc((30px - 1.2em)/2)', phone: 'calc((30px - 1.2em)/2)' }]
+  ],
+  legend: () => [
+    ['from 768 px: the card, in place', page.card, 'position', { wide: undefined, mid: undefined }, LEGEND],
+    ['phones: fixed', page.card, 'position', { phone: 'fixed', zoom200: 'fixed' }, LEGEND],
+    ['phones: bottom 0', page.card, 'bottom', { phone: '0', zoom200: '0' }, LEGEND],
+    ['phones: left 0', page.card, 'left', { phone: '0', zoom200: '0' }, LEGEND],
+    ['phones: right 0', page.card, 'right', { phone: '0', zoom200: '0' }, LEGEND],
+    // As tall as the stacked search results pane (resultsPane: at most 50%
+    // of the home map layout, which is the window less the site header).
+    ['phones: as tall as the search results pane (half the space below the header)', page.card, 'height', { phone: 'calc((100dvh - 65px)*0.5)', zoom200: 'calc((100dvh - 65px)*0.5)' }, LEGEND],
+    ['phones: no other cap', page.card, 'max-height', { phone: undefined, zoom200: undefined }, LEGEND],
+    ['phones: a column, title row then legend', page.card, 'flex-direction', { phone: 'column', zoom200: 'column' }, LEGEND],
+    ['phones: the title row keeps its full height', page.q('.home-welcome-head'), 'flex-shrink', { phone: '0', zoom200: '0', wide: undefined }, LEGEND],
+    ['phones: the legend below the title scrolls', page.q('.home-welcome-legend'), 'overflow-y', { phone: 'auto', zoom200: 'auto', wide: undefined }, LEGEND],
+    ['phones: the legend takes the rest of the sheet', page.q('.home-welcome-legend'), 'flex-grow', { phone: '1', zoom200: '1' }, LEGEND],
+    ['phones: rows 6 px apart', page.q('.home-welcome-list-types'), 'gap', { phone: '6px', zoom200: '6px' }, LEGEND],
+    ['phones: the lists stack their rows', page.q('.home-welcome-list-types'), 'flex-direction', { phone: 'column', zoom200: 'column' }, LEGEND],
+    ['phones: a group set off by more than a row', page.q('.home-welcome-group'), 'margin-top', { phone: '.95em', zoom200: '.95em' }, LEGEND],
+    ['phones: a group heading .4em above its rows', page.q('.home-welcome-group'), 'margin-bottom', { phone: '.4em', zoom200: '.4em' }, LEGEND],
+    ['phones: zoom note .65em below the notice', page.q('.home-welcome-note'), 'margin-top', { phone: '.65em', zoom200: '.65em' }, LEGEND],
+    // No legend-only card on wider screens: the legend mode shows the full card there.
+    ['from 768 px: no legend-only title', page.q('#home-welcome-legend-title'), 'display', { wide: 'none', mid: 'none', phone: 'block' }, LEGEND],
+    ['from 768 px: the intro and buttons stay', page.q('.home-welcome-actions'), 'display', { wide: 'flex', mid: 'flex', phone: 'none' }, LEGEND],
+    ['phones: corner raised over the bottom-right controls', page.corner, 'z-index', { phone: '1001', zoom200: '1001', wide: '1000' }, LEGEND],
+    ['phones: the slot gives up its line (hint stays below the controls)', page.slot, 'margin-top', { phone: '0', zoom200: '0', wide: '10px' }, LEGEND],
+    // The notice row is not a tip: a rule and space below the Tipps group.
+    ['phones: a rule above the notice row', page.q('.home-welcome-list-other'), 'border-top', { phone: '1px solid #606589', zoom200: '1px solid #606589', wide: undefined }, LEGEND],
+    ['phones: space above the rule', page.q('.home-welcome-list-other'), 'margin-top', { phone: '.75em', zoom200: '.75em' }, LEGEND],
+    ['phones: space below the rule', page.q('.home-welcome-list-other'), 'padding-top', { phone: '.65em', zoom200: '.65em' }, LEGEND]
+  ],
+  legendChip: () => [
+    ['bottom-left corner: bottom 0', page.bottomLeft, 'bottom', { wide: '0', phone: '0' }],
+    ['bottom-left corner: left 0', page.bottomLeft, 'left', { wide: '0', phone: '0' }],
+    ['10 px from the left', page.chip, 'margin-left', { wide: '10px', phone: '10px' }],
+    ['level with the zoom buttons: 10 px above the attribution line', page.chip, 'margin-bottom', { wide: 'calc(10px + 1.05rem)', phone: 'calc(10px + 1.05rem)' }],
+    ['36 px tall like the filter button and search box', page.chip, 'height', { wide: '36px', phone: '36px' }]
+  ],
   popup: () => [
     ['popup pane z-index (Leaflet)', page.q('.leaflet-popup-pane'), 'z-index', { wide: '700', phone: '700' }]
   ]
@@ -243,7 +342,8 @@ describe('map overlay CSS contracts (cascade)', () => {
       const failures = [];
       for (const [what, el, prop, byEnv, open] of CONTRACTS[id]()) {
         const read = () => Object.entries(byEnv).map(([env, expected]) => [env, expected, v(el, prop, env)]);
-        for (const [env, expected, actual] of (open ? withPanelOpen(read) : read())) {
+        const state = typeof open === 'function' ? open : open ? withPanelOpen : (f) => f();
+        for (const [env, expected, actual] of state(read)) {
           if (actual !== expected) failures.push(`${what} (${prop} @ ${env}): ${actual} != ${expected}`);
         }
       }
