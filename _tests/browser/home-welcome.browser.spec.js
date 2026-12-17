@@ -12,11 +12,16 @@
  * - Focus: page load leaves focus alone; Tab reaches the card after the
  *   search box and before the markers-in-view list; "Zur Karte" focuses the
  *   map (with its keyboard ring), "Einstiegsort suchen" the search box,
- *   Escape in the card the map; the chip opens the legend with focus on its
- *   X, and Escape returns focus to the chip.
+ *   Escape in the card the map; the chip brings the whole card back with
+ *   focus on its X (accessible name "Einführung und Legende anzeigen"), and
+ *   Escape returns focus to the chip.
  * - The filter panel closes the card and hides the chip while it is open.
- * - Phones: the short card, "Legende anzeigen" opens the legend as a bottom
- *   sheet at most 55% of the window tall.
+ * - Phones: the short card (from the chip too), "Legende anzeigen" opens the
+ *   legend as a bottom sheet at most 70% of the window tall, which shows the
+ *   whole legend at 390x844 without scrolling.
+ * - Legend spacing, desktop grid and phone sheet: the icons of one column
+ *   share a centre line, vertically adjacent icons are at least 8 px apart,
+ *   and each label's first line is centred on its icon.
  * - The search box and the filter button keep their places (same top,
  *   36 px tall, 10 px apart) with the card open, at 1440x900, 768x1024 and
  *   390x844.
@@ -47,6 +52,37 @@ async function openHome(page, url = '/') {
 const card = page => page.locator('#home-welcome');
 const chip = page => page.locator('.home-welcome-chip');
 const focused = (page, sel) => page.evaluate(s => !!document.activeElement && document.activeElement.matches(s), sel);
+
+// The legend's icons (pin images and tip Beads) on screen: the vertical
+// gaps between each icon and the next one below it in the same column, how
+// far apart the centres of one column are, and how far each label's first
+// line is from its icon's centre.
+async function legendGeometry(page) {
+  return page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#home-welcome .home-welcome-list li')].filter(li => li.getBoundingClientRect().height > 0);
+    const icons = rows.map(li => {
+      const i = li.querySelector('.home-welcome-pin, .home-welcome-bead').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(li.lastElementChild);
+      const line = range.getClientRects()[0];
+      return { cx: (i.left + i.right) / 2, cy: (i.top + i.bottom) / 2, top: i.top, bottom: i.bottom, line: (line.top + line.bottom) / 2 };
+    });
+    const columns = [];
+    for (const icon of icons) {
+      const col = columns.find(c => Math.abs(c[0].cx - icon.cx) < 20);
+      if (col) col.push(icon); else columns.push([icon]);
+    }
+    const gaps = [];
+    let centreSpread = 0;
+    for (const col of columns) {
+      col.sort((a, b) => a.top - b.top);
+      for (let k = 1; k < col.length; k++) gaps.push(col[k].top - col[k - 1].bottom);
+      centreSpread = Math.max(centreSpread, Math.max(...col.map(c => c.cx)) - Math.min(...col.map(c => c.cx)));
+    }
+    return { count: icons.length, columns: columns.length, minGap: Math.min(...gaps), centreSpread,
+      lineOffset: Math.max(...icons.map(i => Math.abs(i.cy - i.line))) };
+  });
+}
 
 async function axe(page) {
   await page.addScriptTag({ path: AXE });
@@ -126,7 +162,21 @@ test.describe('desktop (1440x900)', () => {
     await expect(card(page).locator('.home-welcome-close')).toHaveAttribute('aria-label', 'Close introduction');
     await card(page).locator('.home-welcome-close').click();
     await expect(chip(page)).toHaveText('Legend');
+    await expect(chip(page)).toHaveAttribute('aria-label', 'Show introduction and legend');
   });
+
+  for (const url of ['/', '/en/']) {
+    test(`legend spacing (${url}): one centre line per column, icons at least 8 px apart, labels centred on their icons`, async ({ page }) => {
+      await openHome(page, url);
+      await expect(card(page)).toBeVisible();
+      const g = await legendGeometry(page);
+      expect(g.count).toBe(8);
+      expect(g.columns).toBe(2);
+      expect(g.minGap).toBeGreaterThanOrEqual(8);
+      expect(g.centreSpread).toBeLessThanOrEqual(0.5);
+      expect(g.lineOffset).toBeLessThanOrEqual(1);
+    });
+  }
 
   test('no flash for a visitor who has seen it; nothing at all with JavaScript off', async ({ page, browser }) => {
     await page.addInitScript(key => {
@@ -173,15 +223,21 @@ test.describe('desktop (1440x900)', () => {
     await expect(page.locator('#map')).toHaveClass(/pb-map-keyboard-focus/);
     await expect(chip(page)).toBeVisible();
 
-    // The chip: the legend, focus on its X; Escape back to the chip.
+    // The chip: the whole card again, focus on its X; Escape back to the chip.
+    await expect(chip(page)).toHaveAttribute('aria-label', 'Einf\u00fchrung und Legende anzeigen');
+    await expect(chip(page)).toHaveText('Legende');
     await chip(page).focus();
     await page.keyboard.press('Enter');
     await expect(card(page)).toBeVisible();
-    await expect(card(page)).toHaveAttribute('data-mode', 'legend');
-    await expect(card(page)).toHaveAttribute('aria-labelledby', 'home-welcome-legend-title');
-    await expect(page.locator('#home-welcome-title')).toBeHidden();
-    await expect(card(page).locator('.home-welcome-actions')).toBeHidden();
+    await expect(card(page)).toHaveAttribute('data-mode', 'intro');
+    await expect(card(page)).toHaveAttribute('aria-labelledby', 'home-welcome-title');
+    await expect(card(page).locator('.home-welcome-head')).toContainText('Willkommen bei Paddel Buch');
+    await expect(page.locator('#home-welcome-title')).toBeVisible();
+    await expect(card(page).locator('.home-welcome-body:visible')).toHaveCount(1);
+    await expect(card(page).locator('.home-welcome-note')).toBeVisible();
+    await expect(card(page).locator('.home-welcome-actions .btn:visible')).toHaveText(['Zur Karte', 'Einstiegsort suchen']);
     expect(await focused(page, '.home-welcome-close')).toBe(true);
+    expect(await page.evaluate(k => sessionStorage.getItem(k), KEY)).toBe('1');
     // Wide legend grid: the notice is not in the tips group either; it sits
     // in the spot type rows, beside Notauswasserungsstelle.
     const row = await page.evaluate(() => {
@@ -235,7 +291,7 @@ test.describe('phone (390x844)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test.beforeEach(async ({ context }) => { await serveSite(context); });
 
-  test('the short card; Legende anzeigen opens the bottom sheet; Escape returns to the chip', async ({ page }) => {
+  test('the short card; Legende anzeigen opens the bottom sheet, which fits without scrolling; Escape returns to the chip', async ({ page }) => {
     await openHome(page);
     await expect(card(page)).toBeVisible();
     await expect(card(page).locator('.home-welcome-body:visible')).toHaveText(
@@ -253,7 +309,17 @@ test.describe('phone (390x844)', () => {
     expect(Math.round(sheet.x)).toBe(0);
     expect(Math.round(sheet.width)).toBe(390);
     expect(Math.round(sheet.y + sheet.height)).toBe(844);
-    expect(sheet.height).toBeLessThanOrEqual(844 * 0.55 + 1);
+    expect(sheet.height).toBeLessThanOrEqual(844 * 0.7 + 1);
+    // The whole legend shows at 390x844: nothing to scroll inside the sheet.
+    const fit = await card(page).evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+    expect(fit.scroll).toBeLessThanOrEqual(fit.client + 1);
+    await expect(card(page).locator('.home-welcome-note')).toBeInViewport({ ratio: 1 });
+    const g = await legendGeometry(page);
+    expect(g.count).toBe(8);
+    expect(g.columns).toBe(1);
+    expect(g.minGap).toBeGreaterThanOrEqual(8);
+    expect(g.centreSpread).toBeLessThanOrEqual(0.5);
+    expect(g.lineOffset).toBeLessThanOrEqual(1);
     await expect(card(page).locator('.home-welcome-group')).toHaveText(['Ortstyp', 'Tipps']);
     // The notice is not a tip: outside the Tipps list, below a rule with
     // space on both sides, like the filter panel's layer rows.
@@ -283,6 +349,24 @@ test.describe('phone (390x844)', () => {
     }
     expect(await axe(page)).toEqual([]);
     await page.keyboard.press('Escape');
+    await expect(card(page)).toBeHidden();
+    expect(await focused(page, '.home-welcome-chip')).toBe(true);
+
+    // The chip: the same short phone card again, focus on its X; from there
+    // "Legende anzeigen" opens the sheet as before.
+    await chip(page).click();
+    await expect(card(page)).toHaveAttribute('data-mode', 'intro');
+    await expect(card(page).locator('.home-welcome-body:visible')).toHaveText(
+      'Jeder Pin ist ein Ort, um mit dem Paddelboot ein- oder auszusteigen. Tippen Sie auf einen Pin, um mehr zu erfahren.');
+    await expect(card(page).locator('.home-welcome-legend')).toBeHidden();
+    await expect(card(page).locator('.home-welcome-actions .btn:visible')).toHaveText(['Zur Karte', 'Legende anzeigen']);
+    expect(await focused(page, '.home-welcome-close')).toBe(true);
+    const again = await card(page).boundingBox();
+    expect(again).toEqual(box);
+    await page.locator('.home-welcome-show-legend').click();
+    await expect(card(page)).toHaveAttribute('data-mode', 'legend');
+    expect(await focused(page, '.home-welcome-close')).toBe(true);
+    await page.locator('.home-welcome-close').click();
     await expect(card(page)).toBeHidden();
     expect(await focused(page, '.home-welcome-chip')).toBe(true);
   });

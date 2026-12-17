@@ -261,6 +261,7 @@ welcome:
   search: "Search spots"
   show_legend: "Show legend"
   chip: "Legend"
+  chip_label: "Show introduction and legend"
   close: "Close introduction"
   legend_close: "Close legend"
 

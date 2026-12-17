@@ -3,9 +3,10 @@
  *
  * On the first home view of a tab session a card says what Paddel Buch is
  * and shows the map legend (_includes/home-welcome.html). Once it has been
- * shown, a "Legende" chip at the bottom left of the map reopens the legend:
- * the same card without the intro text on screens 768 px and wider, a bottom
- * sheet like the filter sheet on phones.
+ * shown, a "Legende" chip at the bottom left of the map brings the same card
+ * back: the full card on screens 768 px and wider, the short phone card on
+ * phones, whose "Legende anzeigen" opens the legend as a bottom sheet like
+ * the filter sheet. The legend-only mode is that phone sheet.
  *
  * - Storage: one sessionStorage key (STORAGE_KEY), written when the card is
  *   shown, so it appears once per tab session and again on the next visit.
@@ -21,10 +22,12 @@
  *   and before the markers-in-view list and the map content; the map keyboard
  *   hint (map-a11y.js) moves below it. The chip goes into the bottom-left
  *   corner, before the zoom and locate controls in the tab order.
- * - Focus: showing the card never moves focus. "Zur Karte" and the X (or
- *   Escape) on the intro move focus to the map, "Einstiegsort suchen" to the
- *   search box; the chip moves focus to the legend's X, and closing the
- *   legend returns it to the chip.
+ * - Focus: showing the card on the first view never moves focus. "Zur
+ *   Karte" moves focus to the map, "Einstiegsort suchen" to the search box,
+ *   and the X (or Escape) to the map on the first view. The chip moves focus
+ *   to the card's X; the X or Escape then return it to the chip. "Legende
+ *   anzeigen" moves focus to the sheet's X, and closing the sheet returns it
+ *   to the chip (the card it came from has gone).
  * - Other map panels: opening the filter panel, opening a popup or typing a
  *   search closes the card or legend (they would cover each other), and the
  *   chip hides while the filter panel is open. The phone legend sheet sends
@@ -102,6 +105,9 @@
     var open = false;
     var shownOnce = false;
     var mode = 'intro';
+    // Where the X and Escape send focus from the intro: the map on the
+    // first view, the chip when the chip opened the card.
+    var returnTo = 'map';
     var filterOpen = !!(global.PaddelbuchFilterPanel && global.PaddelbuchFilterPanel.isExpanded &&
       global.PaddelbuchFilterPanel.isExpanded());
 
@@ -162,14 +168,14 @@
       topLeft.classList.remove('home-welcome-legend-open');
       syncChip();
       if (wasLegend) sheetEvent(false);
-      if (!target && hadFocus) target = wasLegend ? 'chip' : 'map';
+      if (!target && hadFocus) target = wasLegend ? 'chip' : returnTo;
       if (target === 'map') focusNoScroll(container);
       else if (target === 'search') focusNoScroll(searchInput);
       else if (target === 'chip') focusNoScroll(chip);
     }
 
     function closeFromUser() {
-      close(mode === 'legend' ? 'chip' : 'map');
+      close(mode === 'legend' ? 'chip' : returnTo);
     }
 
     function openLegend() {
@@ -177,11 +183,19 @@
       focusNoScroll(closeBtn);
     }
 
+    // The chip: the whole card again, as on the first view (the phone card
+    // on phones). The seen flag stays set.
+    function reopen() {
+      returnTo = 'chip';
+      show('intro');
+      focusNoScroll(closeBtn);
+    }
+
     closeBtn.addEventListener('click', closeFromUser);
     if (exploreBtn) exploreBtn.addEventListener('click', function() { close('map'); });
     if (searchBtn) searchBtn.addEventListener('click', function() { close('search'); });
     if (legendBtn) legendBtn.addEventListener('click', openLegend);
-    chip.addEventListener('click', openLegend);
+    chip.addEventListener('click', reopen);
 
     section.addEventListener('keydown', function(e) {
       if (!isEscape(e) || !open) return;
@@ -219,6 +233,7 @@
         syncChip();
       },
       openLegend: openLegend,
+      reopen: reopen,
       close: close,
       isOpen: function() { return open; },
       getMode: function() { return mode; }

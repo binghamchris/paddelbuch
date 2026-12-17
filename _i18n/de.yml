@@ -261,6 +261,7 @@ welcome:
   search: "Einstiegsort suchen"
   show_legend: "Legende anzeigen"
   chip: "Legende"
+  chip_label: "Einführung und Legende anzeigen"
   close: "Einführung schliessen"
   legend_close: "Legende schliessen"
 

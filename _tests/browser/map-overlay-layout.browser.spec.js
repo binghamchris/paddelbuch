@@ -209,7 +209,7 @@ function anchorChecks(id, r, s) {
     case 'legend-card-or-sheet':
       if (wide) return belowControls();
       return [['left', r.left, 0], ['right', r.right, s.viewport.width], ['bottom', r.bottom, s.viewport.height],
-        ['height at most 55%', Math.max(r.height, s.viewport.height * 0.55), s.viewport.height * 0.55]];
+        ['height at most 70%', Math.max(r.height, s.viewport.height * 0.7), s.viewport.height * 0.7]];
     case 'bottom-left-level-with-zoom':
       return [['left', r.left, m.left + G], ['bottom', r.bottom, o.zoom ? o.zoom.bottom : (o.attribution ? o.attribution.top : m.bottom) - G]];
     case 'map-top-centre':
@@ -442,15 +442,21 @@ for (const vp of VIEWPORTS) {
         }
 
         // Home: the welcome card was checked in the states above (it shows
-        // on the first view and closes when the popup opens); now the chip
-        // and the legend it opens.
+        // on the first view and closes when the popup opens); now the chip,
+        // the card it brings back and, on phones, the legend sheet that card
+        // opens.
         if (await page.locator(map.sel + ' .home-welcome-chip').count()) {
           await expect(page.locator(map.sel + ' .home-welcome-chip')).toBeVisible();
           await page.locator(map.sel + ' .home-welcome-chip').click();
-          await expect(page.locator(map.sel + ' .home-welcome[data-mode="legend"]')).toBeVisible();
-          await check(page, map, 'legend open');
-          await keyboardFocusMap(page, map.sel);
-          await check(page, map, 'legend open, map keyboard focus');
+          await expect(page.locator(map.sel + ' .home-welcome[data-mode="intro"]')).toBeVisible();
+          await check(page, map, 'card reopened from the chip');
+          if (await page.locator(map.sel + ' .home-welcome-show-legend').isVisible()) {
+            await page.locator(map.sel + ' .home-welcome-show-legend').click();
+            await expect(page.locator(map.sel + ' .home-welcome[data-mode="legend"]')).toBeVisible();
+            await check(page, map, 'legend open');
+            await keyboardFocusMap(page, map.sel);
+            await check(page, map, 'legend open, map keyboard focus');
+          }
           await page.locator(map.sel + ' .home-welcome-close').click();
           await expect(page.locator(map.sel + ' .home-welcome-chip')).toBeVisible();
         }

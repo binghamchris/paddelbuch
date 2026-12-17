@@ -331,6 +331,10 @@
     "de": "Legende",
     "en": "Legend"
   },
+  "welcome.chip_label": {
+    "de": "Einführung und Legende anzeigen",
+    "en": "Show introduction and legend"
+  },
   "welcome.close": {
     "de": "Einführung schliessen",
     "en": "Close introduction"

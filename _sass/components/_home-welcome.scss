@@ -11,10 +11,31 @@
 // a bottom sheet (the filter sheet's breakpoint, _filter-panel.scss).
 $home-welcome-sheet-max-width: 767.98px;
 
+// The legend rows. Every icon sits in a box as tall as a map pin, so pins
+// and tip Beads share one column and one centre line; the label's first
+// line is centred on that box. Rows are 10 px apart (Leaflet's control
+// spacing, used across the map overlays), so no pin touches the next.
+$home-welcome-icon-box: 30px;
+$home-welcome-row-gap: 10px;
+$home-welcome-label-line: 1.2em;
+
 // The search box and the filter button are 36px tall with Leaflet's 10px
 // margin above, and the card keeps 10px below them and above the map's
 // bottom edge: 10 + 36 + 10 + 10.
 $home-welcome-top-offset: 66px;
+
+// Room for the map keyboard hint (_a11y.scss) below the card while the map
+// has keyboard focus: its 10px margin and two lines of 0.9rem text at
+// line-height 1.4 with its padding and border (54px).
+// shortcut: assumes the hint wraps to at most two lines (true from 360 px
+// wide in both languages); measure it in JS if the hint text grows.
+$home-welcome-hint-reserve: 64px;
+
+// The phone legend sheet's top never comes above this line from the top of
+// the window: the site header (64px), the filter button and search box row
+// (10 + 36) and the keyboard hint below them (10 + 54), plus a gap. On short
+// windows the sheet is then no taller than the filter sheet's 55%.
+$home-welcome-sheet-top-min: 200px;
 
 // The slot is the card's line in the top-left control corner: a full-width
 // item (like the keyboard hint, _a11y.scss) so it always starts its own line
@@ -37,6 +58,12 @@ $home-welcome-top-offset: 66px;
   }
 }
 
+// The keyboard hint goes below the card while the map has keyboard focus;
+// the card gives it room, scrolling inside on a short map.
+.pb-map-keyboard-focus .home-welcome-slot {
+  max-height: calc(100% - #{$home-welcome-top-offset} - #{$home-welcome-hint-reserve});
+}
+
 .home-welcome {
   flex: 0 1 auto;
   min-height: 0;
@@ -56,9 +83,10 @@ $home-welcome-top-offset: 66px;
   pointer-events: auto;
   cursor: auto;
 
-  // One mode at a time (home-welcome.js sets data-mode).
-  &[data-mode="intro"] [data-hw-legend],
-  &[data-mode="legend"] [data-hw-intro] {
+  // One mode at a time (home-welcome.js sets data-mode). The legend-only
+  // mode is the phone sheet (below); wider screens always show the full
+  // card, so only the intro's parts show there.
+  [data-hw-legend] {
     display: none;
   }
 }
@@ -157,7 +185,8 @@ $home-welcome-top-offset: 66px;
 .home-welcome-items {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
-  column-gap: 1em;
+  column-gap: 1.25em;
+  row-gap: $home-welcome-row-gap;
 }
 
 .home-welcome-group {
@@ -177,12 +206,21 @@ $home-welcome-top-offset: 66px;
   padding: 0;
   list-style: none;
 
+  // The icon box at the top, the label's first line centred on it, so a
+  // label that wraps hangs below without moving its icon. A label too long
+  // for its column (the eco tip, Waterway Event Notice) breaks into
+  // two even lines rather than leaving one word alone on the second.
   li {
     display: flex;
-    align-items: center;
-    gap: 0.55em;
-    min-height: 30px;
+    align-items: flex-start;
+    gap: 0.6em;
+    min-height: $home-welcome-icon-box;
     line-height: 1.2;
+
+    > span + span {
+      padding-top: calc((#{$home-welcome-icon-box} - #{$home-welcome-label-line}) / 2);
+      text-wrap: balance;
+    }
   }
 }
 
@@ -193,8 +231,10 @@ $home-welcome-top-offset: 66px;
 .home-welcome-icon {
   display: flex;
   flex: 0 0 26px;
+  align-items: center;
   justify-content: center;
   width: 26px;
+  height: $home-welcome-icon-box;
 }
 
 // The map pin (assets/images/markers), at 19x30.
@@ -228,13 +268,10 @@ $home-welcome-top-offset: 66px;
 .home-welcome-bead-swiss-canoe-eco-tip { border-color: $green-1; }
 
 .home-welcome-note {
-  margin: 0.45em 0 1em;
+  margin: 0.9em 0 1em;
   font-size: 0.88em;
   color: $secondary-blue;
-}
-
-.home-welcome[data-mode="legend"] .home-welcome-note {
-  margin-bottom: 0;
+  text-wrap: pretty; // no single word alone on its last line
 }
 
 .home-welcome-actions {
@@ -353,8 +390,21 @@ $home-welcome-top-offset: 66px;
     display: none;
   }
 
-  // The legend: a bottom sheet over the lower part of the map, at most 55%
-  // of the window tall, like the filter sheet (C10). The corner is raised
+  // The legend sheet: its own title and subtitle, none of the intro.
+  .home-welcome[data-mode="legend"] [data-hw-legend] {
+    display: block;
+  }
+
+  .home-welcome[data-mode="legend"] [data-hw-intro] {
+    display: none;
+  }
+
+  // The legend: a bottom sheet over the lower part of the map, like the
+  // filter sheet (C10). At most 70% of the window tall, not the filter
+  // sheet's 55%: with the rows 10 px apart the whole legend is about 560 px,
+  // so it fits a 390x844 phone without scrolling. Its top stays below the
+  // controls and the keyboard hint ($home-welcome-sheet-top-min), so on a
+  // shorter screen it scrolls inside under its sticky title. The corner is raised
   // above the bottom-right controls while it is open, and the slot gives up
   // its line, so the keyboard hint stays below the controls.
   .leaflet-top.leaflet-left.home-welcome-legend-open {
@@ -374,7 +424,7 @@ $home-welcome-top-offset: 66px;
     z-index: 1001;
     width: auto;
     max-width: none;
-    max-height: 55dvh;
+    max-height: min(70dvh, calc(100dvh - #{$home-welcome-sheet-top-min}));
     border: none;
     border-top: 2px solid $swisscanoe-blue;
     box-shadow: 0 -2px 8px $map-overlay-shadow;
@@ -403,29 +453,33 @@ $home-welcome-top-offset: 66px;
     }
 
     // One column, in groups: spot types, tips, then the notice below a rule.
+    // A group is set off by more space (1.1em) than its rows (10 px).
     .home-welcome-items {
       display: block;
     }
 
     .home-welcome-group {
       display: block;
+      margin: 1.1em 0 0.5em;
     }
 
     .home-welcome-list {
-      display: block;
+      display: flex;
+      flex-direction: column;
+      gap: $home-welcome-row-gap;
     }
 
     // The notice is not a tip: a rule and space set it off from the Tipps
     // group, as the filter panel's separator (.filter-panel-separator) sets
     // its layer rows off from the filter groups.
     .home-welcome-list-other {
-      margin-top: 0.7em;
-      padding-top: 0.5em;
+      margin-top: 0.8em;
+      padding-top: 0.8em;
       border-top: 1px solid $secondary-blue;
     }
 
     .home-welcome-note {
-      margin-top: 0.5em;
+      margin: 0.8em 0 0;
       font-size: 0.9em;
     }
   }

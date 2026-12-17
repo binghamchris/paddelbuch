@@ -8,14 +8,21 @@
 
   One section, two modes (data-mode, set by the script):
   - intro: header, title and text, the legend (screens 768 px and wider) and
-    the buttons. On phones the short text and "Legende anzeigen".
-  - legend: the legend only, opened from the chip. The same card on wider
-    screens; a bottom sheet like the filter sheet on phones.
+    the buttons. On phones the short text and "Legende anzeigen". The chip
+    opens this mode again.
+  - legend: the legend only, opened by "Legende anzeigen": a bottom sheet
+    like the filter sheet on phones. Wider screens have no legend-only view
+    (the button is for phones only); there the mode shows as the full card.
+
+  The chip shows "Legende"; its accessible name (welcome.chip_label) says
+  that it opens the introduction and the legend, and contains that word.
 
   The legend icons are the map's own marker images (marker-styles.js
   MARKER_ICON_PATHS) and tip glyphs (TIP_MODIFIER_CONFIG); the spot type
   names come from _i18n (spot_types.*), the tip names from the spot tip type
-  data. _tests/unit/home-welcome.test.js keeps them in step.
+  data. _tests/unit/home-welcome.test.js keeps them in step. The tips are
+  listed in hw_known_tips order (Swiss Canoe Tip first, as agreed), not in
+  the order the CMS returns them, which can change between full syncs.
 {% endcomment %}
 {% assign hw_known_tips = "swiss-canoe-tip,swiss-canoe-eco-tip" | split: "," %}
 <div class="home-welcome-slot" hidden>
@@ -46,8 +53,9 @@
       </ul>
       <h3 class="home-welcome-group">{% t welcome.legend_tips %}</h3>
       <ul class="home-welcome-list home-welcome-list-tips">
-        {%- for tip in site.data.spot_tip_types_for_locale -%}
-        {%- if hw_known_tips contains tip.slug %}
+        {%- for hw_slug in hw_known_tips -%}
+        {%- assign tip = site.data.spot_tip_types_for_locale | where: "slug", hw_slug | first -%}
+        {%- if tip %}
         <li data-legend-tip="{{ tip.slug | escape }}"><span class="home-welcome-icon"><span class="home-welcome-bead home-welcome-bead-{{ tip.slug | escape }}"><img src="{{ '/assets/images/markers/tip-modifier-' | append: tip.slug | append: '.svg' | relative_url }}" alt="" width="15" height="15"></span></span><span>{{ tip.name | escape }}</span></li>
         {%- endif -%}
         {%- endfor %}
@@ -67,4 +75,4 @@
   </div>
 </section>
 </div>
-<button type="button" class="home-welcome-chip leaflet-control" aria-controls="home-welcome" hidden><img src="{{ '/assets/images/markers/startingspots-entryexit.svg' | relative_url }}" alt="" width="14" height="22">{% t welcome.chip %}</button>
+<button type="button" class="home-welcome-chip leaflet-control" aria-controls="home-welcome" aria-label="{% t welcome.chip_label %}" hidden><img src="{{ '/assets/images/markers/startingspots-entryexit.svg' | relative_url }}" alt="" width="14" height="22">{% t welcome.chip %}</button>

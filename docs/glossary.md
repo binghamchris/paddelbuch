@@ -53,7 +53,7 @@ Not issues (leave them as they are): short and long place names (`Thun` / `Lake 
 | Paddelboot, Paddelboote | paddle craft (singular and plural) | The general term for whatever someone paddles. Use it instead of listing craft types ("Kanu, Kajak oder SUP" / "canoe, kayak or SUP") in new copy (owner ruling, 16 Dec 2026). |
 | Paddelboottyp, Paddelboottypen | Paddle Craft Type(s) | |
 | Pin, Pins | pin, pins | A marker on the map, in user-facing text (the home welcome card). Not "Markierung" / "marker" (owner ruling, 16 Dec 2026). |
-| Legende | Legend | The key to the map symbols: the home welcome card and the "Legende" chip that reopens it. |
+| Legende | Legend | The key to the map symbols: the home welcome card and the "Legende" chip that brings the card back. |
 | Datenquelle | Data Source | |
 | Datenlizenz | Data Licence | British noun. |
 | Tipp, Tipps | Tip, Tips | Spot tips, e.g. Swiss Canoe tips. |

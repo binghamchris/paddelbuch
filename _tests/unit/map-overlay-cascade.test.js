@@ -170,6 +170,12 @@ function withLegendOpen(fn) {
   }
 }
 
+// Runs fn with the map in keyboard focus (as map-a11y.js marks it).
+function withKeyboardFocus(fn) {
+  page.container.classList.add('pb-map-keyboard-focus');
+  try { return fn(); } finally { page.container.classList.remove('pb-map-keyboard-focus'); }
+}
+
 // One CSS contract per overlay of the fixture:
 // [description, element, property, {env: expected}, OPEN (with the filter panel open)
 // or LEGEND (with the legend open)?].
@@ -264,9 +270,17 @@ const CONTRACTS = {
     ['10 px below', page.slot, 'margin-top', { wide: '10px', phone: '10px' }],
     ['10 px from the left', page.slot, 'margin-left', { wide: '10px', phone: '10px' }],
     ['ends 10 px above the map bottom', page.slot, 'max-height', { wide: 'calc(100% - 66px)', zoom200: 'calc(100% - 66px)', phone: 'calc(100% - 66px)' }],
+    ['map keyboard focus: room for the hint below', page.slot, 'max-height', { wide: 'calc(100% - 66px - 64px)', phone: 'calc(100% - 66px - 64px)' }, withKeyboardFocus],
     ['scrolls inside', page.card, 'overflow-y', { wide: 'auto', phone: 'auto' }],
     ['440 px wide, the map less 20 px on phones', page.card, 'width', { wide: '440px', mid: '440px', zoom200: 'calc(100vw - 20px)', phone: 'calc(100vw - 20px)' }],
-    ['not a sheet', page.card, 'position', { wide: undefined, phone: undefined }]
+    ['not a sheet', page.card, 'position', { wide: undefined, phone: undefined }],
+    // Legend rows: 10 px apart, icons in a pin-tall box at the top of the
+    // row, the label's first line centred on it; the columns 1.25em apart.
+    ['legend grid: rows 10 px apart', page.q('.home-welcome-items'), 'row-gap', { wide: '10px', mid: '10px' }],
+    ['legend grid: columns 1.25em apart', page.q('.home-welcome-items'), 'column-gap', { wide: '1.25em', mid: '1.25em' }],
+    ['legend row: icon at the top', page.q('.home-welcome-list li'), 'align-items', { wide: 'flex-start', phone: 'flex-start' }],
+    ['legend icon box: as tall as a pin', page.q('.home-welcome-icon'), 'height', { wide: '30px', phone: '30px' }],
+    ['legend label: first line centred on the icon box', page.q('.home-welcome-list li > span + span'), 'padding-top', { wide: 'calc((30px - 1.2em)/2)', phone: 'calc((30px - 1.2em)/2)' }]
   ],
   legend: () => [
     ['from 768 px: the card, in place', page.card, 'position', { wide: undefined, mid: undefined }, LEGEND],
@@ -274,13 +288,19 @@ const CONTRACTS = {
     ['phones: bottom 0', page.card, 'bottom', { phone: '0', zoom200: '0' }, LEGEND],
     ['phones: left 0', page.card, 'left', { phone: '0', zoom200: '0' }, LEGEND],
     ['phones: right 0', page.card, 'right', { phone: '0', zoom200: '0' }, LEGEND],
-    ['phones: at most 55% of the window', page.card, 'max-height', { phone: '55dvh', zoom200: '55dvh' }, LEGEND],
+    ['phones: at most 70% of the window (the whole legend fits 390x844), its top 200 px or more down', page.card, 'max-height', { phone: 'min(70dvh,100dvh - 200px)', zoom200: 'min(70dvh,100dvh - 200px)' }, LEGEND],
+    ['phones: rows 10 px apart', page.q('.home-welcome-list-types'), 'gap', { phone: '10px', zoom200: '10px' }, LEGEND],
+    ['phones: the lists stack their rows', page.q('.home-welcome-list-types'), 'flex-direction', { phone: 'column', zoom200: 'column' }, LEGEND],
+    ['phones: a group set off by more than a row', page.q('.home-welcome-group'), 'margin-top', { phone: '1.1em', zoom200: '1.1em' }, LEGEND],
+    // No legend-only card on wider screens: the legend mode shows the full card there.
+    ['from 768 px: no legend-only title', page.q('#home-welcome-legend-title'), 'display', { wide: 'none', mid: 'none', phone: 'block' }, LEGEND],
+    ['from 768 px: the intro and buttons stay', page.q('.home-welcome-actions'), 'display', { wide: 'flex', mid: 'flex', phone: 'none' }, LEGEND],
     ['phones: corner raised over the bottom-right controls', page.corner, 'z-index', { phone: '1001', zoom200: '1001', wide: '1000' }, LEGEND],
     ['phones: the slot gives up its line (hint stays below the controls)', page.slot, 'margin-top', { phone: '0', zoom200: '0', wide: '10px' }, LEGEND],
     // The notice row is not a tip: a rule and space below the Tipps group.
     ['phones: a rule above the notice row', page.q('.home-welcome-list-other'), 'border-top', { phone: '1px solid #606589', zoom200: '1px solid #606589', wide: undefined }, LEGEND],
-    ['phones: space above the rule', page.q('.home-welcome-list-other'), 'margin-top', { phone: '.7em', zoom200: '.7em' }, LEGEND],
-    ['phones: space below the rule', page.q('.home-welcome-list-other'), 'padding-top', { phone: '.5em', zoom200: '.5em' }, LEGEND]
+    ['phones: space above the rule', page.q('.home-welcome-list-other'), 'margin-top', { phone: '.8em', zoom200: '.8em' }, LEGEND],
+    ['phones: space below the rule', page.q('.home-welcome-list-other'), 'padding-top', { phone: '.8em', zoom200: '.8em' }, LEGEND]
   ],
   legendChip: () => [
     ['bottom-left corner: bottom 0', page.bottomLeft, 'bottom', { wide: '0', phone: '0' }],

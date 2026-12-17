@@ -9,8 +9,12 @@
  *   written is one sessionStorage key: no cookie, no localStorage.
  * - Closing: X, Escape and "Zur Karte" close it and move focus to the map,
  *   "Einstiegsort suchen" to the search box. Showing it never moves focus.
- * - The chip reopens the legend (focus on its X); closing the legend returns
- *   focus to the chip. The phone legend sheet sends 'pbmapsheet'.
+ * - The chip brings the whole card back (the intro mode: the full card on
+ *   wider screens, the phone card on phones) with focus on its X; the X and
+ *   Escape return focus to the chip, and the seen flag stays set. Its
+ *   accessible name says it opens the introduction and the legend.
+ *   "Legende anzeigen" opens the phone legend sheet, which sends
+ *   'pbmapsheet'; closing it returns focus to the chip.
  * - Other panels: the filter panel, a popup or a typed search close it; the
  *   chip hides while the filter panel is open.
  * - Placement: the card after the last top-left control (Tab reaches it
@@ -31,12 +35,16 @@ const t = (loc, key) => key.split('.').reduce((o, k) => (o ? o[k] : undefined), 
 const INCLUDE = read('_includes/home-welcome.html');
 
 // The include with its Liquid resolved for `locale`: strings from _i18n,
-// asset paths as written, the tip loop over the spot tip types given.
+// asset paths as written, the tip loop over hw_known_tips, each looked up in
+// the spot tip types given (in the CMS's order).
 function render(locale, { search = true, tips = [['swiss-canoe-tip', 'Swiss Canoe Tip'], ['swiss-canoe-eco-tip', 'Swiss Canoe \u00d6ko Tip']] } = {}) {
   let html = INCLUDE.replace(/\{% comment %\}[\s\S]*?\{% endcomment %\}/, '');
-  html = html.replace(/\{%-? for tip in [\s\S]*?\{%-? endfor -?%\}/, (block) => {
-    const body = /\{%-? if hw_known_tips contains tip\.slug -?%\}([\s\S]*?)\{%-? endif -?%\}/.exec(block)[1];
-    return tips.map(([slug, name]) => body.replace(/\{\{ tip\.slug \| escape \}\}/g, slug)
+  const known = /hw_known_tips = "([^"]+)"/.exec(html)[1].split(',');
+  html = html.replace(/\{%-? for hw_slug in hw_known_tips -?%\}[\s\S]*?\{%-? endfor -?%\}/, (block) => {
+    const body = /\{%-? if tip -?%\}([\s\S]*?)\{%-? endif -?%\}/.exec(block)[1];
+    expect(block).toMatch(/assign tip = site\.data\.spot_tip_types_for_locale \| where: "slug", hw_slug \| first/);
+    const found = known.map((k) => tips.find(([slug]) => slug === k)).filter(Boolean);
+    return found.map(([slug, name]) => body.replace(/\{\{ tip\.slug \| escape \}\}/g, slug)
       .replace(/\{\{ tip\.name \| escape \}\}/g, name)
       .replace(/\{\{ '\/assets\/images\/markers\/tip-modifier-' \| append: tip\.slug \| append: '\.svg' \| relative_url \}\}/g,
         '/assets/images/markers/tip-modifier-' + slug + '.svg')).join('');
@@ -237,7 +245,7 @@ describe('closing and focus', () => {
 });
 
 describe('the legend chip', () => {
-  test('reopens the legend with focus on its X; the X and Escape close it and return focus to the chip', () => {
+  test('brings the whole card back with focus on its X; the X and Escape close it and return focus to the chip', () => {
     const W = load();
     window.sessionStorage.setItem(W.STORAGE_KEY, '1');
     const { map, corners, el } = setup();
@@ -245,9 +253,65 @@ describe('the legend chip', () => {
     const sheets = [];
     document.addEventListener('pbmapsheet', (e) => sheets.push(e.detail.expanded));
     el.chip.click();
-    expect(c.getMode()).toBe('legend');
+    expect(c.isOpen()).toBe(true);
+    expect(c.getMode()).toBe('intro');
+    expect(el.card.getAttribute('data-mode')).toBe('intro');
     expect(el.slot.hidden).toBe(false);
     expect(el.chip.hidden).toBe(true);
+    expect(el.card.getAttribute('aria-labelledby')).toBe('home-welcome-title');
+    expect(el.close.getAttribute('aria-label')).toBe('Einf\u00fchrung schliessen');
+    expect(corners.topleft.classList.contains('home-welcome-legend-open')).toBe(false);
+    expect(document.activeElement).toBe(el.close);
+    // Reopening keeps the seen flag (and writes nothing else).
+    expect(window.sessionStorage.getItem(W.STORAGE_KEY)).toBe('1');
+    expect(Object.keys(window.sessionStorage)).toEqual([W.STORAGE_KEY]);
+    esc(el.close);
+    expect(c.isOpen()).toBe(false);
+    expect(el.chip.hidden).toBe(false);
+    expect(document.activeElement).toBe(el.chip);
+    el.chip.click();
+    expect(document.activeElement).toBe(el.close);
+    el.close.click();
+    expect(document.activeElement).toBe(el.chip);
+    expect(window.sessionStorage.getItem(W.STORAGE_KEY)).toBe('1');
+    // Not the phone sheet: no pbmapsheet.
+    expect(sheets).toEqual([]);
+  });
+
+  test('from the reopened card, "Zur Karte" still goes to the map and "Einstiegsort suchen" to the search box', () => {
+    const W = load();
+    window.sessionStorage.setItem(W.STORAGE_KEY, '1');
+    const { map, container, el } = setup();
+    W.start(map, document);
+    el.chip.click();
+    el.explore.click();
+    expect(document.activeElement).toBe(container);
+    el.chip.click();
+    el.search.click();
+    expect(document.activeElement).toBe(el.input);
+  });
+
+  test('a focused element inside the reopened card when it closes on its own (a popup): focus to the chip', () => {
+    const W = load();
+    window.sessionStorage.setItem(W.STORAGE_KEY, '1');
+    const { map, el } = setup();
+    const c = W.start(map, document);
+    el.chip.click();
+    map.fire('popupopen');
+    expect(c.isOpen()).toBe(false);
+    expect(document.activeElement).toBe(el.chip);
+  });
+
+  test('phones: chip, then "Legende anzeigen" opens the legend sheet; closing it returns focus to the chip', () => {
+    const W = load();
+    window.sessionStorage.setItem(W.STORAGE_KEY, '1');
+    const { map, corners, el } = setup();
+    const c = W.start(map, document);
+    const sheets = [];
+    document.addEventListener('pbmapsheet', (e) => sheets.push(e.detail.expanded));
+    el.chip.click();
+    el.showLegend.click();
+    expect(c.getMode()).toBe('legend');
     expect(el.card.getAttribute('aria-labelledby')).toBe('home-welcome-legend-title');
     expect(document.getElementById('home-welcome-legend-title').textContent).toBe('Legende');
     expect(el.close.getAttribute('aria-label')).toBe('Legende schliessen');
@@ -257,11 +321,18 @@ describe('the legend chip', () => {
     expect(c.isOpen()).toBe(false);
     expect(document.activeElement).toBe(el.chip);
     expect(corners.topleft.classList.contains('home-welcome-legend-open')).toBe(false);
-    el.chip.click();
-    el.close.click();
-    expect(document.activeElement).toBe(el.chip);
-    expect(sheets).toEqual([true, false, true, false]);
+    expect(sheets).toEqual([true, false]);
   });
+
+  test.each([['de', 'Legende', 'Einf\u00fchrung und Legende anzeigen'], ['en', 'Legend', 'Show introduction and legend']])(
+    '%s: the chip shows "%s"; its accessible name says it opens the introduction and legend and contains that word',
+    (loc, text, name) => {
+      document.body.innerHTML = render(loc);
+      const chip = document.querySelector('.home-welcome-chip');
+      expect(chip.textContent.trim()).toBe(text);
+      expect(chip.getAttribute('aria-label')).toBe(name);
+      expect(name.toLowerCase()).toContain(text.toLowerCase());
+    });
 
   test('phones: "Legende anzeigen" turns the intro into the legend', () => {
     const W = load();
@@ -402,6 +473,14 @@ describe('template', () => {
       expect(scss).toContain('.home-welcome-bead-swiss-canoe-eco-tip { border-color: $green-1; }');
       expect(styles.TIP_MODIFIER_CONFIG['swiss-canoe-tip'].colorKey).toBe('swisscanoeBlue');
       expect(styles.TIP_MODIFIER_CONFIG['swiss-canoe-eco-tip'].colorKey).toBe('green1');
+    });
+
+    test('the tips keep the agreed order (Swiss Canoe Tip first) whatever order the CMS returns', () => {
+      document.body.innerHTML = render('de', { tips: [['swiss-canoe-eco-tip', 'Eco'], ['swiss-canoe-tip', 'Tip']] });
+      expect([...document.querySelectorAll('.home-welcome-list-tips li')].map((li) => li.getAttribute('data-legend-tip')))
+        .toEqual(['swiss-canoe-tip', 'swiss-canoe-eco-tip']);
+      document.body.innerHTML = render('de', { tips: [['swiss-canoe-eco-tip', 'Eco']] });
+      expect(document.querySelectorAll('.home-welcome-list-tips li').length).toBe(1);
     });
 
     test('the waterway event notice is not in the tips group: its own list after it', () => {

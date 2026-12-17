@@ -26,13 +26,13 @@
       "selector": ".home-welcome[data-mode=\"legend\"]",
       "anchor": "legend-card-or-sheet",
       "interactive": ".home-welcome-close",
-      "doc": "The legend opened from the chip (C06): where the welcome card is on screens 768 px and wider; on phones a bottom sheet like the filter sheet, full width at the bottom of the window, at most 55% of its height."
+      "doc": "The legend sheet (C06), opened by \"Legende anzeigen\" on the phone welcome card (the first view, or the card the chip brings back): a bottom sheet like the filter sheet, full width at the bottom of the window, at most 70% of its height (the whole legend fits 390x844). Screens 768 px and wider have no legend-only view; the mode shows as the full welcome card there."
     },
     "legendChip": {
       "selector": ".home-welcome-chip",
       "anchor": "bottom-left-level-with-zoom",
       "interactive": ".home-welcome-chip",
-      "doc": "Home map once the welcome card has been shown (C06): bottom-left, 10 px in from the left, its bottom edge level with the zoom buttons' (10 px above the attribution). Hidden while the filter panel or the legend is open."
+      "doc": "Home map once the welcome card has been shown (C06): bottom-left, 10 px in from the left, its bottom edge level with the zoom buttons' (10 px above the attribution). It brings the whole welcome card back. Hidden while the filter panel, the card or the legend is open."
     },
     "keyboardHint": {
       "selector": ".map-keyboard-hint-text",
