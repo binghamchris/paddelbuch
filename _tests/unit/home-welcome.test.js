@@ -346,6 +346,26 @@ describe('the legend chip', () => {
     el.close.click();
     expect(document.activeElement).toBe(el.chip);
   });
+
+  test('the legend sheet\'s scroll area is a tab stop named by the sheet title; not in the intro', () => {
+    const W = load();
+    const { map, el } = setup();
+    const c = W.start(map, document);
+    const area = el.card.querySelector('.home-welcome-legend');
+    const stop = () => [area.getAttribute('tabindex'), area.getAttribute('role'), area.getAttribute('aria-labelledby')];
+    expect(stop()).toEqual([null, null, null]);
+    el.showLegend.click();
+    expect(stop()).toEqual(['0', 'group', 'home-welcome-legend-title']);
+    // Focus handling unchanged: the X first, then the scroll area.
+    expect(document.activeElement).toBe(el.close);
+    area.focus();
+    esc(area);
+    expect(c.isOpen()).toBe(false);
+    expect(document.activeElement).toBe(el.chip);
+    el.chip.click();
+    expect(c.getMode()).toBe('intro');
+    expect(stop()).toEqual([null, null, null]);
+  });
 });
 
 describe('other map panels', () => {

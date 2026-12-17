@@ -13,10 +13,11 @@ $home-welcome-sheet-max-width: 767.98px;
 
 // The legend rows. Every icon sits in a box as tall as a map pin, so pins
 // and tip Beads share one column and one centre line; the label's first
-// line is centred on that box. Rows are 10 px apart (Leaflet's control
-// spacing, used across the map overlays), so no pin touches the next.
+// line is centred on that box. Rows are 6 px apart: no pin touches the
+// next, and the list still reads as one block (0 px was cramped, 10 px too
+// airy for the owner).
 $home-welcome-icon-box: 30px;
-$home-welcome-row-gap: 10px;
+$home-welcome-row-gap: 6px;
 $home-welcome-label-line: 1.2em;
 
 // The search box and the filter button are 36px tall with Leaflet's 10px
@@ -30,12 +31,6 @@ $home-welcome-top-offset: 66px;
 // shortcut: assumes the hint wraps to at most two lines (true from 360 px
 // wide in both languages); measure it in JS if the hint text grows.
 $home-welcome-hint-reserve: 64px;
-
-// The phone legend sheet's top never comes above this line from the top of
-// the window: the site header (64px), the filter button and search box row
-// (10 + 36) and the keyboard hint below them (10 + 54), plus a gap. On short
-// windows the sheet is then no taller than the filter sheet's 55%.
-$home-welcome-sheet-top-min: 200px;
 
 // The slot is the card's line in the top-left control corner: a full-width
 // item (like the keyboard hint, _a11y.scss) so it always starts its own line
@@ -185,7 +180,7 @@ $home-welcome-sheet-top-min: 200px;
 .home-welcome-items {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
-  column-gap: 1.25em;
+  column-gap: 1.1em;
   row-gap: $home-welcome-row-gap;
 }
 
@@ -268,7 +263,7 @@ $home-welcome-sheet-top-min: 200px;
 .home-welcome-bead-swiss-canoe-eco-tip { border-color: $green-1; }
 
 .home-welcome-note {
-  margin: 0.9em 0 1em;
+  margin: 0.7em 0 1em;
   font-size: 0.88em;
   color: $secondary-blue;
   text-wrap: pretty; // no single word alone on its last line
@@ -400,11 +395,12 @@ $home-welcome-sheet-top-min: 200px;
   }
 
   // The legend: a bottom sheet over the lower part of the map, like the
-  // filter sheet (C10). At most 70% of the window tall, not the filter
-  // sheet's 55%: with the rows 10 px apart the whole legend is about 560 px,
-  // so it fits a 390x844 phone without scrolling. Its top stays below the
-  // controls and the keyboard hint ($home-welcome-sheet-top-min), so on a
-  // shorter screen it scrolls inside under its sticky title. The corner is raised
+  // filter sheet (C10). As tall as the search results pane on phones: the
+  // pane's share of the space below the site header
+  // ($home-map-stacked-pane-share, _search-results.scss), always, so the
+  // same part of the map stays visible whichever is open. The title row
+  // stays at the top; the legend below it scrolls inside (focusable, so
+  // the keyboard can scroll it: home-welcome.js). The corner is raised
   // above the bottom-right controls while it is open, and the slot gives up
   // its line, so the keyboard hint stays below the controls.
   .leaflet-top.leaflet-left.home-welcome-legend-open {
@@ -422,21 +418,38 @@ $home-welcome-sheet-top-min: 200px;
     right: 0;
     bottom: 0;
     z-index: 1001;
+    display: flex;
+    flex-direction: column;
     width: auto;
     max-width: none;
-    max-height: min(70dvh, calc(100dvh - #{$home-welcome-sheet-top-min}));
+    height: calc((100dvh - #{$menu-height}) * #{$home-map-stacked-pane-share});
+    padding-bottom: 0;
     border: none;
     border-top: 2px solid $swisscanoe-blue;
     box-shadow: 0 -2px 8px $map-overlay-shadow;
 
+    // Its full height always: as a flex item it would otherwise shrink to
+    // its 40px min-height and crowd the X onto the rule.
     .home-welcome-head {
-      position: sticky;
-      top: 0;
-      z-index: 1;
+      flex-shrink: 0;
       justify-content: space-between;
-      margin: 0 -1rem 0.6em;
+      margin: 0 -1rem;
       padding: 0.4rem 0.5rem 0.4rem 1rem;
-      background-color: $white;
+    }
+
+    // The scroll area: the rest of the sheet below the title row (a scroll
+    // container shrinks below its content), full width, so the scroll bar
+    // and the focus ring sit at the sheet's edges.
+    .home-welcome-legend {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: 0 -1rem;
+      padding: 0.6em 1rem 1rem;
+
+      &:focus-visible {
+        @include focus-ring-inset;
+      }
     }
 
     .home-welcome-label {
@@ -453,14 +466,14 @@ $home-welcome-sheet-top-min: 200px;
     }
 
     // One column, in groups: spot types, tips, then the notice below a rule.
-    // A group is set off by more space (1.1em) than its rows (10 px).
+    // A group is set off by more space (0.95em) than its rows (6 px).
     .home-welcome-items {
       display: block;
     }
 
     .home-welcome-group {
       display: block;
-      margin: 1.1em 0 0.5em;
+      margin: 0.95em 0 0.4em;
     }
 
     .home-welcome-list {
@@ -473,13 +486,13 @@ $home-welcome-sheet-top-min: 200px;
     // group, as the filter panel's separator (.filter-panel-separator) sets
     // its layer rows off from the filter groups.
     .home-welcome-list-other {
-      margin-top: 0.8em;
-      padding-top: 0.8em;
+      margin-top: 0.75em;
+      padding-top: 0.65em;
       border-top: 1px solid $secondary-blue;
     }
 
     .home-welcome-note {
-      margin: 0.8em 0 0;
+      margin: 0.65em 0 0;
       font-size: 0.9em;
     }
   }

@@ -17,11 +17,13 @@
  *   Escape returns focus to the chip.
  * - The filter panel closes the card and hides the chip while it is open.
  * - Phones: the short card (from the chip too), "Legende anzeigen" opens the
- *   legend as a bottom sheet at most 70% of the window tall, which shows the
- *   whole legend at 390x844 without scrolling.
+ *   legend as a bottom sheet exactly as tall as the search results pane on
+ *   phones; its title row stays put and the legend below it scrolls (at
+ *   390x844 it has to), by keyboard too.
  * - Legend spacing, desktop grid and phone sheet: the icons of one column
- *   share a centre line, vertically adjacent icons are at least 8 px apart,
- *   and each label's first line is centred on its icon.
+ *   share a centre line, vertically adjacent icons are at least 4 px apart
+ *   and the rows at most 8 px, and each label's first line is centred on
+ *   its icon.
  * - The search box and the filter button keep their places (same top,
  *   36 px tall, 10 px apart) with the card open, at 1440x900, 768x1024 and
  *   390x844.
@@ -54,7 +56,9 @@ const chip = page => page.locator('.home-welcome-chip');
 const focused = (page, sel) => page.evaluate(s => !!document.activeElement && document.activeElement.matches(s), sel);
 
 // The legend's icons (pin images and tip Beads) on screen: the vertical
-// gaps between each icon and the next one below it in the same column, how
+// gaps between each icon and the next one below it in the same column, the
+// largest gap between a row and the next one below it in its column (rows
+// of one grid line share a height, so a wrapped label does not count), how
 // far apart the centres of one column are, and how far each label's first
 // line is from its icon's centre.
 async function legendGeometry(page) {
@@ -65,7 +69,9 @@ async function legendGeometry(page) {
       const range = document.createRange();
       range.selectNodeContents(li.lastElementChild);
       const line = range.getClientRects()[0];
-      return { cx: (i.left + i.right) / 2, cy: (i.top + i.bottom) / 2, top: i.top, bottom: i.bottom, line: (line.top + line.bottom) / 2 };
+      const r = li.getBoundingClientRect();
+      return { cx: (i.left + i.right) / 2, cy: (i.top + i.bottom) / 2, top: i.top, bottom: i.bottom,
+        rowTop: r.top, rowBottom: r.bottom, line: (line.top + line.bottom) / 2 };
     });
     const columns = [];
     for (const icon of icons) {
@@ -73,13 +79,19 @@ async function legendGeometry(page) {
       if (col) col.push(icon); else columns.push([icon]);
     }
     const gaps = [];
+    const rowGaps = [];
     let centreSpread = 0;
     for (const col of columns) {
       col.sort((a, b) => a.top - b.top);
-      for (let k = 1; k < col.length; k++) gaps.push(col[k].top - col[k - 1].bottom);
+      for (let k = 1; k < col.length; k++) {
+        gaps.push(col[k].top - col[k - 1].bottom);
+        // Within one list only: the phone sheet sets its groups off by more.
+        if (col[k].rowTop - col[k - 1].rowBottom < 12) rowGaps.push(col[k].rowTop - col[k - 1].rowBottom);
+      }
       centreSpread = Math.max(centreSpread, Math.max(...col.map(c => c.cx)) - Math.min(...col.map(c => c.cx)));
     }
-    return { count: icons.length, columns: columns.length, minGap: Math.min(...gaps), centreSpread,
+    return { count: icons.length, columns: columns.length, minGap: Math.min(...gaps), maxRowGap: Math.max(...rowGaps),
+      rowGapCount: rowGaps.length, centreSpread,
       lineOffset: Math.max(...icons.map(i => Math.abs(i.cy - i.line))) };
   });
 }
@@ -166,13 +178,16 @@ test.describe('desktop (1440x900)', () => {
   });
 
   for (const url of ['/', '/en/']) {
-    test(`legend spacing (${url}): one centre line per column, icons at least 8 px apart, labels centred on their icons`, async ({ page }) => {
+    test(`legend spacing (${url}): one centre line per column, icons at least 4 px apart, rows at most 8 px, labels centred on their icons`, async ({ page }) => {
       await openHome(page, url);
       await expect(card(page)).toBeVisible();
       const g = await legendGeometry(page);
       expect(g.count).toBe(8);
       expect(g.columns).toBe(2);
-      expect(g.minGap).toBeGreaterThanOrEqual(8);
+      // No pin touches the next, and the grid does not drift back to airy.
+      expect(g.minGap).toBeGreaterThanOrEqual(4);
+      expect(g.rowGapCount).toBe(6);
+      expect(g.maxRowGap).toBeLessThanOrEqual(8);
       expect(g.centreSpread).toBeLessThanOrEqual(0.5);
       expect(g.lineOffset).toBeLessThanOrEqual(1);
     });
@@ -291,7 +306,7 @@ test.describe('phone (390x844)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test.beforeEach(async ({ context }) => { await serveSite(context); });
 
-  test('the short card; Legende anzeigen opens the bottom sheet, which fits without scrolling; Escape returns to the chip', async ({ page }) => {
+  test('the short card; Legende anzeigen opens the bottom sheet, as tall as the search results pane, scrolling below its title; Escape returns to the chip', async ({ page }) => {
     await openHome(page);
     await expect(card(page)).toBeVisible();
     await expect(card(page).locator('.home-welcome-body:visible')).toHaveText(
@@ -303,21 +318,53 @@ test.describe('phone (390x844)', () => {
     expect(box.y + box.height).toBeLessThan(844 / 2);
     expect(await axe(page)).toEqual([]);
 
+    // The search results pane's height on this phone when its list is long
+    // (it is capped): shown for a moment with tall content, then put back.
+    const paneHeight = await page.evaluate(() => {
+      const pane = document.getElementById('search-results-pane');
+      const wasHidden = pane.hidden;
+      const filler = document.createElement('div');
+      filler.style.height = '3000px';
+      pane.appendChild(filler);
+      pane.hidden = false;
+      const h = pane.getBoundingClientRect().height;
+      pane.removeChild(filler);
+      pane.hidden = wasHidden;
+      return h;
+    });
+    expect(paneHeight).toBeGreaterThan(300);
+
     await page.locator('.home-welcome-show-legend').click();
     await expect(card(page)).toHaveAttribute('data-mode', 'legend');
     const sheet = await card(page).boundingBox();
     expect(Math.round(sheet.x)).toBe(0);
     expect(Math.round(sheet.width)).toBe(390);
     expect(Math.round(sheet.y + sheet.height)).toBe(844);
-    expect(sheet.height).toBeLessThanOrEqual(844 * 0.7 + 1);
-    // The whole legend shows at 390x844: nothing to scroll inside the sheet.
-    const fit = await card(page).evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
-    expect(fit.scroll).toBeLessThanOrEqual(fit.client + 1);
-    await expect(card(page).locator('.home-welcome-note')).toBeInViewport({ ratio: 1 });
+    expect(Math.abs(sheet.height - paneHeight)).toBeLessThanOrEqual(1);
+    // The sheet itself does not scroll; the legend below its title does, and
+    // at 390x844 it has to.
+    const area = card(page).locator('.home-welcome-legend');
+    const fit = await page.evaluate(() => {
+      const c = document.getElementById('home-welcome');
+      const a = c.querySelector('.home-welcome-legend');
+      return { card: c.scrollHeight - c.clientHeight, scroll: a.scrollHeight, client: a.clientHeight };
+    });
+    expect(fit.card).toBeLessThanOrEqual(1);
+    expect(fit.scroll).toBeGreaterThan(fit.client);
+    const head = card(page).locator('.home-welcome-head');
+    const headAtRest = await head.boundingBox();
+    expect(headAtRest.y - sheet.y).toBeLessThanOrEqual(2);
+    // Its full height, not squeezed by the legend below it: the X and the
+    // row's padding above and below it (0.4rem each).
+    const closeAtRest = await head.locator('.home-welcome-close').boundingBox();
+    expect(headAtRest.height).toBeGreaterThanOrEqual(closeAtRest.height + 12);
+    await expect(card(page).locator('.home-welcome-note')).not.toBeInViewport();
     const g = await legendGeometry(page);
     expect(g.count).toBe(8);
     expect(g.columns).toBe(1);
-    expect(g.minGap).toBeGreaterThanOrEqual(8);
+    expect(g.minGap).toBeGreaterThanOrEqual(4);
+    expect(g.rowGapCount).toBe(5);
+    expect(g.maxRowGap).toBeLessThanOrEqual(8);
     expect(g.centreSpread).toBeLessThanOrEqual(0.5);
     expect(g.lineOffset).toBeLessThanOrEqual(1);
     await expect(card(page).locator('.home-welcome-group')).toHaveText(['Ortstyp', 'Tipps']);
@@ -348,6 +395,24 @@ test.describe('phone (390x844)', () => {
       expect(hit).toBe(true);
     }
     expect(await axe(page)).toEqual([]);
+
+    // Keyboard: Tab from the X to the scroll area (named by the sheet's
+    // title), whose keys scroll the legend, not the map; the title row stays.
+    expect(await focused(page, '.home-welcome-close')).toBe(true);
+    await page.keyboard.press('Tab');
+    expect(await focused(page, '#home-welcome .home-welcome-legend')).toBe(true);
+    await expect(area).toHaveAttribute('aria-labelledby', 'home-welcome-legend-title');
+    await expect(area).toHaveAttribute('role', 'group');
+    const centre = await page.evaluate(() => window.paddelbuchMap.getCenter());
+    await page.keyboard.press('End');
+    await expect.poll(() => area.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => area.evaluate(el => Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight - 1)).toBe(true);
+    expect(await page.evaluate(() => window.paddelbuchMap.getCenter())).toEqual(centre);
+    expect(await head.boundingBox()).toEqual(headAtRest);
+    await expect(head.locator('.home-welcome-close')).toBeInViewport({ ratio: 1 });
+    await expect(card(page).locator('.home-welcome-note')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Home');
+    await expect.poll(() => area.evaluate(el => el.scrollTop)).toBe(0);
     await page.keyboard.press('Escape');
     await expect(card(page)).toBeHidden();
     expect(await focused(page, '.home-welcome-chip')).toBe(true);

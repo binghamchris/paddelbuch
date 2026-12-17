@@ -27,7 +27,10 @@
  *   and the X (or Escape) to the map on the first view. The chip moves focus
  *   to the card's X; the X or Escape then return it to the chip. "Legende
  *   anzeigen" moves focus to the sheet's X, and closing the sheet returns it
- *   to the chip (the card it came from has gone).
+ *   to the chip (the card it came from has gone). The sheet is as tall as
+ *   the search results pane on phones and its legend scrolls below the
+ *   title: Tab goes from the X to that scroll area, whose arrow and page
+ *   keys scroll it.
  * - Other map panels: opening the filter panel, opening a popup or typing a
  *   search closes the card or legend (they would cover each other), and the
  *   chip hides while the filter panel is open. The phone legend sheet sends
@@ -100,6 +103,7 @@
     var exploreBtn = section.querySelector('.home-welcome-explore');
     var searchBtn = section.querySelector('.home-welcome-search');
     var legendBtn = section.querySelector('.home-welcome-show-legend');
+    var legendArea = section.querySelector('.home-welcome-legend');
     var searchInput = doc.getElementById('spot-search-input');
 
     var open = false;
@@ -132,6 +136,20 @@
       var label = closeBtn.getAttribute('data-label-' + next);
       closeBtn.setAttribute('aria-label', label);
       closeBtn.setAttribute('title', label);
+      // The legend sheet scrolls inside below its title and has nothing
+      // focusable of its own: a tab stop, named by the sheet's title, so the
+      // keyboard can scroll it. Not in the intro, where the card scrolls.
+      if (legendArea) {
+        if (next === 'legend') {
+          legendArea.setAttribute('tabindex', '0');
+          legendArea.setAttribute('role', 'group');
+          legendArea.setAttribute('aria-labelledby', 'home-welcome-legend-title');
+        } else {
+          legendArea.removeAttribute('tabindex');
+          legendArea.removeAttribute('role');
+          legendArea.removeAttribute('aria-labelledby');
+        }
+      }
       topLeft.classList.toggle('home-welcome-legend-open', open && next === 'legend');
     }
 
