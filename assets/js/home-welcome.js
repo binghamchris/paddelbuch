@@ -1,0 +1,296 @@
+/**
+ * Home Welcome Card and Legend Chip (UX C06, option C)
+ *
+ * On the first home view of a tab session a card says what Paddel Buch is
+ * and shows the map legend (_includes/home-welcome.html). Once it has been
+ * shown, a "Legende" chip at the bottom left of the map reopens the legend:
+ * the same card without the intro text on screens 768 px and wider, a bottom
+ * sheet like the filter sheet on phones.
+ *
+ * - Storage: one sessionStorage key (STORAGE_KEY), written when the card is
+ *   shown, so it appears once per tab session and again on the next visit.
+ *   No cookie, no localStorage, nothing in the URL. Blocked storage: the card
+ *   shows on every home view and can still be closed.
+ * - No flash: the markup is rendered hidden and only this script shows it,
+ *   so with JavaScript off nothing shows, and a visitor who has seen it never
+ *   sees it appear. The card waits for the map loading notice to go (both
+ *   would otherwise share the middle of a narrow map); the chip shows as soon
+ *   as the map controls exist.
+ * - Place: the card goes into the map's top-left control corner after the
+ *   search box (or the filter button), so Tab reaches it after the search box
+ *   and before the markers-in-view list and the map content; the map keyboard
+ *   hint (map-a11y.js) moves below it. The chip goes into the bottom-left
+ *   corner, before the zoom and locate controls in the tab order.
+ * - Focus: showing the card never moves focus. "Zur Karte" and the X (or
+ *   Escape) on the intro move focus to the map, "Einstiegsort suchen" to the
+ *   search box; the chip moves focus to the legend's X, and closing the
+ *   legend returns it to the chip.
+ * - Other map panels: opening the filter panel, opening a popup or typing a
+ *   search closes the card or legend (they would cover each other), and the
+ *   chip hides while the filter panel is open. The phone legend sheet sends
+ *   'pbmapsheet' on document, so the search results pane steps aside for it
+ *   as it does for the filter sheet (search-results.js).
+ */
+(function(global) {
+  'use strict';
+
+  var STORAGE_KEY = 'pbwelcome:v1:seen';
+  var SHEET_EVENT = 'pbmapsheet';
+
+  function getStorage() {
+    try {
+      return global.sessionStorage || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function hasSeen(store) {
+    try {
+      return !!store && store.getItem(STORAGE_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markSeen(store) {
+    try {
+      if (store) store.setItem(STORAGE_KEY, '1');
+    } catch (e) {
+      // Full or blocked storage: the card shows again next time.
+    }
+  }
+
+  function focusNoScroll(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (e) {
+      el.focus();
+    }
+  }
+
+  function isEscape(e) {
+    return e.key === 'Escape' || e.key === 'Esc';
+  }
+
+  /**
+   * Wires the card and the chip to a map whose controls exist.
+   *
+   * @param {L.Map} map
+   * @param {Document} doc
+   * @param {Object} [options] - storage: a Storage to use instead of sessionStorage
+   * @returns {Object|null} the controller, or null when the markup or map is missing
+   */
+  function attach(map, doc, options) {
+    options = options || {};
+    var store = 'storage' in options ? options.storage : getStorage();
+    var slot = doc.querySelector('.home-welcome-slot');
+    var section = slot && slot.querySelector('.home-welcome');
+    var chip = doc.querySelector('.home-welcome-chip');
+    var corners = map && map._controlCorners;
+    if (!slot || !section || !chip || !corners || !corners.topleft || !corners.bottomleft) return null;
+
+    var container = map.getContainer();
+    var topLeft = corners.topleft;
+    var closeBtn = section.querySelector('.home-welcome-close');
+    var exploreBtn = section.querySelector('.home-welcome-explore');
+    var searchBtn = section.querySelector('.home-welcome-search');
+    var legendBtn = section.querySelector('.home-welcome-show-legend');
+    var searchInput = doc.getElementById('spot-search-input');
+
+    var open = false;
+    var shownOnce = false;
+    var mode = 'intro';
+    var filterOpen = !!(global.PaddelbuchFilterPanel && global.PaddelbuchFilterPanel.isExpanded &&
+      global.PaddelbuchFilterPanel.isExpanded());
+
+    // After the last control of the corner (search box, else filter
+    // button), ahead of the keyboard hint, which is not a control.
+    var controls = topLeft.querySelectorAll('.leaflet-control');
+    var anchor = controls.length ? controls[controls.length - 1] : null;
+    topLeft.insertBefore(slot, anchor ? anchor.nextSibling : topLeft.firstChild);
+    corners.bottomleft.appendChild(chip);
+    if (global.L && global.L.DomEvent) {
+      global.L.DomEvent.disableClickPropagation(section);
+      global.L.DomEvent.disableScrollPropagation(section);
+      global.L.DomEvent.disableClickPropagation(chip);
+    }
+    // No search box in this build or it failed to start: no search button.
+    if (searchBtn && !searchInput) searchBtn.parentNode.removeChild(searchBtn);
+
+    function setMode(next) {
+      mode = next;
+      section.setAttribute('data-mode', next);
+      section.setAttribute('aria-labelledby', section.getAttribute('data-label-' + next));
+      var label = closeBtn.getAttribute('data-label-' + next);
+      closeBtn.setAttribute('aria-label', label);
+      closeBtn.setAttribute('title', label);
+      topLeft.classList.toggle('home-welcome-legend-open', open && next === 'legend');
+    }
+
+    function sheetEvent(expanded) {
+      if (typeof global.CustomEvent !== 'function') return;
+      doc.dispatchEvent(new global.CustomEvent(SHEET_EVENT, { detail: { expanded: expanded } }));
+    }
+
+    function syncChip() {
+      chip.hidden = open || filterOpen || !shownOnce;
+    }
+
+    function show(next) {
+      var wasLegend = open && mode === 'legend';
+      open = true;
+      shownOnce = true;
+      slot.hidden = false;
+      setMode(next);
+      syncChip();
+      markSeen(store);
+      if ((next === 'legend') !== wasLegend) sheetEvent(next === 'legend');
+    }
+
+    /**
+     * @param {string|null} target - 'map', 'search', 'chip' or null (focus
+     *   stays where it is, unless it was inside the card, which is hidden now)
+     */
+    function close(target) {
+      if (!open) return;
+      var wasLegend = mode === 'legend';
+      var hadFocus = section.contains(doc.activeElement);
+      open = false;
+      slot.hidden = true;
+      topLeft.classList.remove('home-welcome-legend-open');
+      syncChip();
+      if (wasLegend) sheetEvent(false);
+      if (!target && hadFocus) target = wasLegend ? 'chip' : 'map';
+      if (target === 'map') focusNoScroll(container);
+      else if (target === 'search') focusNoScroll(searchInput);
+      else if (target === 'chip') focusNoScroll(chip);
+    }
+
+    function closeFromUser() {
+      close(mode === 'legend' ? 'chip' : 'map');
+    }
+
+    function openLegend() {
+      show('legend');
+      focusNoScroll(closeBtn);
+    }
+
+    closeBtn.addEventListener('click', closeFromUser);
+    if (exploreBtn) exploreBtn.addEventListener('click', function() { close('map'); });
+    if (searchBtn) searchBtn.addEventListener('click', function() { close('search'); });
+    if (legendBtn) legendBtn.addEventListener('click', openLegend);
+    chip.addEventListener('click', openLegend);
+
+    section.addEventListener('keydown', function(e) {
+      if (!isEscape(e) || !open) return;
+      closeFromUser();
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    // Escape with nothing focused (just after page load) closes the intro too.
+    doc.addEventListener('keydown', function(e) {
+      if (!isEscape(e) || !open) return;
+      var active = doc.activeElement;
+      if (active && active !== doc.body && active !== doc.documentElement) return;
+      close(null);
+    });
+
+    doc.addEventListener('pbfilterpanel', function(e) {
+      filterOpen = !!(e && e.detail && e.detail.expanded);
+      if (filterOpen) close(null);
+      syncChip();
+    });
+    if (typeof map.on === 'function') map.on('popupopen', function() { close(null); });
+    if (searchInput) searchInput.addEventListener('input', function() { close(null); });
+
+    return {
+      showIntro: function() {
+        if (open || filterOpen) {
+          shownOnce = true;
+          syncChip();
+          return;
+        }
+        show('intro');
+      },
+      showChip: function() {
+        shownOnce = true;
+        syncChip();
+      },
+      openLegend: openLegend,
+      close: close,
+      isOpen: function() { return open; },
+      getMode: function() { return mode; }
+    };
+  }
+
+  /**
+   * Calls `fn` once the map loading notice is hidden (straight away when it
+   * already is, or when the map has none).
+   */
+  function whenLoaded(container, fn) {
+    var notice = container && container.querySelector('[data-map-loading]');
+    if (!notice || notice.hidden || typeof global.MutationObserver !== 'function') {
+      fn();
+      return;
+    }
+    var observer = new global.MutationObserver(function() {
+      if (!notice.hidden) return;
+      observer.disconnect();
+      fn();
+    });
+    observer.observe(notice, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
+  /**
+   * Starts the card on the home map: the chip for a visitor who has seen the
+   * card in this tab, else the card once the map has loaded.
+   *
+   * @param {L.Map} map
+   * @param {Document} doc
+   * @param {Object} [options] - as attach
+   * @returns {Object|null} the controller
+   */
+  function start(map, doc, options) {
+    var store = options && 'storage' in options ? options.storage : getStorage();
+    var controller = attach(map, doc, { storage: store });
+    if (!controller) return null;
+    if (hasSeen(store)) {
+      controller.showChip();
+    } else {
+      whenLoaded(map.getContainer(), controller.showIntro);
+    }
+    return controller;
+  }
+
+  function boot() {
+    var map = global.paddelbuchMap;
+    if (!map || !map._controlCorners) return;
+    var corner = map._controlCorners.topleft;
+    if (corner && corner.querySelector('.filter-panel')) {
+      start(map, document);
+    } else if (typeof map.once === 'function') {
+      map.once('pbcontrolsready', function() { start(map, document); });
+    }
+  }
+
+  var api = {
+    attach: attach,
+    start: start,
+    hasSeen: hasSeen,
+    STORAGE_KEY: STORAGE_KEY,
+    SHEET_EVENT: SHEET_EVENT
+  };
+  global.PaddelbuchHomeWelcome = api;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  } else if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  }
+})(typeof window !== 'undefined' ? window : this);

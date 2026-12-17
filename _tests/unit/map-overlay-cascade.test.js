@@ -8,8 +8,9 @@
  * the page's order) against real markup: the real Leaflet map with zoom,
  * locate and attribution, the real filter panel, the search box, the
  * keyboard hint, the items-in-view list, the loading notice from
- * _includes/map-loading.html, the search notice, an open popup and the
- * search results pane in the home layout.
+ * _includes/map-loading.html, the search notice, an open popup, the
+ * search results pane in the home layout, and the welcome card, legend and
+ * legend chip from _includes/home-welcome.html.
  *
  * The Jest half of the overlay layout guard (Amplify runs only Jest): every
  * overlay in _tests/fixtures/map-overlay-anchors.json has a CSS contract here
@@ -97,6 +98,20 @@ function buildHomeMap() {
   const hint = map.getContainer().querySelector('.map-keyboard-hint');
   corner.appendChild(hint);
 
+  // The welcome card and the legend chip (_includes/home-welcome.html),
+  // where home-welcome.js puts them: the card's slot after the search box
+  // and before the hint, the chip in the bottom-left corner.
+  const holder = document.createElement('div');
+  holder.innerHTML = fs.readFileSync(path.join(ROOT, '_includes/home-welcome.html'), 'utf-8')
+    .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '')
+    .replace(/\{%[\s\S]*?%\}/g, '').replace(/\{\{[\s\S]*?\}\}/g, 'x');
+  const slot = holder.querySelector('.home-welcome-slot');
+  slot.hidden = false;
+  corner.insertBefore(slot, hint);
+  const chip = holder.querySelector('.home-welcome-chip');
+  chip.hidden = false;
+  map._controlCorners.bottomleft.appendChild(chip);
+
   const notice = document.createElement('div');
   notice.className = 'map-search-notice';
   notice.innerHTML = '<div class="map-search-notice-inner"><p class="map-search-notice-title">x</p>' +
@@ -122,6 +137,9 @@ function buildHomeMap() {
     map, corner, hint, q,
     container: map.getContainer(),
     bottomRight: map._controlCorners.bottomright,
+    bottomLeft: map._controlCorners.bottomleft,
+    slot, chip,
+    card: q('#home-welcome'),
     panel: q('.filter-panel'),
     panelContent: q('.filter-panel .filter-panel-content')
   };
@@ -142,9 +160,21 @@ function withPanelOpen(fn) {
   try { return fn(); } finally { window.PaddelbuchFilterPanel.setExpanded(false); }
 }
 
+// Runs fn with the welcome card in legend mode (as home-welcome.js sets it).
+function withLegendOpen(fn) {
+  page.card.setAttribute('data-mode', 'legend');
+  page.corner.classList.add('home-welcome-legend-open');
+  try { return fn(); } finally {
+    page.card.setAttribute('data-mode', 'intro');
+    page.corner.classList.remove('home-welcome-legend-open');
+  }
+}
+
 // One CSS contract per overlay of the fixture:
-// [description, element, property, {env: expected}, OPEN (with the filter panel open)?].
+// [description, element, property, {env: expected}, OPEN (with the filter panel open)
+// or LEGEND (with the legend open)?].
 const OPEN = true;
+const LEGEND = withLegendOpen;
 const CONTRACTS = {
   filterButton: () => [
     ['top-left corner: absolute', page.corner, 'position', { wide: 'absolute', phone: 'absolute' }],
@@ -227,6 +257,34 @@ const CONTRACTS = {
     ['5 of 12 from 992 px', page.q('#search-results-pane'), 'flex-basis', { mid: '41.666667%' }],
     ['stacked: at most half the height', page.q('#search-results-pane'), 'max-height', { phone: '50%', zoom200: '50%', wide: 'none' }]
   ],
+  welcomeCard: () => [
+    ['own line in the row, below the controls', page.slot, 'flex-basis', { wide: '100%', zoom200: '100%', phone: '100%' }],
+    ['below the stacked controls', page.slot, 'clear', { wide: 'both', phone: 'both' }],
+    ['float like a control', page.slot, 'float', { wide: 'left', phone: 'left' }],
+    ['10 px below', page.slot, 'margin-top', { wide: '10px', phone: '10px' }],
+    ['10 px from the left', page.slot, 'margin-left', { wide: '10px', phone: '10px' }],
+    ['ends 10 px above the map bottom', page.slot, 'max-height', { wide: 'calc(100% - 66px)', zoom200: 'calc(100% - 66px)', phone: 'calc(100% - 66px)' }],
+    ['scrolls inside', page.card, 'overflow-y', { wide: 'auto', phone: 'auto' }],
+    ['440 px wide, the map less 20 px on phones', page.card, 'width', { wide: '440px', mid: '440px', zoom200: 'calc(100vw - 20px)', phone: 'calc(100vw - 20px)' }],
+    ['not a sheet', page.card, 'position', { wide: undefined, phone: undefined }]
+  ],
+  legend: () => [
+    ['from 768 px: the card, in place', page.card, 'position', { wide: undefined, mid: undefined }, LEGEND],
+    ['phones: fixed', page.card, 'position', { phone: 'fixed', zoom200: 'fixed' }, LEGEND],
+    ['phones: bottom 0', page.card, 'bottom', { phone: '0', zoom200: '0' }, LEGEND],
+    ['phones: left 0', page.card, 'left', { phone: '0', zoom200: '0' }, LEGEND],
+    ['phones: right 0', page.card, 'right', { phone: '0', zoom200: '0' }, LEGEND],
+    ['phones: at most 55% of the window', page.card, 'max-height', { phone: '55dvh', zoom200: '55dvh' }, LEGEND],
+    ['phones: corner raised over the bottom-right controls', page.corner, 'z-index', { phone: '1001', zoom200: '1001', wide: '1000' }, LEGEND],
+    ['phones: the slot gives up its line (hint stays below the controls)', page.slot, 'margin-top', { phone: '0', zoom200: '0', wide: '10px' }, LEGEND]
+  ],
+  legendChip: () => [
+    ['bottom-left corner: bottom 0', page.bottomLeft, 'bottom', { wide: '0', phone: '0' }],
+    ['bottom-left corner: left 0', page.bottomLeft, 'left', { wide: '0', phone: '0' }],
+    ['10 px from the left', page.chip, 'margin-left', { wide: '10px', phone: '10px' }],
+    ['level with the zoom buttons: 10 px above the attribution line', page.chip, 'margin-bottom', { wide: 'calc(10px + 1.05rem)', phone: 'calc(10px + 1.05rem)' }],
+    ['36 px tall like the filter button and search box', page.chip, 'height', { wide: '36px', phone: '36px' }]
+  ],
   popup: () => [
     ['popup pane z-index (Leaflet)', page.q('.leaflet-popup-pane'), 'z-index', { wide: '700', phone: '700' }]
   ]
@@ -243,7 +301,8 @@ describe('map overlay CSS contracts (cascade)', () => {
       const failures = [];
       for (const [what, el, prop, byEnv, open] of CONTRACTS[id]()) {
         const read = () => Object.entries(byEnv).map(([env, expected]) => [env, expected, v(el, prop, env)]);
-        for (const [env, expected, actual] of (open ? withPanelOpen(read) : read())) {
+        const state = typeof open === 'function' ? open : open ? withPanelOpen : (f) => f();
+        for (const [env, expected, actual] of state(read)) {
           if (actual !== expected) failures.push(`${what} (${prop} @ ${env}): ${actual} != ${expected}`);
         }
       }

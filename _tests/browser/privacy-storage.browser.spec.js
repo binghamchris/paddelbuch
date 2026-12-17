@@ -10,7 +10,8 @@
  *
  * Privacy, checked at the end of the whole session: no cookie (document and
  * browser context), nothing in localStorage (and old search cache entries
- * there are removed), only this site's two sessionStorage key families, no
+ * there are removed), only this site's three sessionStorage key families
+ * (home view, search cache, the welcome card's seen flag), no
  * query or hash in any URL, no history state.
  *
  * Local only: `bundle exec rake build:site`, then `npm run test:browser`.
@@ -81,7 +82,7 @@ async function privacyCheck(page, context) {
   }));
   expect(r.cookie).toBe('');
   expect(r.local).toBe(0);
-  for (const k of r.session) expect(k).toMatch(/^(pbhomeview:v2:(state|restore)|pbsearch:v2:)/);
+  for (const k of r.session) expect(k).toMatch(/^(pbhomeview:v2:(state|restore)|pbsearch:v2:|pbwelcome:v1:seen$)/);
   expect(r.search).toBe('');
   expect(r.hash).toBe('');
   expect(r.state).toBeNull();

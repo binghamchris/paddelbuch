@@ -57,6 +57,7 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `map-a11y.js` | Keyboard access shared by every map: moves the control container before the panes in the DOM (tab order only), names markers (`nameMarker`, templates from `_includes/map-a11y-config.html`), moves focus into a popup opened from the keyboard, and closes it with Escape, returning focus to the opener; zooms the focused map with `+` / `-` on any keyboard layout. See "Keyboard and screen-reader access" below |
 | `markers-in-view.js` | The keyboard path to the map's selectable items: a list of the named spots, event notices and obstacles in the map view, hidden until it has keyboard focus |
 | `skip-links.js` | Moves focus to the target of the skip links in `_includes/skip-links.html` |
+| `home-welcome.js` | The home welcome card with the map legend on the first home view of a tab session, then the "Legende" chip that reopens the legend. See "Home welcome card and legend chip" below |
 
 ### Filtering System
 
@@ -313,6 +314,10 @@ The `_includes/map-loading.html` partial renders the map loading notice inside a
 ### search-results-pane.html
 
 The `_includes/search-results-pane.html` partial renders the empty results pane next to the home map, with its strings (`search.results_label`, `search.results_close`, `search.hidden_by_filters`, `search.show_on_map`, `labels.more_details`). `_includes/map-init.html` renders it only when `site.search_enabled`, inside `.home-map-layout`. See "Search results pane".
+
+### home-welcome.html
+
+The `_includes/home-welcome.html` partial renders the home welcome card (a `<section>` in a `.home-welcome-slot`) and the legend chip, both `hidden`, after the home map in `_includes/map-init.html`. Its strings are the `welcome.*` keys, the spot type names `spot_types.*`, and the tip names from `site.data.spot_tip_types_for_locale` (only tips with a map glyph: the `hw_known_tips` list, kept equal to `TIP_MODIFIER_CONFIG` by a test). See "Home welcome card and legend chip".
 
 ### map-a11y-config.html
 
@@ -693,6 +698,19 @@ Every map shows "Karte wird geladen..." / "Loading map..." in its centre until i
 - When a popup opens, `filter-panel.js` pans it clear of the controls. It measures the corner's controls, not the corner, because the corner spans the map. It pans until the popup's top edge is below them, even when the popup starts above the map (Leaflet's own autopan is still running then).
 - Every open and close goes through `PaddelbuchFilterPanel.setExpanded`, which keeps the class, `aria-expanded` (the button also has `aria-controls`) and the `pbfilterpanel` event on `document` in step. Escape and the X return focus to the funnel button.
 
+## Home welcome card and legend chip
+
+The home page says what Paddel Buch is and what the map symbols mean (UX C06, option C; `home-welcome.js`, `_includes/home-welcome.html`, `_home-welcome.scss`).
+
+- **When.** On the first home view of a tab session the card shows, once the map loading notice has gone (both would share the middle of a narrow map). After that, and on every later home view in the tab, a "Legende" / "Legend" chip sits at the bottom left of the map and reopens the legend. The card shows again on the next visit (a new tab or session).
+- **Storage.** One key, `pbwelcome:v1:seen` = `"1"`, in `sessionStorage`, written when the card is shown (so a reload or the return from a details page shows the chip, not the card again). No cookie, no `localStorage`, nothing in the URL, no analytics event. Blocked storage: the card shows on every home view and can still be closed.
+- **No flash.** The markup is rendered `hidden` and only the script shows it: with JavaScript off nothing shows, and a visitor who has seen it in this tab never has it on screen, not even for a frame (no inline script is needed, which the CSP would block).
+- **Content, wider screens (768 px and up).** The detail-pane look: white, `$secondary-blue` border, header "Willkommen bei Paddel Buch" in the brand font with a rule and the X (no logo), the title "Orte zum Paddeln in der Schweiz" (the page's `h1` while shown), two sentences, the legend in a two-column grid (the five spot types, the waterway event notice, the two tips, with the map's own marker images and tip Beads), the zoom note (obstacles and protected areas load from zoom 12, `data-loader.js`), and the buttons "Zur Karte" and "Einstiegsort suchen" (only with a search box). 440 px wide; it scrolls inside the map on short screens.
+- **Content, phones.** The short text, "Zur Karte" and "Legende anzeigen". The legend opens as a bottom sheet like the filter sheet (full width, at most `55dvh`, title and X), grouped "Ortstyp" / "Tipps". From the chip, wider screens get the same card in legend mode (header "Legende", the subtitle, the grid and the note, no intro or buttons).
+- **Focus and keys.** The card is a `<section aria-labelledby>` (the title; in legend mode the "Legende" heading), placed in the top-left control corner after the search box, so Tab goes filter button, search box (and clear button), the card's X and buttons, then the markers-in-view list and the map content. Showing it never moves focus. "Zur Karte", the X and Escape move focus to the map (`#map`, with its keyboard ring after keyboard input); "Einstiegsort suchen" to the search box; the chip to the legend's X; closing the legend (X or Escape) back to the chip. Escape with nothing focused also closes the card. No `role="alert"`, no live region. Square corners and the `focus-ring-inset` ring everywhere; only the tip Beads are round, like the Beads on the markers.
+- **Other panels.** Opening the filter panel, opening a popup or typing in the search box closes the card or legend, so they never cover each other; the chip hides while the filter panel is open. While the phone legend sheet is open it sends `pbmapsheet` (`{ expanded }`) on `document`, and the search results pane steps aside for it as it does for the filter sheet. The search box and the filter button do not move.
+- **Not done.** The mockup shifted the first view right so the card did not cover western Switzerland; the home map's `maxBounds` (viscosity 1) already holds the default view at its western limit, so the view is not shifted.
+
 ## Map overlay layout
 
 Where each element drawn over a map (or, for the results pane, beside it) belongs. `_tests/fixtures/map-overlay-anchors.json` holds the same anchors as data. `_tests/browser/map-overlay-layout.browser.spec.js` checks them by bounding box, and `_tests/unit/map-overlay-cascade.test.js` checks the CSS rules that place them. An intended layout change updates this table, the fixture and the cascade contract together. Gap: 10 px (Leaflet's control margin). Tolerance: 3 px.
@@ -712,16 +730,24 @@ Where each element drawn over a map (or, for the results pane, beside it) belong
 | Filter sheet, open (below 768 px, including 200% zoom) | Full width at the bottom of the window, at most 55% of its height | `.filter-panel.expanded .filter-panel-content` (fixed); its corner raised to z-index 1001 |
 | Search results pane | Where a details pane would be: right of the map at full height, 4/12 of the width from 1200 px and 5/12 from 992 px; below the map under 992 px | `.home-map-layout`, `.search-results-pane` |
 | Popup | Inside the map, clear of the top-left controls | Leaflet autopan; `filter-panel.js` pans it below the controls |
+| Welcome card (home, first view) | 10 px below the filter button and search box, left-aligned with the filter button, ending at least 10 px above the map's bottom edge | `.home-welcome-slot` in the top-left corner: a full-width line like the keyboard hint, `max-height: calc(100% - 66px)` |
+| Legend (from the chip) | Where the welcome card is, from 768 px; below 768 px a bottom sheet like the filter sheet | `.home-welcome[data-mode="legend"]`; on phones fixed, its corner raised to z-index 1001 (`.home-welcome-legend-open`) |
+| Legend chip (home) | Bottom-left, 10 px in, its bottom edge level with the zoom buttons' | Leaflet `.leaflet-bottom.leaflet-left`, `margin-bottom: calc(10px + 1.05rem)` (the attribution line) |
 
-Stacking order: popup pane 700 = notices 700 < map focus ring 750 < control corners 1000 < items list 1001 = raised filter corner 1001.
+Stacking order: popup pane 700 = notices 700 < map focus ring 750 < control corners 1000 < items list 1001 = raised filter corner 1001 = raised legend corner 1001 (the phone legend sheet).
 
 Allowed overlaps, also listed with reasons in the fixture:
 
-- The open items list may cover the top-left and bottom-right controls on narrow maps. It shows only while it has keyboard focus.
+- The open items list may cover the top-left and bottom-right controls on narrow maps, the welcome card, the legend and the chip included. It shows only while it has keyboard focus.
+- The phone legend sheet covers the bottom-right controls, like the filter sheet.
+- A popup may reach the legend chip; the chip stays above it, like the zoom buttons.
 - The phone filter sheet covers the bottom-right controls, by design (C10).
 - A popup may reach the bottom-right controls on short maps. The controls stay above it, and the popup's own links must stay uncovered.
 
-Known issue, reported by the spec as an annotation instead of a failure: on a 390 px phone a popup is about 397 px wide (`maxWidth: 350` in `layer-control.js` plus Leaflet's padding), so one edge is cut off.
+Known issues, reported by the spec as annotations instead of failures:
+
+- On a 390 px phone a popup is about 397 px wide (`maxWidth: 350` in `layer-control.js` plus Leaflet's padding), so one edge is cut off.
+- At exactly 768 px wide, on maps with a stacked top-left corner (home without search, spot and obstacle pages), the keyboard hint wraps below the open filter panel instead of sitting beside it and runs past the map's bottom edge. It was on dev before the welcome card; the 768x1024 viewport added with the card found it.
 
 ## Search results pane
 
@@ -767,6 +793,7 @@ Saving: the whole state is written (debounced 250 ms) on map moves, popup open a
 | `pbhomeview:v2:state` | `{"view":{"lat":46.80111,"lng":8.22667,"zoom":11},"off":{"spotType":["rasthalte"]},"layers":{"noEntry":true,"eventNotices":true,"obstacles":true,"protectedAreas":true},"search":"bootsrampe","popup":{"label":"Einstiegsort: ...","lat":46.9,"lng":7.4}}`, coordinates rounded to 5 decimals |
 | `pbhomeview:v2:restore` | `"1"` |
 | `pbsearch:v2:<version>:<url>` | the search result cache (see "Semantic Search") |
+| `pbwelcome:v1:seen` | `"1"`: the home welcome card has been shown in this tab (see "Home welcome card and legend chip") |
 
 All of them live in the tab's `sessionStorage` and disappear when the tab closes. The schema version is in the key: the v1 keys (`pbhomeview:v1:view`, `pbhomeview:v1:restore`) are removed on load and never read. Each part of a stored record is checked on its own and a bad part is dropped (`sanitiseState`): the view must have exactly `lat`, `lng` and `zoom`, finite, within the home map's `maxBounds`, `minZoom` and `maxZoom` from `#map-config`; filter and layer entries are applied only to checkboxes that exist; the search term is at most 500 characters; the popup must be inside the bounds. Blocked or full storage degrades to "no restore", never to an error.
 

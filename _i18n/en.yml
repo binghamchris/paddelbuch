@@ -245,6 +245,25 @@ errors:
   not_found_message: "The requested page could not be found."
   back_home: "Back to Home"
 
+# Home page welcome card with the map legend, and the legend chip (UX C06)
+welcome:
+  header: "Welcome to Paddel Buch"
+  title: "Places to go paddling in Switzerland"
+  body: "Each pin is a place where you can get your paddle craft on or off the water. Select a pin to find out more."
+  body_phone: "Each pin is a place to get your paddle craft on or off the water. Tap a pin to find out more."
+  legend_title: "Legend"
+  legend_subtitle: "Spots for paddle craft"
+  legend_types: "Spot Type"
+  legend_tips: "Spot Tips"
+  legend_notice: "Waterway Event Notice"
+  zoom_note: "Obstacles and protected areas appear when you zoom in."
+  explore: "Explore the map"
+  search: "Search spots"
+  show_legend: "Show legend"
+  chip: "Legend"
+  close: "Close introduction"
+  legend_close: "Close legend"
+
 # Date formats
 date:
   format: "%d %b %Y"

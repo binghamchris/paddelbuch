@@ -245,6 +245,25 @@ search:
   show_on_map: "Auf der Karte anzeigen"
   hidden_by_filters: "%{count} weitere durch die Filter ausgeblendet"
 
+# Home page welcome card with the map legend, and the legend chip (UX C06)
+welcome:
+  header: "Willkommen bei Paddel Buch"
+  title: "Orte zum Paddeln in der Schweiz"
+  body: "Jeder Pin ist ein Ort, an dem Sie mit Ihrem Paddelboot aufs Wasser oder an Land gehen können. Wählen Sie einen Pin, um mehr zu erfahren."
+  body_phone: "Jeder Pin ist ein Ort, um mit dem Paddelboot ein- oder auszusteigen. Tippen Sie auf einen Pin, um mehr zu erfahren."
+  legend_title: "Legende"
+  legend_subtitle: "Einstiegsorte für Paddelboote"
+  legend_types: "Ortstyp"
+  legend_tips: "Tipps"
+  legend_notice: "Gewässerereignis"
+  zoom_note: "Hindernisse und Schutzgebiete erscheinen beim Hineinzoomen."
+  explore: "Zur Karte"
+  search: "Einstiegsort suchen"
+  show_legend: "Legende anzeigen"
+  chip: "Legende"
+  close: "Einführung schliessen"
+  legend_close: "Legende schliessen"
+
 # Date formats
 date:
   format: "%d %b %Y"

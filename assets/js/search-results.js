@@ -41,7 +41,9 @@
  *   preventScroll).
  * - Phones (< 768px): the filter sheet and this pane never share the screen.
  *   While the sheet is open the pane steps aside (the map gets its height
- *   back), and showing new results closes the sheet.
+ *   back), and showing new results closes the sheet. The same goes for the
+ *   home legend sheet ('pbmapsheet' on document, home-welcome.js), which
+ *   closes itself when a search is typed.
  *
  * Privacy: nothing here writes storage, URLs or analytics. The details link
  * carries data-tinylytics-event="search.details" with the spot slug, like the
@@ -506,12 +508,18 @@
 
     if (map && typeof map.on === 'function') map.on('layeradd layerremove', scheduleRefresh);
 
-    // Phones: the filter sheet and the pane take turns.
-    document.addEventListener('pbfilterpanel', function(e) {
-      var sheetOpen = !!(e && e.detail && e.detail.expanded);
-      suspended = sheetOpen && isPhone();
-      applyVisibility();
-    });
+    // Phones: the filter sheet and the pane take turns, and so do the
+    // legend sheet (home-welcome.js, 'pbmapsheet') and the pane.
+    var sheets = { filter: false, legend: false };
+    var onSheet = function(key) {
+      return function(e) {
+        sheets[key] = !!(e && e.detail && e.detail.expanded);
+        suspended = (sheets.filter || sheets.legend) && isPhone();
+        applyVisibility();
+      };
+    };
+    document.addEventListener('pbfilterpanel', onSheet('filter'));
+    document.addEventListener('pbmapsheet', onSheet('legend'));
     return true;
   }
 

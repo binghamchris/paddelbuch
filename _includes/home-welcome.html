@@ -1,0 +1,70 @@
+{% comment %}
+  Home page welcome card with the map legend, and the legend chip (UX C06,
+  option C). Rendered hidden: assets/js/home-welcome.js moves both into the
+  map's Leaflet controls and shows the card on the first home view of a tab
+  session, or the chip after that. With JavaScript off nothing shows, and a
+  visitor who has already seen the card in this tab never sees it flash,
+  because it is never visible before the script has decided.
+
+  One section, two modes (data-mode, set by the script):
+  - intro: header, title and text, the legend (screens 768 px and wider) and
+    the buttons. On phones the short text and "Legende anzeigen".
+  - legend: the legend only, opened from the chip. The same card on wider
+    screens; a bottom sheet like the filter sheet on phones.
+
+  The legend icons are the map's own marker images (marker-styles.js
+  MARKER_ICON_PATHS) and tip glyphs (TIP_MODIFIER_CONFIG); the spot type
+  names come from _i18n (spot_types.*), the tip names from the spot tip type
+  data. _tests/unit/home-welcome.test.js keeps them in step.
+{% endcomment %}
+{% assign hw_known_tips = "swiss-canoe-tip,swiss-canoe-eco-tip" | split: "," %}
+<div class="home-welcome-slot" hidden>
+<section id="home-welcome" class="home-welcome" data-mode="intro" aria-labelledby="home-welcome-title" data-label-intro="home-welcome-title" data-label-legend="home-welcome-legend-title">
+  <div class="home-welcome-head">
+    <p class="home-welcome-label" data-hw-intro>{% t welcome.header %}</p>
+    <h2 class="home-welcome-label" id="home-welcome-legend-title" data-hw-legend>{% t welcome.legend_title %}</h2>
+    <button type="button" class="home-welcome-close" data-label-intro="{% t welcome.close %}" data-label-legend="{% t welcome.legend_close %}" aria-label="{% t welcome.close %}" title="{% t welcome.close %}">
+      <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
+    </button>
+  </div>
+  <div class="home-welcome-intro" data-hw-intro>
+    <h1 class="home-welcome-title" id="home-welcome-title">{% t welcome.title %}</h1>
+    <p class="home-welcome-body home-welcome-wide">{% t welcome.body %}</p>
+    <p class="home-welcome-body home-welcome-narrow">{% t welcome.body_phone %}</p>
+  </div>
+  <div class="home-welcome-legend">
+    <h2 class="home-welcome-legend-heading" data-hw-intro>{% t welcome.legend_title %}</h2>
+    <p class="home-welcome-subtitle" data-hw-legend>{% t welcome.legend_subtitle %}</p>
+    <div class="home-welcome-items">
+      <h3 class="home-welcome-group">{% t welcome.legend_types %}</h3>
+      <ul class="home-welcome-list home-welcome-list-types">
+        <li data-spot-type="einstieg-ausstieg" data-legend-icon="startingspots-entryexit"><span class="home-welcome-icon"><img class="home-welcome-pin" src="{{ '/assets/images/markers/startingspots-entryexit.svg' | relative_url }}" alt="" width="19" height="30"></span><span>{% t spot_types.entry_exit %}</span></li>
+        <li data-spot-type="nur-einstieg" data-legend-icon="startingspots-entry"><span class="home-welcome-icon"><img class="home-welcome-pin" src="{{ '/assets/images/markers/startingspots-entry.svg' | relative_url }}" alt="" width="19" height="30"></span><span>{% t spot_types.entry_only %}</span></li>
+        <li data-spot-type="nur-ausstieg" data-legend-icon="otherspots-exit"><span class="home-welcome-icon"><img class="home-welcome-pin" src="{{ '/assets/images/markers/otherspots-exit.svg' | relative_url }}" alt="" width="19" height="30"></span><span>{% t spot_types.exit_only %}</span></li>
+        <li data-spot-type="rasthalte" data-legend-icon="otherspots-rest"><span class="home-welcome-icon"><img class="home-welcome-pin" src="{{ '/assets/images/markers/otherspots-rest.svg' | relative_url }}" alt="" width="19" height="30"></span><span>{% t spot_types.rest %}</span></li>
+        <li data-spot-type="notauswasserungsstelle" data-legend-icon="otherspots-emergency"><span class="home-welcome-icon"><img class="home-welcome-pin" src="{{ '/assets/images/markers/otherspots-emergency.svg' | relative_url }}" alt="" width="19" height="30"></span><span>{% t spot_types.emergency %}</span></li>
+      </ul>
+      <h3 class="home-welcome-group">{% t welcome.legend_tips %}</h3>
+      <ul class="home-welcome-list home-welcome-list-tips">
+        {%- for tip in site.data.spot_tip_types_for_locale -%}
+        {%- if hw_known_tips contains tip.slug %}
+        <li data-legend-tip="{{ tip.slug | escape }}"><span class="home-welcome-icon"><span class="home-welcome-bead home-welcome-bead-{{ tip.slug | escape }}"><img src="{{ '/assets/images/markers/tip-modifier-' | append: tip.slug | append: '.svg' | relative_url }}" alt="" width="15" height="15"></span></span><span>{{ tip.name | escape }}</span></li>
+        {%- endif -%}
+        {%- endfor %}
+      </ul>
+      <ul class="home-welcome-list home-welcome-list-other">
+        <li data-legend-icon="waterwayevent"><span class="home-welcome-icon"><img class="home-welcome-pin" src="{{ '/assets/images/markers/waterwayevent.svg' | relative_url }}" alt="" width="19" height="30"></span><span>{% t welcome.legend_notice %}</span></li>
+      </ul>
+    </div>
+    <p class="home-welcome-note">{% t welcome.zoom_note %}</p>
+  </div>
+  <div class="home-welcome-actions" data-hw-intro>
+    <button type="button" class="btn home-welcome-explore">{% t welcome.explore %}</button>
+    {%- if site.search_enabled %}
+    <button type="button" class="btn home-welcome-search home-welcome-wide"><svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>{% t welcome.search %}</button>
+    {%- endif %}
+    <button type="button" class="btn home-welcome-show-legend home-welcome-narrow">{% t welcome.show_legend %}</button>
+  </div>
+</section>
+</div>
+<button type="button" class="home-welcome-chip leaflet-control" aria-controls="home-welcome" hidden><img src="{{ '/assets/images/markers/startingspots-entryexit.svg' | relative_url }}" alt="" width="14" height="22">{% t welcome.chip %}</button>

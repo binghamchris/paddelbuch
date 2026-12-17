@@ -16,6 +16,24 @@
       "interactive": "#spot-search-input",
       "doc": "Right of the filter button, 10 px apart, same top (home map only)."
     },
+    "welcomeCard": {
+      "selector": ".home-welcome[data-mode=\"intro\"]",
+      "anchor": "below-search-controls",
+      "interactive": ".home-welcome-close, .home-welcome-actions .btn",
+      "doc": "Home map, first view of a tab session (C06): 10 px below the filter button and search box, left-aligned with the filter button, 440 px wide (phones: the map width less 20 px), ending at least 10 px above the map's bottom edge (it scrolls inside)."
+    },
+    "legend": {
+      "selector": ".home-welcome[data-mode=\"legend\"]",
+      "anchor": "legend-card-or-sheet",
+      "interactive": ".home-welcome-close",
+      "doc": "The legend opened from the chip (C06): where the welcome card is on screens 768 px and wider; on phones a bottom sheet like the filter sheet, full width at the bottom of the window, at most 55% of its height."
+    },
+    "legendChip": {
+      "selector": ".home-welcome-chip",
+      "anchor": "bottom-left-level-with-zoom",
+      "interactive": ".home-welcome-chip",
+      "doc": "Home map once the welcome card has been shown (C06): bottom-left, 10 px in from the left, its bottom edge level with the zoom buttons' (10 px above the attribution). Hidden while the filter panel or the legend is open."
+    },
     "keyboardHint": {
       "selector": ".map-keyboard-hint-text",
       "anchor": "below-top-left-controls",
@@ -158,6 +176,55 @@
         "attribution"
       ],
       "reason": "On phones the open filter sheet covers the bottom of the map, bottom-right controls included, by design (C10: the corner is raised to z-index 1001 so the sheet is drawn over them). The sheet has its own close button."
+    },
+    {
+      "pair": [
+        "itemsList",
+        "welcomeCard"
+      ],
+      "reason": "As itemsList/filterButton: the list shows only while keyboard focus is inside it and sits above the other controls by design (z-index 1001), the welcome card, the legend and the legend chip included."
+    },
+    {
+      "pair": [
+        "itemsList",
+        "legend"
+      ],
+      "reason": "As itemsList/filterButton: the list shows only while keyboard focus is inside it and sits above the other controls by design (z-index 1001), the welcome card, the legend and the legend chip included."
+    },
+    {
+      "pair": [
+        "itemsList",
+        "legendChip"
+      ],
+      "reason": "As itemsList/filterButton: the list shows only while keyboard focus is inside it and sits above the other controls by design (z-index 1001), the welcome card, the legend and the legend chip included."
+    },
+    {
+      "pair": [
+        "popup",
+        "legendChip"
+      ],
+      "reason": "As popup/zoom: the chip is a control and stays above an open popup that reaches the bottom-left corner. The popup's own links must still be uncovered (checked)."
+    },
+    {
+      "pair": [
+        "legend",
+        "zoom"
+      ],
+      "reason": "On phones the open legend sheet covers the bottom of the map, bottom-right controls included, like the filter sheet (C10): its corner is raised to z-index 1001. The sheet has its own close button."
+    },
+    {
+      "pair": [
+        "legend",
+        "locate"
+      ],
+      "reason": "On phones the open legend sheet covers the bottom of the map, bottom-right controls included, like the filter sheet (C10): its corner is raised to z-index 1001. The sheet has its own close button."
+    },
+    {
+      "pair": [
+        "legend",
+        "attribution"
+      ],
+      "reason": "On phones the open legend sheet covers the bottom of the map, bottom-right controls included, like the filter sheet (C10): its corner is raised to z-index 1001. The sheet has its own close button."
     }
   ],
   "knownIssues": [
@@ -165,6 +232,12 @@
       "problem": "^popup (clipped by the map|a\\.popup-btn (covered at .*by nothing|focus ring clipped))",
       "maxViewportWidth": 400,
       "reason": "Popups are bound with maxWidth 350 (layer-control.js), so with Leaflet's padding a popup is about 397 px wide, wider than a 390 px phone map, and its left or right edge is cut off. On dev before PR #187 as well; not a layout regression. Follow-up: cap the popup width on phones."
+    },
+    {
+      "problem": "^keyboardHint (left \\(beside the open panel\\)|top \\(beside the open panel\\)|clipped by the map)",
+      "minViewportWidth": 768,
+      "maxViewportWidth": 800,
+      "reason": "At exactly 768 px wide, on maps whose top-left corner is stacked (home without search, spot and obstacle pages), the keyboard hint with the filter panel open wraps below the panel instead of sitting beside it, and runs past the map bottom. On dev before C06 as well (checked against a build of be00a80c); found when C06 added the 768x1024 viewport. Follow-up: give the stacked corner room for the hint beside the panel at 768 px."
     }
   ]
 }

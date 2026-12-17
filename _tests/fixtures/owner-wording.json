@@ -318,5 +318,69 @@
   "spot_types.rest": {
     "en": "Rest Stop",
     "de": "Rasthalte"
+  },
+  "welcome.body": {
+    "de": "Jeder Pin ist ein Ort, an dem Sie mit Ihrem Paddelboot aufs Wasser oder an Land gehen können. Wählen Sie einen Pin, um mehr zu erfahren.",
+    "en": "Each pin is a place where you can get your paddle craft on or off the water. Select a pin to find out more."
+  },
+  "welcome.body_phone": {
+    "de": "Jeder Pin ist ein Ort, um mit dem Paddelboot ein- oder auszusteigen. Tippen Sie auf einen Pin, um mehr zu erfahren.",
+    "en": "Each pin is a place to get your paddle craft on or off the water. Tap a pin to find out more."
+  },
+  "welcome.chip": {
+    "de": "Legende",
+    "en": "Legend"
+  },
+  "welcome.close": {
+    "de": "Einführung schliessen",
+    "en": "Close introduction"
+  },
+  "welcome.explore": {
+    "de": "Zur Karte",
+    "en": "Explore the map"
+  },
+  "welcome.header": {
+    "de": "Willkommen bei Paddel Buch",
+    "en": "Welcome to Paddel Buch"
+  },
+  "welcome.legend_close": {
+    "de": "Legende schliessen",
+    "en": "Close legend"
+  },
+  "welcome.legend_notice": {
+    "de": "Gewässerereignis",
+    "en": "Waterway Event Notice"
+  },
+  "welcome.legend_subtitle": {
+    "de": "Einstiegsorte für Paddelboote",
+    "en": "Spots for paddle craft"
+  },
+  "welcome.legend_tips": {
+    "de": "Tipps",
+    "en": "Spot Tips"
+  },
+  "welcome.legend_title": {
+    "de": "Legende",
+    "en": "Legend"
+  },
+  "welcome.legend_types": {
+    "de": "Ortstyp",
+    "en": "Spot Type"
+  },
+  "welcome.search": {
+    "de": "Einstiegsort suchen",
+    "en": "Search spots"
+  },
+  "welcome.show_legend": {
+    "de": "Legende anzeigen",
+    "en": "Show legend"
+  },
+  "welcome.title": {
+    "de": "Orte zum Paddeln in der Schweiz",
+    "en": "Places to go paddling in Switzerland"
+  },
+  "welcome.zoom_note": {
+    "de": "Hindernisse und Schutzgebiete erscheinen beim Hineinzoomen.",
+    "en": "Obstacles and protected areas appear when you zoom in."
   }
 }

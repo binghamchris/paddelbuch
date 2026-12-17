@@ -386,6 +386,19 @@ describe('list, keyboard and pane', () => {
     expect(el.hidden).toBe(false);
   });
 
+  test('phones: the home legend sheet (pbmapsheet) suspends the pane like the filter sheet', () => {
+    const { pane, el } = setup({ phone: true });
+    pane.show(ITEMS);
+    document.dispatchEvent(new CustomEvent('pbmapsheet', { detail: { expanded: true } }));
+    expect(el.hidden).toBe(true);
+    expect(el.classList.contains('is-suspended')).toBe(true);
+    // The filter sheet closing does not bring the pane back while the legend is open.
+    document.dispatchEvent(new CustomEvent('pbfilterpanel', { detail: { expanded: false } }));
+    expect(el.hidden).toBe(true);
+    document.dispatchEvent(new CustomEvent('pbmapsheet', { detail: { expanded: false } }));
+    expect(el.hidden).toBe(false);
+  });
+
   test('wide screens: the filter panel does not suspend the pane', () => {
     const { pane, el } = setup({ phone: false });
     pane.show(ITEMS);

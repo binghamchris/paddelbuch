@@ -10,11 +10,13 @@
  * The anchors come from _tests/fixtures/map-overlay-anchors.json (the table
  * "Map overlay layout" in docs/frontend.md says the same in words). For each
  * map type (home with search, home with search disabled, a spot page, an
- * obstacle page, every data-quality dashboard tab with a map) at 1280x800,
- * 1280x657, 390x844 and 200% zoom (720x450 at 2x), in each state that
- * applies (loading notice, idle, map keyboard focus, items list open, popup
- * open, filter panel or phone sheet open, search notice, results pane open,
- * results pane and filter panel), every visible overlay:
+ * obstacle page, every data-quality dashboard tab with a map) at 1440x900,
+ * 1280x800, 1280x657, 768x1024, 390x844 and 200% zoom (720x450 at 2x), in
+ * each state that applies (loading notice, idle, which on the home map is
+ * the first view with the welcome card open, map keyboard focus, items list
+ * open, popup open, filter panel or phone sheet open, the legend chip and
+ * the legend it opens (card or phone sheet), search notice, results pane
+ * open, results pane and filter panel), every visible overlay:
  *
  * - sits at its anchor, within the fixture's tolerance;
  * - overlaps no other visible overlay (except the fixture's allow-list);
@@ -43,8 +45,10 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/ja
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
 
 const VIEWPORTS = [
+  { name: '1440x900', width: 1440, height: 900 },
   { name: '1280x800', width: 1280, height: 800 },
   { name: '1280x657', width: 1280, height: 657 },
+  { name: '768x1024', width: 768, height: 1024 },
   { name: '390x844', width: 390, height: 844, mobile: true },
   { name: '200% zoom (720x450 @2x)', width: 720, height: 450, scale: 2 }
 ];
@@ -178,7 +182,14 @@ function anchorChecks(id, r, s) {
   const m = s.map;
   const o = s.overlays;
   const wide = s.viewport.width > ANCHORS.sheetMaxWidthPx;
-  const topLeft = ['filterButton', 'searchBox'].map(k => o[k]).filter(Boolean);
+  const controls = ['filterButton', 'searchBox'].map(k => o[k]).filter(Boolean);
+  // The welcome card and the legend card (not the phone sheet) are top-left
+  // controls too: the keyboard hint goes below them.
+  const topLeft = controls.concat(['welcomeCard'].concat(wide ? ['legend'] : []).map(k => o[k]).filter(Boolean));
+  const belowControls = () => (controls.length
+    ? [['left', r.left, Math.min(...controls.map(c => c.left))], ['top', r.top, Math.max(...controls.map(c => c.bottom)) + G],
+      ['bottom at most', Math.max(r.bottom, m.bottom - G), m.bottom - G]]
+    : []);
   const cx = x => (x.left + x.right) / 2;
   const cy = x => (x.top + x.bottom) / 2;
   switch (ANCHORS.overlays[id].anchor) {
@@ -193,6 +204,14 @@ function anchorChecks(id, r, s) {
           ['top (beside the open panel)', r.top, Math.min(...topLeft.map(c => c.top))]];
       }
       return [['left', r.left, Math.min(...topLeft.map(c => c.left))], ['top', r.top, Math.max(...topLeft.map(c => c.bottom)) + G]];
+    case 'below-search-controls':
+      return belowControls();
+    case 'legend-card-or-sheet':
+      if (wide) return belowControls();
+      return [['left', r.left, 0], ['right', r.right, s.viewport.width], ['bottom', r.bottom, s.viewport.height],
+        ['height at most 55%', Math.max(r.height, s.viewport.height * 0.55), s.viewport.height * 0.55]];
+    case 'bottom-left-level-with-zoom':
+      return [['left', r.left, m.left + G], ['bottom', r.bottom, o.zoom ? o.zoom.bottom : (o.attribution ? o.attribution.top : m.bottom) - G]];
     case 'map-top-centre':
       return [['top', r.top, m.top + G], ['centre x', cx(r), cx(m)]];
     case 'above-zoom':
@@ -235,9 +254,11 @@ async function check(page, map, label) {
     }
     // Not clipped: inside the map, or the window for page-level overlays.
     const o = ANCHORS.overlays[id];
-    const clip = o.page || o.anchor === 'viewport-bottom-sheet'
+    // The phone sheets belong to the window, not the map.
+    const sheet = o.anchor === 'viewport-bottom-sheet' || (o.anchor === 'legend-card-or-sheet' && s.viewport.width <= ANCHORS.sheetMaxWidthPx);
+    const clip = o.page || sheet
       ? { top: 0, left: 0, right: s.viewport.width, bottom: s.viewport.height } : s.map;
-    if (o.page || o.anchor === 'viewport-bottom-sheet') {
+    if (o.page || sheet) {
       if (r.left < clip.left - 0.5 || r.right > clip.right + 0.5) problems.push(`${id} clipped by the window`);
     } else if (r.top < clip.top - 0.5 || r.left < clip.left - 0.5 || r.right > clip.right + 0.5 || r.bottom > clip.bottom + 0.5) {
       problems.push(`${id} clipped by the map: ${JSON.stringify(r)} in ${JSON.stringify(s.map)}`);
@@ -260,7 +281,8 @@ async function check(page, map, label) {
     if (p.ringClipped) problems.push(`${p.overlay} ${p.el} focus ring clipped`);
   }
   // Known issues from the fixture are reported as annotations, not failures.
-  const known = problems.filter(p => ANCHORS.knownIssues.some(k => s.viewport.width <= k.maxViewportWidth && new RegExp(k.problem).test(p)));
+  const known = problems.filter(p => ANCHORS.knownIssues.some(k => s.viewport.width <= k.maxViewportWidth &&
+    s.viewport.width >= (k.minViewportWidth || 0) && new RegExp(k.problem).test(p)));
   for (const p of known) test.info().annotations.push({ type: 'known issue', description: `${map.name} / ${label}: ${p}` });
   const found = problems.filter(p => !known.includes(p));
   console.log(`${map.name} / ${label}: ${ids.join(', ')}${problems.length ? '\n  ' + problems.map(p => (known.includes(p) ? '(known) ' : '') + p).join('\n  ') : ''}`);
@@ -369,6 +391,10 @@ for (const vp of VIEWPORTS) {
         await page.goto(ORIGIN + map.url, { waitUntil: 'load' });
         await page.waitForSelector(map.sel + '.leaflet-container', { state: 'attached' });
 
+        if (map.url === '/') {
+          // First home view of the session: the welcome card, once loaded.
+          expect(await page.locator('.home-welcome-chip').isVisible()).toBe(false);
+        }
         if (!map.dashboard) {
           // Loading: the data tiles are held back.
           await expect(page.locator(map.sel + ' .map-loading')).toBeVisible();
@@ -390,6 +416,7 @@ for (const vp of VIEWPORTS) {
             mapTabs++;
           }
           await settle(page);
+          if (map.url === '/') await expect(page.locator(map.sel + ' .home-welcome[data-mode="intro"]')).toBeVisible();
           await check(page, map, tab + 'idle');
 
           await keyboardFocusMap(page, map.sel);
@@ -412,6 +439,20 @@ for (const vp of VIEWPORTS) {
           await keyboardFocusMap(page, map.sel);
           await check(page, map, 'filter panel open, map keyboard focus');
           await setFilterPanel(page, map.sel, false);
+        }
+
+        // Home: the welcome card was checked in the states above (it shows
+        // on the first view and closes when the popup opens); now the chip
+        // and the legend it opens.
+        if (await page.locator(map.sel + ' .home-welcome-chip').count()) {
+          await expect(page.locator(map.sel + ' .home-welcome-chip')).toBeVisible();
+          await page.locator(map.sel + ' .home-welcome-chip').click();
+          await expect(page.locator(map.sel + ' .home-welcome[data-mode="legend"]')).toBeVisible();
+          await check(page, map, 'legend open');
+          await keyboardFocusMap(page, map.sel);
+          await check(page, map, 'legend open, map keyboard focus');
+          await page.locator(map.sel + ' .home-welcome-close').click();
+          await expect(page.locator(map.sel + ' .home-welcome-chip')).toBeVisible();
         }
 
         if (map.search) {
