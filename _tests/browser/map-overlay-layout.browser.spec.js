@@ -442,20 +442,21 @@ for (const vp of VIEWPORTS) {
         }
 
         // Home: the welcome card was checked in the states above (it shows
-        // on the first view and closes when the popup opens); now the chip,
-        // the card it brings back and, on phones, the legend sheet that card
-        // opens.
+        // on the first view and closes when the popup opens); now the chip
+        // and what it opens: the card from 768 px, the legend sheet on
+        // phones (the same sheet the phone card's "Legende anzeigen" opens).
         if (await page.locator(map.sel + ' .home-welcome-chip').count()) {
           await expect(page.locator(map.sel + ' .home-welcome-chip')).toBeVisible();
+          const phone = await page.evaluate(() => window.matchMedia('(max-width: 767.98px)').matches);
           await page.locator(map.sel + ' .home-welcome-chip').click();
-          await expect(page.locator(map.sel + ' .home-welcome[data-mode="intro"]')).toBeVisible();
-          await check(page, map, 'card reopened from the chip');
-          if (await page.locator(map.sel + ' .home-welcome-show-legend').isVisible()) {
-            await page.locator(map.sel + ' .home-welcome-show-legend').click();
+          if (phone) {
             await expect(page.locator(map.sel + ' .home-welcome[data-mode="legend"]')).toBeVisible();
-            await check(page, map, 'legend open');
+            await check(page, map, 'legend open from the chip');
             await keyboardFocusMap(page, map.sel);
             await check(page, map, 'legend open, map keyboard focus');
+          } else {
+            await expect(page.locator(map.sel + ' .home-welcome[data-mode="intro"]')).toBeVisible();
+            await check(page, map, 'card reopened from the chip');
           }
           await page.locator(map.sel + ' .home-welcome-close').click();
           await expect(page.locator(map.sel + ' .home-welcome-chip')).toBeVisible();

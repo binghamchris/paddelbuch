@@ -3,10 +3,13 @@
  *
  * On the first home view of a tab session a card says what Paddel Buch is
  * and shows the map legend (_includes/home-welcome.html). Once it has been
- * shown, a "Legende" chip at the bottom left of the map brings the same card
- * back: the full card on screens 768 px and wider, the short phone card on
- * phones, whose "Legende anzeigen" opens the legend as a bottom sheet like
- * the filter sheet. The legend-only mode is that phone sheet.
+ * shown, a "Legende" chip at the bottom left of the map brings it back: the
+ * full card on screens 768 px and wider; on phones the legend itself, as a
+ * bottom sheet like the filter sheet (the short phone card's "Legende
+ * anzeigen" opens the same sheet). The legend-only mode is that phone sheet.
+ * The width at the moment of the click decides, and the chip's accessible
+ * name follows the width: "Einführung und Legende anzeigen" from 768 px,
+ * "Legende anzeigen" below.
  *
  * - Storage: one sessionStorage key (STORAGE_KEY), written when the card is
  *   shown, so it appears once per tab session and again on the next visit.
@@ -25,12 +28,12 @@
  * - Focus: showing the card on the first view never moves focus. "Zur
  *   Karte" moves focus to the map, "Einstiegsort suchen" to the search box,
  *   and the X (or Escape) to the map on the first view. The chip moves focus
- *   to the card's X; the X or Escape then return it to the chip. "Legende
- *   anzeigen" moves focus to the sheet's X, and closing the sheet returns it
- *   to the chip (the card it came from has gone). The sheet is as tall as
- *   the search results pane on phones and its legend scrolls below the
- *   title: Tab goes from the X to that scroll area, whose arrow and page
- *   keys scroll it.
+ *   to the X of what it opened (the card or the sheet); the X or Escape then
+ *   return it to the chip. "Legende anzeigen" moves focus to the sheet's X,
+ *   and closing the sheet returns it to the chip (the card it came from has
+ *   gone). The sheet is as tall as the search results pane on phones and
+ *   its legend scrolls below the title: Tab goes from the X to that scroll
+ *   area, whose arrow and page keys scroll it.
  * - Other map panels: opening the filter panel, opening a popup or typing a
  *   search closes the card or legend (they would cover each other), and the
  *   chip hides while the filter panel is open. The phone legend sheet sends
@@ -42,6 +45,9 @@
 
   var STORAGE_KEY = 'pbwelcome:v1:seen';
   var SHEET_EVENT = 'pbmapsheet';
+  // Phones: the legend is a bottom sheet (_home-welcome.scss
+  // $home-welcome-sheet-max-width, the filter sheet's breakpoint).
+  var PHONE_QUERY = '(max-width: 767.98px)';
 
   function getStorage() {
     try {
@@ -105,6 +111,7 @@
     var legendBtn = section.querySelector('.home-welcome-show-legend');
     var legendArea = section.querySelector('.home-welcome-legend');
     var searchInput = doc.getElementById('spot-search-input');
+    var phone = typeof global.matchMedia === 'function' ? global.matchMedia(PHONE_QUERY) : null;
 
     var open = false;
     var shownOnce = false;
@@ -162,6 +169,16 @@
       chip.hidden = open || filterOpen || !shownOnce;
     }
 
+    function isPhone() {
+      return !!phone && phone.matches;
+    }
+
+    // The chip's name says what it opens at the current width.
+    function syncChipLabel() {
+      var label = chip.getAttribute(isPhone() ? 'data-label-phone' : 'data-label-wide');
+      if (label) chip.setAttribute('aria-label', label);
+    }
+
     function show(next) {
       var wasLegend = open && mode === 'legend';
       open = true;
@@ -201,19 +218,29 @@
       focusNoScroll(closeBtn);
     }
 
-    // The chip: the whole card again, as on the first view (the phone card
-    // on phones). The seen flag stays set.
+    // The chip, from 768 px: the whole card again, as on the first view.
+    // The seen flag stays set.
     function reopen() {
       returnTo = 'chip';
       show('intro');
       focusNoScroll(closeBtn);
     }
 
+    // The chip: the legend sheet on phones, else the card; the width at the
+    // click decides, so a window resized across the breakpoint gets what
+    // its chip name says.
+    function fromChip() {
+      if (isPhone()) openLegend();
+      else reopen();
+    }
+
     closeBtn.addEventListener('click', closeFromUser);
     if (exploreBtn) exploreBtn.addEventListener('click', function() { close('map'); });
     if (searchBtn) searchBtn.addEventListener('click', function() { close('search'); });
     if (legendBtn) legendBtn.addEventListener('click', openLegend);
-    chip.addEventListener('click', reopen);
+    chip.addEventListener('click', fromChip);
+    syncChipLabel();
+    if (phone && typeof phone.addEventListener === 'function') phone.addEventListener('change', syncChipLabel);
 
     section.addEventListener('keydown', function(e) {
       if (!isEscape(e) || !open) return;

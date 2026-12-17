@@ -335,6 +335,10 @@
     "de": "Einführung und Legende anzeigen",
     "en": "Show introduction and legend"
   },
+  "welcome.chip_label_phone": {
+    "de": "Legende anzeigen",
+    "en": "Show legend"
+  },
   "welcome.close": {
     "de": "Einführung schliessen",
     "en": "Close introduction"

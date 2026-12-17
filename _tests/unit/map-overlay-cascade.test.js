@@ -272,8 +272,15 @@ const CONTRACTS = {
     ['ends 10 px above the map bottom', page.slot, 'max-height', { wide: 'calc(100% - 66px)', zoom200: 'calc(100% - 66px)', phone: 'calc(100% - 66px)' }],
     ['map keyboard focus: room for the hint below', page.slot, 'max-height', { wide: 'calc(100% - 66px - 64px)', phone: 'calc(100% - 66px - 64px)' }, withKeyboardFocus],
     ['scrolls inside', page.card, 'overflow-y', { wide: 'auto', phone: 'auto' }],
-    ['440 px wide, the map less 20 px on phones', page.card, 'width', { wide: '440px', mid: '440px', zoom200: 'calc(100vw - 20px)', phone: 'calc(100vw - 20px)' }],
+    ['440 px wide', page.card, 'width', { wide: '440px', mid: '440px', zoom200: '440px', phone: '440px' }],
+    ['at most the map less 20 px (phones)', page.card, 'max-width', { wide: 'calc(100vw - 20px)', zoom200: 'calc(100vw - 20px)', phone: 'calc(100vw - 20px)' }],
     ['not a sheet', page.card, 'position', { wide: undefined, phone: undefined }],
+    // Header row: the search results pane's (.search-results-header) in rem,
+    // 1rem above the label, 0.6rem down to the rule; the X centred on the
+    // row above that padding, level with the label.
+    ['header: 1rem above it, as the search results header', page.q('.home-welcome-head'), 'margin-top', { wide: '1rem', phone: '1rem' }],
+    ['header: 0.6rem down to the rule', page.q('.home-welcome-head'), 'padding-bottom', { wide: '.6rem', phone: '.6rem' }],
+    ['header: the X centred above the bottom padding', page.q('.home-welcome-close'), 'top', { wide: 'calc(50% - .3rem)', phone: 'calc(50% - .3rem)' }],
     // Legend rows: 6 px apart, icons in a pin-tall box at the top of the
     // row, the label's first line centred on it; the columns 1.1em apart.
     ['legend grid: rows 6 px apart', page.q('.home-welcome-items'), 'row-gap', { wide: '6px', mid: '6px' }],

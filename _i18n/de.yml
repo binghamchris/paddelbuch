@@ -262,6 +262,7 @@ welcome:
   show_legend: "Legende anzeigen"
   chip: "Legende"
   chip_label: "Einführung und Legende anzeigen"
+  chip_label_phone: "Legende anzeigen"
   close: "Einführung schliessen"
   legend_close: "Legende schliessen"
 

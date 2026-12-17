@@ -86,13 +86,18 @@ $home-welcome-hint-reserve: 64px;
   }
 }
 
-// The header row: the search results pane's (_search-results.scss).
+// The header row: the search results pane's (.search-results-header), in
+// rem so its pixels match although the card's text is a little smaller: 1rem
+// above it, the label centred in a 40px row, 0.6rem down to the rule. The X
+// centres on the row above that bottom padding, so the label's optical
+// centre (between its cap height and x-height) is level with the X's.
 .home-welcome-head {
   position: relative;
   display: flex;
   align-items: center;
   min-height: 40px;
-  padding: 0 2.75rem 0.45em 0;
+  margin-top: 1rem;
+  padding: 0 2.75rem 0.6rem 0;
   border-bottom: 1px solid $secondary-blue;
 }
 
@@ -109,7 +114,7 @@ $home-welcome-hint-reserve: 64px;
 // The details pane's X, as a button (.search-results-close).
 .home-welcome-close {
   position: absolute;
-  top: calc(50% + 0.1em);
+  top: calc(50% - 0.3rem);
   right: -0.6rem;
   transform: translateY(-50%);
   display: inline-flex;
@@ -357,8 +362,10 @@ $home-welcome-hint-reserve: 64px;
 }
 
 @media (max-width: $home-welcome-sheet-max-width) {
+  // Still 440px at most (the map less 20px on a phone): on a wide, short
+  // window (200% zoom of 1440x900) a full-width card would run into the
+  // bottom-right controls.
   .home-welcome {
-    width: calc(100vw - 20px);
     padding: 0 1rem 1rem;
     font-size: 0.94rem;
   }

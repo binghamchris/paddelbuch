@@ -12,14 +12,21 @@
  * - Focus: page load leaves focus alone; Tab reaches the card after the
  *   search box and before the markers-in-view list; "Zur Karte" focuses the
  *   map (with its keyboard ring), "Einstiegsort suchen" the search box,
- *   Escape in the card the map; the chip brings the whole card back with
- *   focus on its X (accessible name "Einführung und Legende anzeigen"), and
- *   Escape returns focus to the chip.
+ *   Escape in the card the map; from 768 px the chip brings the whole card
+ *   back with focus on its X (accessible name "Einführung und Legende
+ *   anzeigen"), and Escape returns focus to the chip.
  * - The filter panel closes the card and hides the chip while it is open.
- * - Phones: the short card (from the chip too), "Legende anzeigen" opens the
- *   legend as a bottom sheet exactly as tall as the search results pane on
- *   phones; its title row stays put and the legend below it scrolls (at
- *   390x844 it has to), by keyboard too.
+ * - Phones: the short card; its "Legende anzeigen" and the chip (named
+ *   "Legende anzeigen") open the legend as a bottom sheet exactly as tall as
+ *   the search results pane on phones; its title row stays put and the
+ *   legend below it scrolls (at 390x844 it has to), by keyboard too. A
+ *   window resized across 768 px: the chip's name and what it opens follow.
+ * - Header row: the title's optical centre (between cap height and
+ *   x-height) within 1.5 px of the X's centre, and as far below the card's
+ *   top edge as the search results pane's header text is below the pane's,
+ *   desktop and phone, de and en.
+ * - Tips: Swiss Canoe Öko Tip first (DOM, desktop grid, phone sheet); on
+ *   desktop in the first column, on one line, in de and en.
  * - Legend spacing, desktop grid and phone sheet: the icons of one column
  *   share a centre line, vertically adjacent icons are at least 4 px apart
  *   and the rows at most 8 px, and each label's first line is centred on
@@ -96,6 +103,56 @@ async function legendGeometry(page) {
   });
 }
 
+// The header row: where the label's optical centre (the middle between the
+// centres of its cap height and its x-height, from the font's own glyph
+// metrics) sits against the X icon's centre, and how far the label's cap
+// top is below the top inner edge of its pane.
+async function headGeometry(page, labelSel, xSel, paneSel) {
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate(([labelSel, xSel, paneSel]) => {
+    const label = document.querySelector(labelSel);
+    const probe = document.createElement('span');
+    probe.style.display = 'inline-block';
+    probe.style.height = '0';
+    label.appendChild(probe);
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    const cs = getComputedStyle(label);
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    const cap = ctx.measureText('H').actualBoundingBoxAscent;
+    const xh = ctx.measureText('x').actualBoundingBoxAscent;
+    const x = document.querySelector(xSel).getBoundingClientRect();
+    const pane = document.querySelector(paneSel);
+    const top = pane.getBoundingClientRect().top + parseFloat(getComputedStyle(pane).borderTopWidth);
+    return { offset: (baseline - cap / 2 + baseline - xh / 2) / 2 - (x.top + x.bottom) / 2, capTop: baseline - cap - top };
+  }, [labelSel, xSel, paneSel]);
+}
+
+// The search results pane shown for a moment with a count, to measure its
+// header, then put back.
+async function searchHeadGeometry(page) {
+  await page.evaluate(() => {
+    const pane = document.getElementById('search-results-pane');
+    pane.hidden = false;
+    pane.classList.remove('is-suspended');
+    document.getElementById('search-results-count').textContent = '3 Ergebnisse';
+  });
+  const g = await headGeometry(page, '#search-results-count', '.search-results-close svg', '#search-results-pane');
+  await page.evaluate(() => {
+    document.getElementById('search-results-pane').hidden = true;
+    document.getElementById('search-results-count').textContent = '';
+  });
+  return g;
+}
+
+async function expectHeadAligned(page) {
+  const g = await headGeometry(page, '#home-welcome .home-welcome-head [data-hw-intro]', '#home-welcome .home-welcome-close svg', '#home-welcome');
+  expect(Math.abs(g.offset)).toBeLessThanOrEqual(1.5);
+  const ref = await searchHeadGeometry(page);
+  expect(Math.abs(g.capTop - ref.capTop)).toBeLessThanOrEqual(1.5);
+}
+
 async function axe(page) {
   await page.addScriptTag({ path: AXE });
   const v = await page.evaluate(async () => {
@@ -124,14 +181,14 @@ test.describe('desktop (1440x900)', () => {
       visible: li.getBoundingClientRect().height > 0
     })));
     expect(rows.map(r => r.text)).toEqual(['Ein- und Ausstieg', 'Nur Einstieg', 'Nur Ausstieg', 'Rasthalte',
-      'Notauswasserungsstelle', 'Swiss Canoe Tip', 'Swiss Canoe \u00d6ko Tip', 'Gew\u00e4sserereignis']);
+      'Notauswasserungsstelle', 'Swiss Canoe \u00d6ko Tip', 'Swiss Canoe Tip', 'Gew\u00e4sserereignis']);
     expect(rows.every(r => r.visible)).toBe(true);
     // The same images the map's markers are drawn with.
     const markerImgs = await page.evaluate(() => {
       const s = window.PaddelbuchMarkerStyles;
       return ['einstieg-ausstieg', 'nur-einstieg', 'nur-ausstieg', 'rasthalte', 'notauswasserungsstelle']
         .map(t => s.getSpotIcon(t, false).options.iconUrl)
-        .concat(['swiss-canoe-tip', 'swiss-canoe-eco-tip'].map(t => s.TIP_MODIFIER_CONFIG[t].glyphUrl))
+        .concat(['swiss-canoe-eco-tip', 'swiss-canoe-tip'].map(t => s.TIP_MODIFIER_CONFIG[t].glyphUrl))
         .concat([s.getEventNoticeIcon().options.iconUrl]);
     });
     expect(rows.map(r => r.src)).toEqual(markerImgs);
@@ -169,7 +226,7 @@ test.describe('desktop (1440x900)', () => {
     await expect(card(page).locator('.home-welcome-body:visible')).toHaveText(
       'Each pin is a place where you can get your paddle craft on or off the water. Select a pin to find out more.');
     await expect(card(page).locator('.home-welcome-list li')).toHaveText(['Entry & Exit', 'Entry Only', 'Exit Only', 'Rest Stop',
-      'Emergency Landing', 'Swiss Canoe Tip', 'Swiss Canoe Eco Tip', 'Waterway Event Notice']);
+      'Emergency Landing', 'Swiss Canoe Eco Tip', 'Swiss Canoe Tip', 'Waterway Event Notice']);
     await expect(card(page).locator('.home-welcome-actions .btn:visible')).toHaveText(['Explore the map', 'Search spots']);
     await expect(card(page).locator('.home-welcome-close')).toHaveAttribute('aria-label', 'Close introduction');
     await card(page).locator('.home-welcome-close').click();
@@ -190,6 +247,35 @@ test.describe('desktop (1440x900)', () => {
       expect(g.maxRowGap).toBeLessThanOrEqual(8);
       expect(g.centreSpread).toBeLessThanOrEqual(0.5);
       expect(g.lineOffset).toBeLessThanOrEqual(1);
+    });
+  }
+
+  for (const url of ['/', '/en/']) {
+    test(`header (${url}): the title level with the X, and as far from the top edge as the search results header`, async ({ page }) => {
+      await openHome(page, url);
+      await expect(card(page)).toBeVisible();
+      await expectHeadAligned(page);
+    });
+
+    test(`tips (${url}): the eco tip first, in the first (wider) column, on one line`, async ({ page }) => {
+      await openHome(page, url);
+      await expect(card(page)).toBeVisible();
+      const t = await page.evaluate(() => {
+        const left = sel => Math.round(document.querySelector(sel).getBoundingClientRect().left);
+        const label = document.querySelector('#home-welcome [data-legend-tip="swiss-canoe-eco-tip"] > span + span');
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top)));
+        return { order: [...document.querySelectorAll('#home-welcome .home-welcome-list-tips li')].map(li => li.getAttribute('data-legend-tip')),
+          eco: left('#home-welcome [data-legend-tip="swiss-canoe-eco-tip"]'), tip: left('#home-welcome [data-legend-tip="swiss-canoe-tip"]'),
+          firstColumn: left('#home-welcome [data-spot-type="einstieg-ausstieg"]'), lines: lines.size,
+          cardWidth: document.getElementById('home-welcome').getBoundingClientRect().width };
+      });
+      expect(t.cardWidth).toBe(440);
+      expect(t.order).toEqual(['swiss-canoe-eco-tip', 'swiss-canoe-tip']);
+      expect(t.eco).toBe(t.firstColumn);
+      expect(t.tip).toBeGreaterThan(t.eco);
+      expect(t.lines).toBe(1);
     });
   }
 
@@ -417,24 +503,64 @@ test.describe('phone (390x844)', () => {
     await expect(card(page)).toBeHidden();
     expect(await focused(page, '.home-welcome-chip')).toBe(true);
 
-    // The chip: the same short phone card again, focus on its X; from there
-    // "Legende anzeigen" opens the sheet as before.
+    // The chip, named for what it opens here: the legend sheet itself, the
+    // same sheet, focus on its X; the X returns focus to the chip.
+    await expect(chip(page)).toHaveText('Legende');
+    await expect(chip(page)).toHaveAttribute('aria-label', 'Legende anzeigen');
     await chip(page).click();
-    await expect(card(page)).toHaveAttribute('data-mode', 'intro');
-    await expect(card(page).locator('.home-welcome-body:visible')).toHaveText(
-      'Jeder Pin ist ein Ort, um mit dem Paddelboot ein- oder auszusteigen. Tippen Sie auf einen Pin, um mehr zu erfahren.');
-    await expect(card(page).locator('.home-welcome-legend')).toBeHidden();
-    await expect(card(page).locator('.home-welcome-actions .btn:visible')).toHaveText(['Zur Karte', 'Legende anzeigen']);
-    expect(await focused(page, '.home-welcome-close')).toBe(true);
-    const again = await card(page).boundingBox();
-    expect(again).toEqual(box);
-    await page.locator('.home-welcome-show-legend').click();
     await expect(card(page)).toHaveAttribute('data-mode', 'legend');
+    await expect(card(page).locator('.home-welcome-body')).toHaveCount(2);
+    await expect(card(page).locator('.home-welcome-body:visible')).toHaveCount(0);
+    expect(await card(page).boundingBox()).toEqual(sheet);
     expect(await focused(page, '.home-welcome-close')).toBe(true);
+    await expect(card(page).locator('.home-welcome-list-tips li')).toHaveText(['Swiss Canoe \u00d6ko Tip', 'Swiss Canoe Tip']);
+    expect(await axe(page)).toEqual([]);
     await page.locator('.home-welcome-close').click();
     await expect(card(page)).toBeHidden();
     expect(await focused(page, '.home-welcome-chip')).toBe(true);
   });
+
+  for (const url of ['/', '/en/']) {
+    test(`header (${url}): the title level with the X, and as far from the top edge as the search results header`, async ({ page }) => {
+      await openHome(page, url);
+      await expect(card(page)).toBeVisible();
+      await expectHeadAligned(page);
+    });
+  }
+
+  test('English: the chip opens the legend sheet, named "Show legend"; the eco tip first', async ({ page }) => {
+    await page.addInitScript(key => sessionStorage.setItem(key, '1'), KEY);
+    await openHome(page, '/en/');
+    await expect(chip(page)).toHaveText('Legend');
+    await expect(chip(page)).toHaveAttribute('aria-label', 'Show legend');
+    await chip(page).click();
+    await expect(card(page)).toHaveAttribute('data-mode', 'legend');
+    await expect(card(page).locator('.home-welcome-list-tips li')).toHaveText(['Swiss Canoe Eco Tip', 'Swiss Canoe Tip']);
+    await page.keyboard.press('Escape');
+    expect(await focused(page, '.home-welcome-chip')).toBe(true);
+  });
+});
+
+// A window resized across 768 px: the chip's name changes with it, and the
+// width at the click decides whether it opens the card or the sheet.
+test('resize across the breakpoint: the chip follows the current width', async ({ page, context }) => {
+  await serveSite(context);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.addInitScript(key => sessionStorage.setItem(key, '1'), KEY);
+  await openHome(page);
+  await expect(chip(page)).toHaveAttribute('aria-label', 'Einf\u00fchrung und Legende anzeigen');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(chip(page)).toHaveAttribute('aria-label', 'Legende anzeigen');
+  await chip(page).click();
+  await expect(card(page)).toHaveAttribute('data-mode', 'legend');
+  await page.keyboard.press('Escape');
+  expect(await focused(page, '.home-welcome-chip')).toBe(true);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(chip(page)).toHaveAttribute('aria-label', 'Einf\u00fchrung und Legende anzeigen');
+  await chip(page).click();
+  await expect(card(page)).toHaveAttribute('data-mode', 'intro');
+  await expect(page.locator('#home-welcome-title')).toBeVisible();
+  expect(await focused(page, '.home-welcome-close')).toBe(true);
 });
 
 // The owner's requirement: the card changes nothing about where the search
