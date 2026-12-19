@@ -252,7 +252,7 @@
       }
       html += '<div class="statistics-legend-item">';
       html += '<span class="' + swatchClass + '"></span>';
-      html += '<span>' + escapeHtml(seg.name) + chartText.legendCount(String(seg.count)) + '</span>';
+      html += '<span>' + escapeHtml(seg.name) + ':' + chartText.legendCount(String(seg.count)) + '</span>';
       html += '</div>';
     }
     html += '</div>';
@@ -297,7 +297,7 @@
     html += '<div class="statistics-figure-value">' + escapeHtml(String(total)) + '</div>';
     html += '</div>';
     var label = chartText.summary(title, String(total), segments.map(function(seg) {
-      return { name: seg.name, text: String(seg.count) };
+      return { name: seg.name + ':', text: String(seg.count) };
     }));
     html += renderStackedBar(segments, section, label);
     html += '</div>';

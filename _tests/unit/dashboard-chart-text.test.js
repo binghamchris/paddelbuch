@@ -210,9 +210,9 @@ describe('Statistics tab', () => {
     activate();
     const texts = legendTexts('.statistics-legend-item');
     expect(texts).toEqual(expect.arrayContaining([
-      'Ein- und Ausstieg 447', 'Ort ohne Zutritt 104', 'Nur Ausstieg 0',
-      'Unbekannt 52', 'Portage-Route verfügbar 18', 'Keine Portage-Route verfügbar 4',
-      'Schilfgebiet 304', 'Teleskizone 2', 'Wasserskizone 1'
+      'Ein- und Ausstieg: 447', 'Ort ohne Zutritt: 104', 'Nur Ausstieg: 0',
+      'Unbekannt: 52', 'Portage-Route verfügbar: 18', 'Keine Portage-Route verfügbar: 4',
+      'Schilfgebiet: 304', 'Teleskizone: 2', 'Wasserskizone: 1'
     ]));
     document.querySelectorAll('.statistics-legend-item').forEach((el) => {
       expect(el.querySelector('.dashboard-legend-count')).not.toBeNull();
@@ -226,9 +226,9 @@ describe('Statistics tab', () => {
     canvases.forEach((c) => expect(c.getAttribute('role')).toBe('img'));
     const byId = {};
     canvases.forEach((c) => { byId[c.getAttribute('data-chart-section')] = c.getAttribute('aria-label'); });
-    expect(byId.spots).toBe('Einstiegsorte, 738 insgesamt: Ein- und Ausstieg 447, Ort ohne Zutritt 104, Nur Ausstieg 0');
-    expect(byId.obstacles).toBe('Hindernisse, 74 insgesamt: Unbekannt 52, Portage-Route verfügbar 18, Keine Portage-Route verfügbar 4');
-    expect(byId['protected-areas']).toBe('Schutzgebiete, 693 insgesamt: Schilfgebiet 304, Teleskizone 2, Wasserskizone 1');
+    expect(byId.spots).toBe('Einstiegsorte, 738 insgesamt: Ein- und Ausstieg: 447, Ort ohne Zutritt: 104, Nur Ausstieg: 0');
+    expect(byId.obstacles).toBe('Hindernisse, 74 insgesamt: Unbekannt: 52, Portage-Route verfügbar: 18, Keine Portage-Route verfügbar: 4');
+    expect(byId['protected-areas']).toBe('Schutzgebiete, 693 insgesamt: Schilfgebiet: 304, Teleskizone: 2, Wasserskizone: 1');
   });
 
   test('the charts use the shared tooltip', () => {

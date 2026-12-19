@@ -161,6 +161,12 @@ for (const L of LOCALES) {
         for (const c of tab.canvases) {
           expect(c.role).toBe('img');
         }
+        // Statistics (tab 0): the colon sits right after each label, once.
+        if (i === 0) {
+          for (const item of tab.legend) {
+            expect(item.text, 'colon after the label').toMatch(/^[^:]+: \d+$/);
+          }
+        }
         // Every legend entry appears in a chart name, word for word.
         const names = tab.canvases.map(c => c.name).join(' | ');
         for (const item of tab.legend) {
