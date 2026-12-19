@@ -19,6 +19,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const IDS = ['statistics', 'spot-freshness', 'freshness', 'coverage', 'obstacle-portage'];
+const HASH = { statistics: 'statistiken', 'spot-freshness': 'einstiegsort-aktualitaet', freshness: 'gewaesseraktualitaet', coverage: 'gewaesserabdeckung', 'obstacle-portage': 'hindernis-portage' };
 let listeners;
 
 function setup(hash, lang) {
@@ -36,7 +37,7 @@ function setup(hash, lang) {
     '<div id="dashboard-panel"><h2 id="dashboard-title"></h2><div id="dashboard-legend"></div>' +
     '<div id="dashboard-map" hidden></div><div id="dashboard-content"></div></div>';
   window.PaddelbuchDashboardRegistry = IDS.map((id, i) => ({
-    id, getName: () => id, usesMap: i > 0, activate: jest.fn(), deactivate: jest.fn()
+    id, hash: HASH[id], getName: () => id, usesMap: i > 0, activate: jest.fn(), deactivate: jest.fn()
   }));
   window.PaddelbuchDashboardMap = { getMap: () => ({ invalidateSize: jest.fn() }) };
   window.PaddelbuchTinylyticsBeacon = { dispatch: jest.fn() };
@@ -72,17 +73,19 @@ describe('language links follow the dashboard tab', () => {
   });
 
   test('a tab hash on load is carried (de -> en)', () => {
-    setup('#coverage');
-    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#coverage');
+    setup('#gewaesserabdeckung');
+    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#gewaesserabdeckung');
   });
 
   test('a tab hash on load is carried (en -> de)', () => {
-    setup('#obstacle-portage', 'en');
-    expect(switchLink().getAttribute('href')).toBe('/offene-daten/datenqualitaet/#obstacle-portage');
+    setup('#hindernis-portage', 'en');
+    expect(switchLink().getAttribute('href')).toBe('/offene-daten/datenqualitaet/#hindernis-portage');
   });
 
-  test('an invalid hash on load adds nothing', () => {
-    setup('#Coverage');
+  test('an invalid hash on load adds nothing (also the old English ids)', () => {
+    setup('#coverage');
+    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/');
+    setup('#Gewaesserabdeckung');
     expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/');
     setup('#nope');
     expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/');
@@ -91,15 +94,15 @@ describe('language links follow the dashboard tab', () => {
   test('a tab switch (replaceState, no hashchange) updates the link; switching back to Statistics keeps its id', () => {
     setup('');
     document.getElementById('dashboard-tab-freshness').click();
-    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#freshness');
+    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#gewaesseraktualitaet');
     document.getElementById('dashboard-tab-statistics').click();
-    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#statistics');
+    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#statistiken');
   });
 
   test('hashchange: a valid id is carried, an empty or unknown hash removes it', () => {
-    setup('#coverage');
-    hashTo('#spot-freshness');
-    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#spot-freshness');
+    setup('#gewaesserabdeckung');
+    hashTo('#einstiegsort-aktualitaet');
+    expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/#einstiegsort-aktualitaet');
     hashTo('#somewhere');
     expect(switchLink().getAttribute('href')).toBe('/en/offene-daten/datenqualitaet/');
     hashTo('');
@@ -107,7 +110,7 @@ describe('language links follow the dashboard tab', () => {
   });
 
   test('the analytics attributes and the current-language link stay as they are', () => {
-    setup('#coverage');
+    setup('#gewaesserabdeckung');
     document.getElementById('dashboard-tab-freshness').click();
     expect(switchLink().getAttribute('data-tinylytics-event')).toBe('language.switch');
     expect(switchLink().getAttribute('data-tinylytics-event-value')).toBe('en');

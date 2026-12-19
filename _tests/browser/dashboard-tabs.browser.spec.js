@@ -7,7 +7,7 @@
  *   Right (wrapping), Home and End move focus without selecting, Enter and
  *   Space select and keep focus on the tab, the visible focus ring is drawn,
  *   Tab then goes to the panel and on into the map;
- * - the URL hash: #coverage opens that tab, a switch writes the hash without
+ * - the URL hash: #gewaesserabdeckung opens that tab, a switch writes the hash without
  *   a history entry, reload and Back from another page come back to it,
  *   hashchange selects, an unknown hash opens Statistics;
  * - analytics: what Tinylytics would count (a click on an element carrying
@@ -159,16 +159,16 @@ for (const L of LOCALES) {
     });
 
     test('URL hash: deep link, replaceState, reload, Back from another page, hashchange', async ({ page }) => {
-      await open(page, URL_ + '#coverage');
+      await open(page, URL_ + '#gewaesserabdeckung');
       expect(await selected(page)).toEqual(['coverage']);
       await expect(page.locator('#dashboard-map')).toBeVisible();
       expect(await events(page)).toEqual([]);
 
       const len = await page.evaluate(() => history.length);
       await page.locator('#dashboard-tab-freshness').click();
-      expect(new URL(page.url()).hash).toBe('#freshness');
+      expect(new URL(page.url()).hash).toBe('#gewaesseraktualitaet');
       await page.locator('#dashboard-tab-statistics').click();
-      expect(new URL(page.url()).hash).toBe('#statistics');
+      expect(new URL(page.url()).hash).toBe('#statistiken');
       await page.locator('#dashboard-tab-obstacle-portage').click();
       expect(await page.evaluate(() => history.length)).toBe(len);
       expect(await events(page)).toEqual([
@@ -184,11 +184,11 @@ for (const L of LOCALES) {
       await page.goto(ORIGIN + L.prefix + '/offene-daten/api/', { waitUntil: 'load' });
       await page.goBack({ waitUntil: 'load' });
       await page.waitForSelector('[role="tab"]');
-      expect(new URL(page.url()).hash).toBe('#obstacle-portage');
+      expect(new URL(page.url()).hash).toBe('#hindernis-portage');
       expect(await selected(page)).toEqual(['obstacle-portage']);
 
       // hashchange (an edited URL or an in-page link) selects without an event.
-      await page.evaluate(() => { window.__tl = []; location.hash = '#spot-freshness'; });
+      await page.evaluate(() => { window.__tl = []; location.hash = '#einstiegsort-aktualitaet'; });
       await expect.poll(() => selected(page)).toEqual(['spot-freshness']);
       await page.evaluate(() => { location.hash = '#nowhere'; });
       await page.waitForTimeout(100);
@@ -199,9 +199,12 @@ for (const L of LOCALES) {
     });
 
     test('an unknown hash opens Statistics and stays as it is', async ({ page }) => {
-      await open(page, URL_ + '#Coverage');
+      await open(page, URL_ + '#Gewaesserabdeckung');
       expect(await selected(page)).toEqual(['statistics']);
-      expect(new URL(page.url()).hash).toBe('#Coverage');
+      expect(new URL(page.url()).hash).toBe('#Gewaesserabdeckung');
+      // The English ids from before the German ids are unknown too.
+      await open(page, URL_ + '#coverage');
+      expect(await selected(page)).toEqual(['statistics']);
     });
 
     test('clicking the selected tab sends nothing and writes no hash', async ({ page }) => {
@@ -214,10 +217,10 @@ for (const L of LOCALES) {
     });
 
     test('no cookies and no web storage', async ({ page, context }) => {
-      await open(page, URL_ + '#freshness');
+      await open(page, URL_ + '#gewaesseraktualitaet');
       await page.locator('#dashboard-tab-coverage').click();
       await page.locator('#dashboard-tab-coverage').press('End');
-      await page.evaluate(() => { location.hash = '#statistics'; });
+      await page.evaluate(() => { location.hash = '#statistiken'; });
       await page.reload({ waitUntil: 'load' });
       await page.waitForSelector('[role="tab"]');
       expect(await context.cookies()).toEqual([]);
@@ -237,7 +240,7 @@ for (const L of LOCALES) {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     await serveSite(context);
     const page = await context.newPage();
-    await page.goto(ORIGIN + URL_ + '#coverage', { waitUntil: 'load' });
+    await page.goto(ORIGIN + URL_ + '#gewaesserabdeckung', { waitUntil: 'load' });
     // Only the invisible placeholder row that holds the tab list's space (WP5, N10).
     await expect(page.locator('#dashboard-switcher .dashboard-switcher-placeholder')).toBeHidden();
     await expect(page.locator('#dashboard-switcher button')).toHaveCount(0);

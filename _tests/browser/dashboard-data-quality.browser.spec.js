@@ -271,10 +271,12 @@ test.describe('language switch keeps the dashboard tab', () => {
       await expect(switchLink(page)).toHaveAttribute('href', `${prefixTo}/offene-daten/datenqualitaet/`);
       await selectTab(page, 3);
       const id = (await selectedId(page))[0];
-      await expect(switchLink(page)).toHaveAttribute('href', `${prefixTo}/offene-daten/datenqualitaet/#${id}`);
+      const hash = new URL(page.url()).hash.slice(1);
+      expect(hash).toBe('gewaesserabdeckung');
+      await expect(switchLink(page)).toHaveAttribute('href', `${prefixTo}/offene-daten/datenqualitaet/#${hash}`);
       await page.locator('#nav-dropdown-lang').click();
       await switchLink(page).click();
-      await page.waitForURL(`**${prefixTo}/offene-daten/datenqualitaet/#${id}`);
+      await page.waitForURL(`**${prefixTo}/offene-daten/datenqualitaet/#${hash}`);
       await page.waitForSelector('[role="tab"]');
       expect(await page.evaluate(() => document.documentElement.lang)).toBe(to);
       expect(await selectedId(page)).toEqual([id]);
@@ -285,7 +287,7 @@ test.describe('language switch keeps the dashboard tab', () => {
   test('an unknown hash adds nothing; other pages never carry a hash', async ({ page }) => {
     await open(page, '/offene-daten/datenqualitaet/#nope');
     await expect(switchLink(page)).toHaveAttribute('href', '/en/offene-daten/datenqualitaet/');
-    await page.goto(ORIGIN + '/einstiegsorte/bootsrampe-speck/#' + 'coverage', { waitUntil: 'load' });
+    await page.goto(ORIGIN + '/einstiegsorte/bootsrampe-speck/#gewaesserabdeckung', { waitUntil: 'load' });
     await expect(switchLink(page)).toHaveAttribute('href', '/en/einstiegsorte/bootsrampe-speck/');
   });
 });

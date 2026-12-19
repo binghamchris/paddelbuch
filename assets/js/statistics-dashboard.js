@@ -388,6 +388,11 @@
   var module = {
     id: 'statistics',
 
+    // The tab's id in the URL hash: German, like every URL segment of the
+    // site, the same in both languages (owner ruling, 19 Dec 2026). The id
+    // above stays the analytics value and the DOM and CSS hook.
+    hash: 'statistiken',
+
     getName: function() {
       return strings.name;
     },

@@ -211,7 +211,7 @@ test('tab order, case 2: on a detail page the spots list follows the filter butt
 
 test('tab order, case 3: on the dashboard map the spots list is the first stop in the map', async ({ page }) => {
   // A map tab: on Statistics, the default, the map box is hidden (WP5).
-  await page.goto(ORIGIN + '/offene-daten/datenqualitaet/#obstacle-portage', { waitUntil: 'load' });
+  await page.goto(ORIGIN + '/offene-daten/datenqualitaet/#hindernis-portage', { waitUntil: 'load' });
   await page.waitForSelector('#dashboard-map .markers-in-view-toggle', { state: 'attached' });
   const firstInMap = await page.evaluate(() => {
     const sel = 'a[href], button, input, select, textarea, [tabindex]';

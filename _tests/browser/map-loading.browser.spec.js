@@ -108,7 +108,7 @@ test('data quality page: a map tab in the hash shows the map box with its notice
   await serveWithHold(context, rel => (/dashboard|chart\.umd|map-loading|map-a11y|markers-in-view/.test(rel) ? scripts.promise : null));
   // Hold the basemap style so the notice stays up while we look.
   await context.route('https://tiles.openfreemap.org/**', async route => { await tiles.promise; await route.fulfill({ status: 204, body: '' }); });
-  await page.goto(ORIGIN + '/offene-daten/datenqualitaet/#coverage', { waitUntil: 'commit' });
+  await page.goto(ORIGIN + '/offene-daten/datenqualitaet/#gewaesserabdeckung', { waitUntil: 'commit' });
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.locator('#dashboard-map')).toBeHidden();
   scripts.open();

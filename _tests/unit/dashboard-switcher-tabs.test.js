@@ -22,6 +22,9 @@ const fs = require('fs');
 const path = require('path');
 
 const IDS = ['statistics', 'spot-freshness', 'freshness', 'coverage', 'obstacle-portage'];
+// The German hash ids of the real modules (owner ruling, 19 Dec 2026); the
+// module ids stay the analytics values and DOM ids.
+const HASH = { statistics: 'statistiken', 'spot-freshness': 'einstiegsort-aktualitaet', freshness: 'gewaesseraktualitaet', coverage: 'gewaesserabdeckung', 'obstacle-portage': 'hindernis-portage' };
 
 let dashboards;
 let dispatch;
@@ -30,6 +33,7 @@ let listeners;
 function fake(id, usesMap) {
   return {
     id: id,
+    hash: HASH[id],
     getName: jest.fn(() => 'Name ' + id),
     usesMap: usesMap,
     activate: jest.fn(),
@@ -230,14 +234,14 @@ describe('keyboard (manual activation)', () => {
 });
 
 describe('selected tab in the URL hash', () => {
-  test.each(IDS)('#%s on load selects that tab and activates only that dashboard', (id) => {
-    setup('#' + id);
+  test.each(IDS)('the hash of %s on load selects that tab and activates only that dashboard', (id) => {
+    setup('#' + HASH[id]);
     expect(selectedIds()).toEqual([id]);
     dashboards.forEach(d => expect(d.activate).toHaveBeenCalledTimes(d.id === id ? 1 : 0));
-    expect(window.location.hash).toBe('#' + id);
+    expect(window.location.hash).toBe('#' + HASH[id]);
   });
 
-  test.each(['', '#', '#nope', '#Coverage', '#dashboard-map', '#coverage/x'])(
+  test.each(['', '#', '#nope', '#Gewaesserabdeckung', '#coverage', '#statistics', '#dashboard-map', '#gewaesserabdeckung/x'])(
     'hash "%s" on load selects the first dashboard and is left as it is', (hash) => {
       setup(hash);
       expect(selectedIds()).toEqual(['statistics']);
@@ -250,10 +254,10 @@ describe('selected tab in the URL hash', () => {
     const replace = jest.spyOn(window.history, 'replaceState');
     const push = jest.spyOn(window.history, 'pushState');
     tab('coverage').click();
-    expect(window.location.hash).toBe('#coverage');
+    expect(window.location.hash).toBe('#gewaesserabdeckung');
     expect(window.location.pathname).toBe('/offene-daten/datenqualitaet/');
     tab('statistics').click();
-    expect(window.location.hash).toBe('#statistics');
+    expect(window.location.hash).toBe('#statistiken');
     expect(replace).toHaveBeenCalledTimes(2);
     expect(push).not.toHaveBeenCalled();
     expect(window.history.length).toBe(before);
@@ -265,7 +269,7 @@ describe('selected tab in the URL hash', () => {
     window.history.replaceState(null, '', '/offene-daten/datenqualitaet/?x=1');
     tab('freshness').click();
     expect(window.location.search).toBe('?x=1');
-    expect(window.location.hash).toBe('#freshness');
+    expect(window.location.hash).toBe('#gewaesseraktualitaet');
   });
 
   test('clicking the selected tab writes nothing', () => {
@@ -280,7 +284,7 @@ describe('selected tab in the URL hash', () => {
     setup();
     tab('statistics').focus();
     const replace = jest.spyOn(window.history, 'replaceState');
-    window.history.replaceState(null, '', window.location.pathname + '#obstacle-portage');
+    window.history.replaceState(null, '', window.location.pathname + '#hindernis-portage');
     replace.mockClear();
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(selectedIds()).toEqual(['obstacle-portage']);
@@ -291,13 +295,13 @@ describe('selected tab in the URL hash', () => {
   });
 
   test('hashchange to an empty hash selects the first dashboard', () => {
-    setup('#coverage');
+    setup('#gewaesserabdeckung');
     setHashAndFire('');
     expect(selectedIds()).toEqual(['statistics']);
   });
 
   test('hashchange to an unknown hash changes nothing', () => {
-    setup('#coverage');
+    setup('#gewaesserabdeckung');
     setHashAndFire('#somewhere');
     expect(selectedIds()).toEqual(['coverage']);
     expect(dashboards[3].deactivate).not.toHaveBeenCalled();
@@ -306,19 +310,19 @@ describe('selected tab in the URL hash', () => {
 
 describe('analytics: dashboard.switch once per user switch only', () => {
   test('no event for the selection from the hash on load', () => {
-    setup('#coverage');
+    setup('#gewaesserabdeckung');
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   test('no event for a hashchange restore', () => {
     setup();
-    setHashAndFire('#freshness');
+    setHashAndFire('#gewaesseraktualitaet');
     setHashAndFire('');
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   test('one event per click that switches, none for the selected tab', () => {
-    setup('#coverage');
+    setup('#gewaesserabdeckung');
     tab('coverage').click();
     tab('freshness').click();
     tab('freshness').click();
@@ -350,11 +354,11 @@ describe('privacy', () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     const setItem = jest.spyOn(Storage.prototype, 'setItem');
-    setup('#freshness');
+    setup('#gewaesseraktualitaet');
     tab('coverage').click();
     tab('statistics').focus();
     key(tab('statistics'), 'End');
-    setHashAndFire('#spot-freshness');
+    setHashAndFire('#einstiegsort-aktualitaet');
     expect(document.cookie).toBe('');
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);

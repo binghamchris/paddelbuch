@@ -26,12 +26,16 @@
  *
  * Selected tab in the URL hash (owner ruling 19 Dec 2026: a dashboard tab
  * reveals nothing about the visitor):
- *   - On load, a hash naming a registered dashboard id (#statistics,
- *     #spot-freshness, #freshness, #coverage, #obstacle-portage) selects
- *     that tab; any other hash, or none, selects the first dashboard.
+ *   - The hash ids are German, like every URL segment of the site, and the
+ *     same in both languages: each dashboard's `hash` (#statistiken,
+ *     #einstiegsort-aktualitaet, #gewaesseraktualitaet, #gewaesserabdeckung,
+ *     #hindernis-portage). The module `id` stays the analytics value and
+ *     the DOM id (dashboard-tab-<id>); a dashboard without `hash` uses its id.
+ *   - On load, a hash naming a dashboard selects that tab; any other hash,
+ *     or none, selects the first dashboard.
  *   - A user switch writes the hash with history.replaceState (no history
  *     entry; no hashchange event).
- *   - hashchange: a valid id selects that tab, an empty hash the first
+ *   - hashchange: a valid hash selects that tab, an empty hash the first
  *     dashboard; any other hash is left alone (it may be a plain anchor).
  *   - Nothing else goes in the URL; nothing is written to cookies or storage.
  *   - The header's language links follow the hash (syncLanguageLinks), so
@@ -76,6 +80,21 @@
   function findDashboard(dashboardId) {
     for (var i = 0; i < registry.length; i++) {
       if (registry[i].id === dashboardId) {
+        return registry[i];
+      }
+    }
+    return null;
+  }
+
+  /** The dashboard's id in the URL hash. */
+  function hashOf(dashboard) {
+    return dashboard.hash || dashboard.id;
+  }
+
+  /** The dashboard whose hash id is `hash`, or null. */
+  function findByHash(hash) {
+    for (var i = 0; i < registry.length; i++) {
+      if (hashOf(registry[i]) === hash) {
         return registry[i];
       }
     }
@@ -212,18 +231,20 @@
   }
 
   /**
-   * Puts the dashboard id in the URL hash without adding a history entry.
+   * Puts the dashboard's hash id in the URL hash without adding a history
+   * entry.
    *
    * @param {string} dashboardId
    */
   function writeHash(dashboardId) {
     var history = global.history;
     var location = global.location;
-    if (!history || typeof history.replaceState !== 'function' || !location) {
+    var dashboard = findDashboard(dashboardId);
+    if (!dashboard || !history || typeof history.replaceState !== 'function' || !location) {
       return;
     }
     try {
-      history.replaceState(history.state, '', location.pathname + location.search + '#' + dashboardId);
+      history.replaceState(history.state, '', location.pathname + location.search + '#' + hashOf(dashboard));
     } catch (e) {
       // Some sandboxed contexts refuse replaceState; the switch itself worked.
     }
@@ -231,16 +252,17 @@
 
   /**
    * Sets the hash of the header's language links (`language.switch`) to the
-   * URL hash when it names a dashboard, and removes it otherwise. The tab
-   * ids are the same in both languages, so the page in the other language
-   * opens the same tab. Their analytics attributes stay as they are.
+   * URL hash when it names a dashboard (findByHash, the same check as on
+   * load), and removes it otherwise. The hash ids are the same in both
+   * languages, so the page in the other language opens the same tab. Their
+   * analytics attributes stay as they are.
    */
   function syncLanguageLinks() {
     var links = document.querySelectorAll('a[hreflang][data-tinylytics-event="language.switch"]');
-    var dashboard = findDashboard(hashId());
+    var dashboard = findByHash(hashId());
     for (var i = 0; i < links.length; i++) {
       var base = (links[i].getAttribute('href') || '').split('#')[0];
-      links[i].setAttribute('href', dashboard ? base + '#' + dashboard.id : base);
+      links[i].setAttribute('href', dashboard ? base + '#' + hashOf(dashboard) : base);
     }
   }
 
@@ -334,11 +356,11 @@
    * where it is.
    */
   function onHashChange() {
-    var id = hashId();
-    if (id === '' && registry.length > 0) {
-      id = registry[0].id;
+    var hash = hashId();
+    var dashboard = hash === '' ? registry[0] : findByHash(hash);
+    if (dashboard) {
+      select(dashboard.id);
     }
-    select(id);
     syncLanguageLinks();
   }
 
@@ -411,7 +433,7 @@
     buildTabs();
 
     if (registry.length > 0) {
-      var fromHash = findDashboard(hashId());
+      var fromHash = findByHash(hashId());
       select(fromHash ? fromHash.id : registry[0].id);
       syncLanguageLinks();
       global.addEventListener('hashchange', onHashChange);
@@ -431,7 +453,8 @@
     },
     getActiveDashboard: function() {
       return activeDashboard;
-    }
+    },
+    hashOf: hashOf
   };
 
   // Auto-initialise

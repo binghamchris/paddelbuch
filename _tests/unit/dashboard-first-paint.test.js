@@ -11,6 +11,7 @@
  */
 
 const IDS = ['statistics', 'spot-freshness', 'freshness', 'coverage', 'obstacle-portage'];
+const HASH = { statistics: 'statistiken', 'spot-freshness': 'einstiegsort-aktualitaet', freshness: 'gewaesseraktualitaet', coverage: 'gewaesserabdeckung', 'obstacle-portage': 'hindernis-portage' };
 let listeners;
 
 function setup(hash) {
@@ -23,7 +24,7 @@ function setup(hash) {
     '<div id="dashboard-panel"><h2 id="dashboard-title"></h2><div id="dashboard-legend"></div>' +
     '<div id="dashboard-map" hidden><div data-map-loading></div></div><div id="dashboard-content"></div></div>';
   window.PaddelbuchDashboardRegistry = IDS.map((id, i) => ({
-    id, getName: () => 'Name ' + id, usesMap: i > 0, usesBoth: i === 1, activate: jest.fn(), deactivate: jest.fn()
+    id, hash: HASH[id], getName: () => 'Name ' + id, usesMap: i > 0, usesBoth: i === 1, activate: jest.fn(), deactivate: jest.fn()
   }));
   window.PaddelbuchDashboardMap = { getMap: () => ({ invalidateSize: jest.fn() }) };
   const add = window.addEventListener.bind(window);
@@ -76,7 +77,7 @@ describe('map box', () => {
   });
 
   test('is shown on load when the hash names a map tab, so its loading notice shows', () => {
-    setup('#' + IDS[3]);
+    setup('#' + HASH[IDS[3]]);
     expect(mapEl().hidden).toBe(false);
   });
 
