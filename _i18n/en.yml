@@ -289,6 +289,9 @@ dashboards:
     popup_median_age: "Median age"
     popup_years: "years"
     popup_no_data: "No data available"
+    marker_label: "Waterway: %{name}, median age %{age}"
+    marker_label_no_spots: "Waterway: %{name}, no spots"
+    more_details: "More details"
   statistics:
     name: "Statistics"
     description: "Overview of the contents of the Paddel Buch database."
@@ -312,6 +315,9 @@ dashboards:
     covered: "Covered (within 5 km)"
     not_covered: "Not covered"
     popup_spots: "Spots"
+    marker_label: "Waterway: %{name}, %{share} covered"
+    popup_covered: "Covered: %{covered} of %{total} (%{share})"
+    more_details: "More details"
   spot_freshness:
     name: "Spot Freshness"
     description: "When each spot that is available for paddlers was last edited. Age is the time since the entry was last changed, whatever the change. No Entry Spots are not on this map, so it counts fewer spots than Statistics."
@@ -329,3 +335,5 @@ dashboards:
     without_portage: "No portage route available"
     unknown: "Unknown"
     more_details: "More details"
+    marker_label: "Obstacle: %{name}, %{status}"
+    status_unknown: "Portage unknown"

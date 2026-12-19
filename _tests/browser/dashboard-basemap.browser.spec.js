@@ -66,6 +66,35 @@ for (const [locale, prefix] of [['de', ''], ['en', '/en']]) {
         .toBeGreaterThan(0);
     }
 
+    // Place names in the page language (WP4, C35): German labels read
+    // name:de first on the German page; the English page keeps name_en.
+    // The tiles carry name:de, so the German names really draw.
+    await expect.poll(() => page.evaluate(() => {
+      const map = window.PaddelbuchDashboardMap.getMap();
+      let gl = null;
+      map.eachLayer(l => { if (l.getMaplibreMap) gl = l.getMaplibreMap(); });
+      return gl.loaded();
+    }), { timeout: 45000 }).toBe(true);
+    const labels = await page.evaluate(() => {
+      const map = window.PaddelbuchDashboardMap.getMap();
+      let gl = null;
+      map.eachLayer(l => { if (l.getMaplibreMap) gl = l.getMaplibreMap(); });
+      const fields = ['label_city', 'label_town', 'water_name_point_label', 'label_country_1']
+        .map(id => JSON.stringify(gl.getLayoutProperty(id, 'text-field')));
+      const cities = gl.queryRenderedFeatures({ layers: ['label_city', 'label_town'] }).map(f => f.properties);
+      return { fields, withGerman: cities.filter(p => p['name:de'] || p.name_de).length, cities: cities.length };
+    });
+    for (const f of labels.fields) {
+      if (locale === 'de') {
+        expect(f).toContain('"name:de"');
+        expect(f).not.toContain('"name_en"');
+      } else {
+        expect(f).toContain('"name_en"');
+      }
+    }
+    expect(labels.cities).toBeGreaterThan(0);
+    expect(labels.withGerman).toBeGreaterThan(0);
+
     expect(problems).toEqual([]);
   });
 }

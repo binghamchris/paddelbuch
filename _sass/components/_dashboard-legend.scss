@@ -51,6 +51,14 @@
   width: 12px;
   height: 1.2em;
   margin-right: 10px;
+
+  // The waterway freshness popup's swatch (freshness-dashboard.js). A class,
+  // not an inline style: the CSP (style-src 'self') blocks style attributes
+  // in popup HTML, which left the swatch blank (UX finding NEW-1).
+  &--fresh { background-color: $green-1; }
+  &--aging { background-color: $warning-yellow; }
+  &--stale { background-color: $danger-red; }
+  &--no-data { background-color: $purple-1; }
 }
 
 // The count after a legend entry's name, with its unit and share

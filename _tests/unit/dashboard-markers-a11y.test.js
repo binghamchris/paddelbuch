@@ -135,7 +135,7 @@ describe('obstacle portage dashboard', () => {
     return env;
   }
 
-  test('markers are no tab stops and are named type first', () => {
+  test('markers are no tab stops and are named type first, with their portage status (S-DQ-05)', () => {
     const { map, L } = activate();
     const ms = markers(map, L);
     expect(ms.length).toBe(3);
@@ -143,7 +143,11 @@ describe('obstacle portage dashboard', () => {
       expect(m.options.keyboard).toBe(false);
       expect(m.getElement().hasAttribute('tabindex')).toBe(false);
     });
-    expect(ms.map((m) => m.options.alt).sort()).toEqual(['Hindernis: Damm', 'Hindernis: Schwelle', 'Hindernis: Wehr Aarberg']);
+    expect(ms.map((m) => m.options.alt).sort()).toEqual([
+      'Hindernis: Damm, Portage unbekannt',
+      'Hindernis: Schwelle, Keine Portage-Route verfügbar',
+      'Hindernis: Wehr Aarberg, Portage-Route verfügbar'
+    ]);
   });
 
   test('the popup has one details link, focused on keyboard open', () => {

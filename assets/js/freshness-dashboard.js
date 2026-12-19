@@ -4,7 +4,12 @@
  * Renders pre-computed freshness metrics on the shared Leaflet map. Each
  * waterway geometry is coloured by its pre-computed freshness colour (green
  * for fresh data, yellow for aging, red for stale, purple for no data).
- * Popups show waterway name, spot count, and median age.
+ * Popups show waterway name, spot count, median age and a link to the
+ * waterway page; each waterway layer is named ("Gewässer: Reuss,
+ * Median-Alter 0.2 Jahre") so the keyboard items list (markers-in-view.js)
+ * includes it (UX findings C34, S-DQ-05). The popup's colour swatch is a CSS
+ * class, not an inline style, which the CSP (style-src 'self') blocks
+ * (NEW-1).
  *
  * All metric computation is done at Jekyll build time by
  * dashboard_metrics_generator.rb - this module only renders pre-computed data.
@@ -182,7 +187,10 @@
       popup_spots: 'Einstiegsorte',
       popup_median_age: 'Median-Alter',
       popup_years: 'Jahre',
-      popup_no_data: 'Keine Daten vorhanden'
+      popup_no_data: 'Keine Daten vorhanden',
+      marker_label: 'Gew\u00e4sser: %{name}, Median-Alter %{age}',
+      marker_label_no_spots: 'Gew\u00e4sser: %{name}, keine Einstiegsorte',
+      more_details: 'Weitere Details'
     };
 
     var el = document.getElementById('freshness-i18n');
@@ -229,11 +237,12 @@
    */
   function buildPopupHtml(metric, strings) {
     var html = '';
+    var category = swatchCategory(metric);
 
-    // Header with colour indicator
+    // Header with colour indicator (a class: the CSP blocks inline styles)
     html += '<div class="popup-icon-div">';
-    html += '<span class="dashboard-popup-icon" style="background:' + metric.color + ';"></span>';
-    html += strings.popup_spots + ': ' + metric.spotCount;
+    html += '<span class="dashboard-popup-icon' + (category ? ' dashboard-popup-icon--' + category : '') + '"></span>';
+    html += escapeHtml(strings.popup_spots) + ': ' + metric.spotCount;
     html += '</div>';
 
     // Title: waterway name
@@ -241,10 +250,48 @@
 
     // Median age info
     html += '<div>';
-    html += '<p>' + strings.popup_median_age + ': ' + formatMedianAge(metric.medianAgeDays, strings) + '</p>';
+    html += '<p>' + escapeHtml(strings.popup_median_age + ': ' + formatMedianAge(metric.medianAgeDays, strings)) + '</p>';
     html += '</div>';
 
+    if (metric.slug) {
+      var locale = document.documentElement.lang || 'de';
+      var localePrefix = locale !== 'de' ? '/' + locale : '';
+      html += '<a class="popup-btn popup-btn-right" hreflang="' + escapeHtml(locale) + '" href="' +
+        localePrefix + '/gewaesser/' + encodeURIComponent(metric.slug) + '/">';
+      html += escapeHtml(strings.more_details);
+      html += '</a>';
+    }
+
     return html;
+  }
+
+  /**
+   * The freshness category of a waterway, from the colour the generator gave
+   * it (the same PaddelbuchColors values as FRESHNESS_COLOR_MAP): 'fresh',
+   * 'aging', 'stale' or 'no-data'. Used for the popup swatch class.
+   *
+   * @param {Object} metric - Freshness metric object
+   * @returns {string|null}
+   */
+  function swatchCategory(metric) {
+    var color = String(metric.color || '').toLowerCase();
+    for (var key in FRESHNESS_COLOR_MAP) {
+      if (FRESHNESS_COLOR_MAP.hasOwnProperty(key) && color !== '' && color === getColor(FRESHNESS_COLOR_MAP[key]).toLowerCase()) {
+        return key === 'noData' ? 'no-data' : key;
+      }
+    }
+    return metric.spotCount === 0 ? 'no-data' : null;
+  }
+
+  /**
+   * The waterway's accessible name for the keyboard items list:
+   * "Gewässer: Reuss, Median-Alter 0.2 Jahre", or "..., keine Einstiegsorte".
+   */
+  function buildLabel(metric, strings) {
+    var template = metric.medianAgeDays == null ? strings.marker_label_no_spots : strings.marker_label;
+    return String(template)
+      .replace('%{name}', metric.name || '')
+      .replace('%{age}', formatMedianAge(metric.medianAgeDays, strings));
   }
 
   /**
@@ -252,7 +299,7 @@
    */
   function escapeHtml(str) {
     if (!str) return '';
-    return str
+    return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -354,6 +401,9 @@
         });
 
         layer.bindPopup(buildPopupHtml(metric, strings));
+        if (global.PaddelbuchMapA11y) {
+          global.PaddelbuchMapA11y.nameMarker(layer, buildLabel(metric, strings));
+        }
         layer.addTo(map);
         layers.push(layer);
       }
@@ -396,6 +446,8 @@
   global.PaddelbuchFreshnessDashboard.destroyCharts = destroyCharts;
   global.PaddelbuchFreshnessDashboard.getColor = getColor;
   global.PaddelbuchFreshnessDashboard.FRESHNESS_COLOR_MAP = FRESHNESS_COLOR_MAP;
+  global.PaddelbuchFreshnessDashboard.buildPopupHtml = buildPopupHtml;
+  global.PaddelbuchFreshnessDashboard.buildLabel = buildLabel;
 
   // Register on the dashboard registry
   (global.PaddelbuchDashboardRegistry = global.PaddelbuchDashboardRegistry || []).push(module);

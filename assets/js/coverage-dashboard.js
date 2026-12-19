@@ -3,8 +3,11 @@
  *
  * Renders pre-computed coverage metrics on the shared Leaflet map. Each
  * waterway's geometry is split into covered (green) and uncovered (red)
- * segments based on proximity to spots. Popups show waterway name and
- * spot count.
+ * segments based on proximity to spots. Both parts of a waterway form one
+ * layer group with one popup (spot count, name, covered km and share, link
+ * to the waterway page) and one accessible name ("Gewässer: Reuss, 60%
+ * abgedeckt"), so the keyboard items list (markers-in-view.js) lists each
+ * waterway once (UX findings C34, S-DQ-05).
  *
  * A horizontal stacked bar chart below the legend shows the percentage of
  * total waterway length that is covered vs uncovered.
@@ -42,7 +45,10 @@
       legend_title: 'Abdeckung der Gewässer',
       covered: 'Abgedeckt (innerhalb 5 km)',
       not_covered: 'Nicht abgedeckt',
-      popup_spots: 'Einstiegsorte'
+      popup_spots: 'Einstiegsorte',
+      popup_covered: 'Abgedeckt: %{covered} von %{total} (%{share})',
+      marker_label: 'Gew\u00e4sser: %{name}, %{share} abgedeckt',
+      more_details: 'Weitere Details'
     };
 
     var el = document.getElementById('coverage-i18n');
@@ -68,7 +74,7 @@
    */
   function escapeHtml(str) {
     if (!str) return '';
-    return str
+    return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -207,16 +213,65 @@
    */
   function buildPopupHtml(metric, strings) {
     var html = '';
+    var covered = metric.coveredLength || 0;
+    var total = covered + (metric.uncoveredLength || 0);
 
     // Header with spot count
     html += '<div class="popup-icon-div">';
-    html += strings.popup_spots + ': ' + metric.spotCount;
+    html += escapeHtml(strings.popup_spots) + ': ' + metric.spotCount;
     html += '</div>';
 
     // Title: waterway name
     html += '<span class="popup-title"><h2 class="h1">' + escapeHtml(metric.name) + '</h2></span>';
 
+    // The value the tab is about: covered length and share
+    html += '<div><p>' + escapeHtml(fill(strings.popup_covered, {
+      covered: km(covered),
+      total: km(total),
+      share: chartText.formatShare(coveredShare(metric))
+    })) + '</p></div>';
+
+    if (metric.slug) {
+      html += '<a class="popup-btn popup-btn-right" hreflang="' + escapeHtml(pageLocale()) + '" href="' +
+        localePrefix() + '/gewaesser/' + encodeURIComponent(metric.slug) + '/">';
+      html += escapeHtml(strings.more_details);
+      html += '</a>';
+    }
+
     return html;
+  }
+
+  /** Whole-percent share of the waterway's length that is covered. */
+  function coveredShare(metric) {
+    return chartText.shares([metric.coveredLength || 0, metric.uncoveredLength || 0])[0];
+  }
+
+  /** Metres as km with one decimal: "12.3 km" (the site's decimal point). */
+  function km(metres) {
+    return (metres / 1000).toFixed(1) + ' km';
+  }
+
+  function fill(template, vars) {
+    return String(template).replace(/%\{(\w+)\}/g, function(m, key) {
+      return vars[key] != null ? vars[key] : '';
+    });
+  }
+
+  function pageLocale() {
+    return document.documentElement.lang || 'de';
+  }
+
+  function localePrefix() {
+    var locale = pageLocale();
+    return locale !== 'de' ? '/' + locale : '';
+  }
+
+  /**
+   * The waterway's accessible name for the keyboard items list:
+   * "Gewässer: Reuss, 60% abgedeckt".
+   */
+  function buildLabel(metric, strings) {
+    return fill(strings.marker_label, { name: metric.name, share: chartText.formatShare(coveredShare(metric)) });
   }
 
   /**
@@ -291,35 +346,40 @@
 
       for (var i = 0; i < metrics.length; i++) {
         var metric = metrics[i];
-        var popupHtml = buildPopupHtml(metric, strings);
+        if (!metric.uncoveredSegments && !metric.coveredSegments) {
+          continue;
+        }
+        // One group per waterway: one popup, one name, one list entry.
+        var group = L.featureGroup();
 
         // Uncovered segments (red) - added first so they render below
         if (metric.uncoveredSegments) {
-          var uncoveredLayer = L.geoJSON(metric.uncoveredSegments, {
+          group.addLayer(L.geoJSON(metric.uncoveredSegments, {
             style: {
               color: UNCOVERED_COLOR,
               weight: 3,
               opacity: 0.8
             }
-          });
-          uncoveredLayer.bindPopup(popupHtml);
-          uncoveredLayer.addTo(map);
-          layers.push(uncoveredLayer);
+          }));
         }
 
         // Covered segments (green) - added second so they render on top
         if (metric.coveredSegments) {
-          var coveredLayer = L.geoJSON(metric.coveredSegments, {
+          group.addLayer(L.geoJSON(metric.coveredSegments, {
             style: {
               color: COVERED_COLOR,
               weight: 3,
               opacity: 0.8
             }
-          });
-          coveredLayer.bindPopup(popupHtml);
-          coveredLayer.addTo(map);
-          layers.push(coveredLayer);
+          }));
         }
+
+        group.bindPopup(buildPopupHtml(metric, strings));
+        if (global.PaddelbuchMapA11y) {
+          global.PaddelbuchMapA11y.nameMarker(group, buildLabel(metric, strings));
+        }
+        group.addTo(map);
+        layers.push(group);
       }
 
       if (legendEl) {
@@ -353,6 +413,8 @@
 
   // Expose globally for testing and direct access
   global.PaddelbuchCoverageDashboard = module;
+  global.PaddelbuchCoverageDashboard.buildPopupHtml = buildPopupHtml;
+  global.PaddelbuchCoverageDashboard.buildLabel = buildLabel;
 
   // Register on the dashboard registry
   (global.PaddelbuchDashboardRegistry = global.PaddelbuchDashboardRegistry || []).push(module);

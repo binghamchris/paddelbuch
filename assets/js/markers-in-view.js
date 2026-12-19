@@ -23,8 +23,10 @@
  *
  * A layer is listed when it is on the map, inside the view, has a popup and
  * an accessible name in options.alt (set by PaddelbuchMapA11y.nameMarker):
- * spot and notice markers and obstacles, the type first in each name
- * ("Hindernis: ..."). No grouping or clustering: each is its own entry. The
+ * spot and notice markers, obstacles and, on the data quality dashboards,
+ * waterways (one entry per waterway, its covered and uncovered parts in one
+ * layer group), the type first in each name ("Hindernis: ...",
+ * "Gewässer: ..."). No grouping or clustering: each is its own entry. The
  * CAP applies across all types together.
  */
 
@@ -71,7 +73,7 @@
    * expired notices are never added, and rejected spots are listed only when
    * their layer is shown. Unnamed layers are skipped: a portage route or a
    * notice's affected area (they share the named layer's popup, so it is
-   * listed once) and, for now, protected areas and dashboard waterways.
+   * listed once) and, for now, protected areas.
    *
    * Each item's lat/lng is the point used for the nearest-to-centre order: a
    * marker's position, or for a line or polygon the point of its geometry

@@ -10,6 +10,7 @@
  */
 
 var mockLayers;
+var mockGroups;
 var mockMap;
 
 function createMockLayer() {
@@ -22,14 +23,30 @@ function createMockLayer() {
   return layer;
 }
 
+// One layer group per waterway (both parts, one popup, one name: C34).
+function createMockGroup() {
+  var group = {
+    options: {},
+    children: [],
+    addLayer: jest.fn(function(l) { group.children.push(l); return group; }),
+    bindPopup: jest.fn().mockReturnThis(),
+    addTo: jest.fn().mockReturnThis(),
+    remove: jest.fn()
+  };
+  mockGroups.push(group);
+  return group;
+}
+
 function setupGlobals() {
   mockLayers = [];
+  mockGroups = [];
   mockMap = { invalidateSize: jest.fn() };
 
   global.L = {
     geoJSON: jest.fn(function(_geojson, _opts) {
       return createMockLayer();
-    })
+    }),
+    featureGroup: jest.fn(createMockGroup)
   };
 
   window.PaddelbuchDashboardData = {
@@ -59,7 +76,7 @@ function setupDOM() {
       description: 'How much of the length of each river or shore of each lake has spots.',
       legend_title: 'Waterway Coverage',
       covered: 'Covered (within 5 km)',
-      not_covered: 'Not Covered',
+      not_covered: 'Not covered',
       popup_spots: 'Spots'
     }) +
     '</script>';
@@ -150,15 +167,18 @@ describe('PaddelbuchCoverageDashboard', () => {
       expect(uncoveredOpts.style.color).toBe('#c40200');
     });
 
-    test('binds popup to each layer', () => {
+    test('puts both parts of a waterway in one group with one popup (C34)', () => {
       setupDOM();
       setupGlobals();
       var mod = loadModule();
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
+      expect(mockGroups.length).toBe(1);
+      expect(mockGroups[0].children).toEqual(mockLayers);
+      expect(mockGroups[0].bindPopup).toHaveBeenCalledTimes(1);
       for (var i = 0; i < mockLayers.length; i++) {
-        expect(mockLayers[i].bindPopup).toHaveBeenCalledTimes(1);
+        expect(mockLayers[i].bindPopup).not.toHaveBeenCalled();
       }
     });
 
@@ -169,7 +189,7 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      var popupHtml = mockLayers[0].bindPopup.mock.calls[0][0];
+      var popupHtml = mockGroups[0].bindPopup.mock.calls[0][0];
       expect(popupHtml).toContain('popup-icon-div');
     });
 
@@ -180,7 +200,7 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      var popupHtml = mockLayers[0].bindPopup.mock.calls[0][0];
+      var popupHtml = mockGroups[0].bindPopup.mock.calls[0][0];
       expect(popupHtml).toContain('popup-title');
     });
 
@@ -191,20 +211,27 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      var popupHtml = mockLayers[0].bindPopup.mock.calls[0][0];
+      var popupHtml = mockGroups[0].bindPopup.mock.calls[0][0];
       expect(popupHtml).toContain('<span class="popup-title"><h2 class="h1">Aare</h2></span>');
       expect(popupHtml).not.toMatch(/<h1[\s>]/);
     });
 
-    test('popup HTML does not contain popup-btn class (coverage has no detail link)', () => {
+    test('popup links to the waterway page, in the page language (S-DQ-05)', () => {
       setupDOM();
       setupGlobals();
       var mod = loadModule();
 
+      document.documentElement.lang = 'de';
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
+      var popupHtml = mockGroups[0].bindPopup.mock.calls[0][0];
+      expect(popupHtml).toContain('<a class="popup-btn popup-btn-right" hreflang="de" href="/gewaesser/aare/">');
+      expect((popupHtml.match(/<a /g) || []).length).toBe(1);
 
-      var popupHtml = mockLayers[0].bindPopup.mock.calls[0][0];
-      expect(popupHtml).not.toContain('popup-btn');
+      mod.deactivate();
+      document.documentElement.lang = 'en';
+      mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
+      expect(mockGroups[1].bindPopup.mock.calls[0][0]).toContain('href="/en/gewaesser/aare/"');
+      document.documentElement.lang = '';
     });
 
     test('popup HTML includes waterway name', () => {
@@ -214,7 +241,7 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      var popupHtml = mockLayers[0].bindPopup.mock.calls[0][0];
+      var popupHtml = mockGroups[0].bindPopup.mock.calls[0][0];
       expect(popupHtml).toContain('Aare');
     });
 
@@ -225,8 +252,9 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
+      expect(mockGroups[0].addTo).toHaveBeenCalledWith(mockMap);
       for (var i = 0; i < mockLayers.length; i++) {
-        expect(mockLayers[i].addTo).toHaveBeenCalledWith(mockMap);
+        expect(mockLayers[i].addTo).not.toHaveBeenCalled();
       }
     });
 
@@ -298,7 +326,7 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       var html = legendEl.innerHTML;
       expect(html).toContain('Covered (within 5 km)');
-      expect(html).toContain('Not Covered');
+      expect(html).toContain('Not covered');
     });
   });
 
@@ -309,7 +337,7 @@ describe('PaddelbuchCoverageDashboard', () => {
       var mod = loadModule();
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
-      var layersBefore = mockLayers.slice();
+      var layersBefore = mockGroups.slice();
 
       mod.deactivate();
 

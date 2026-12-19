@@ -8,6 +8,12 @@
  * WP6 (C32, S-DQ-10 to 13): the notes and descriptions render in both
  * locales, with no code-styled field name.
  *
+ * WP4 (C34, S-DQ-05, S-DQ-15, NEW-1): waterways are named entries in the
+ * keyboard items list (capped at 50 with its note), popups carry the tab's
+ * value and a link to the waterway page, the freshness popup swatch is
+ * painted under the CSP, obstacles name their portage status; a phone's
+ * first map view shows all of Switzerland, desktop keeps zoom 8.
+ *
  * WP5 (N10, N24): the statistics block carries no map data and the page's
  * data still loads on every tab; until the switcher runs the map box is
  * hidden and an invisible placeholder holds the tab row's exact space, so
@@ -80,6 +86,45 @@ async function expectNoJump(page, context, url) {
   await expect(page.locator('#dashboard-map')).toBeHidden();
 }
 
+// The keyboard items list of the dashboard map: opens it and returns the
+// toggle text, the note and the entry labels.
+const itemsList = page => page.evaluate(() => {
+  const root = document.querySelector('#dashboard-map .markers-in-view');
+  const toggle = root.querySelector('.markers-in-view-toggle');
+  window.PaddelbuchDashboardMap.getMap()._pbMarkersInView.refresh();
+  if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+  const note = root.querySelector('.markers-in-view-note');
+  return {
+    toggle: toggle.textContent,
+    note: note.hidden ? '' : note.textContent,
+    items: Array.from(root.querySelectorAll('.markers-in-view-item')).map(b => b.textContent)
+  };
+});
+
+// Activates the first list entry matching `re` and returns the popup.
+const openItem = (page, re) => page.evaluate((src) => {
+  const re = new RegExp(src);
+  const btn = Array.from(document.querySelectorAll('#dashboard-map .markers-in-view-item')).find(b => re.test(b.textContent));
+  btn.focus();
+  btn.click();
+  // The newest popup (a closed one may still be fading out).
+  const all = document.querySelectorAll('#dashboard-map .leaflet-popup-content');
+  const c = all[all.length - 1];
+  const sw = c && c.querySelector('.dashboard-popup-icon');
+  return c && {
+    text: c.textContent.replace(/\s+/g, ' ').trim(),
+    href: (c.querySelector('a.popup-btn') || {}).getAttribute ? c.querySelector('a.popup-btn').getAttribute('href') : null,
+    swatch: sw ? getComputedStyle(sw).backgroundColor : null,
+    styled: c.querySelectorAll('[style]').length
+  };
+}, re.source);
+
+const CH = [[45.818, 5.956], [47.808, 10.492]];
+const firstView = page => page.evaluate((ch) => {
+  const m = window.PaddelbuchDashboardMap.getMap();
+  return { zoom: m.getZoom(), containsCH: m.getBounds().contains(ch) };
+}, CH);
+
 // Legend entries and chart canvases of the open tab.
 const readTab = page => page.evaluate(() => ({
   legend: Array.from(document.querySelectorAll('#dashboard-panel .dashboard-legend-item, #dashboard-panel .statistics-legend-item'))
@@ -143,6 +188,46 @@ for (const L of LOCALES) {
       }
     });
 
+    test('WP4: waterways and obstacles in the items list, with their values; popups link to the waterway', async ({ page }) => {
+      const csp = await open(page, URL_);
+      const W = L.locale === 'de' ? 'Gewässer' : 'Waterway';
+      const prefix = L.locale === 'de' ? '' : '/en';
+
+      await selectTab(page, 3); // coverage
+      let list = await itemsList(page);
+      const covered = new RegExp(`^${W}: .+, \\d+% ${L.locale === 'de' ? 'abgedeckt' : 'covered'}$`);
+      expect(list.items.length).toBe(50);
+      list.items.forEach(t => expect(t).toMatch(covered));
+      expect(new Set(list.items).size).toBe(list.items.length);
+      expect(list.note).toMatch(L.locale === 'de' ? /^50 von \d+ angezeigt/ : /^Showing 50 of \d+/);
+      let pop = await openItem(page, covered);
+      expect(pop.text).toMatch(L.locale === 'de' ? /Abgedeckt: \d+\.\d km von \d+\.\d km \(\d+%\)/ : /Covered: \d+\.\d km of \d+\.\d km \(\d+%\)/);
+      expect(pop.href).toMatch(new RegExp(`^${prefix}/gewaesser/[a-z0-9-]+/$`));
+
+      await selectTab(page, 2); // waterway freshness
+      list = await itemsList(page);
+      expect(list.items.length).toBeGreaterThan(0);
+      list.items.forEach(t => expect(t.startsWith(W + ': ')).toBe(true));
+      pop = await openItem(page, new RegExp(L.locale === 'de' ? 'Median-Alter' : 'median age'));
+      expect(pop.href).toMatch(new RegExp(`^${prefix}/gewaesser/[a-z0-9-]+/$`));
+      expect(pop.styled).toBe(0);
+      expect(pop.swatch).not.toBe('rgba(0, 0, 0, 0)');
+
+      await selectTab(page, 4); // obstacles
+      list = await itemsList(page);
+      list.items.forEach(t => expect(t).toMatch(L.locale === 'de' ? /^Hindernis: .+, (Portage unbekannt|Portage-Route verfügbar|Keine Portage-Route verfügbar)$/ : /^Obstacle: .+, (Portage unknown|Portage route available|No portage route available)$/));
+      pop = await openItem(page, /./);
+      expect(pop.text).toMatch(L.locale === 'de' ? /^(Portage unbekannt|Portage-Route verfügbar|Keine Portage-Route verfügbar)\S/ : /^(Portage unknown|Portage route available|No portage route available)\S/);
+
+      expect(csp).toEqual([]);
+    });
+
+    test('WP4: on desktop the first map view stays at zoom 8 and shows all of Switzerland', async ({ page }) => {
+      await open(page, URL_);
+      await selectTab(page, 4);
+      expect(await firstView(page)).toEqual({ zoom: 8, containsCH: true });
+    });
+
     test('WP5: no map data in the statistics block; the data of every tab still loads', async ({ page }) => {
       await open(page, URL_);
       const blocks = await page.evaluate(() => {
@@ -171,6 +256,21 @@ test.describe('data quality dashboards on a phone (de)', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test.beforeEach(async ({ context }) => {
     await serveSiteWithCsp(context);
+  });
+
+  test('WP4: the first map view shows all of Switzerland and every obstacle, once', async ({ page }) => {
+    await open(page, '/offene-daten/datenqualitaet/');
+    await selectTab(page, 4);
+    const view = await firstView(page);
+    expect(view.containsCH).toBe(true);
+    expect(view.zoom).toBeLessThan(7);
+    expect(view.zoom).toBeGreaterThanOrEqual(6.5);
+    const total = await page.evaluate(() => JSON.parse(document.getElementById('obstacle-portage-map-data').textContent).length);
+    expect((await itemsList(page)).toggle).toMatch(new RegExp(`\\(${total}\\)$`));
+    // A visitor's own zoom stays when they switch to another map tab.
+    await page.evaluate(() => window.PaddelbuchDashboardMap.getMap().setZoom(9, { animate: false }));
+    await selectTab(page, 3);
+    expect((await firstView(page)).zoom).toBe(9);
   });
 
   test('WP5: until the tabs are built, the map box is hidden and the three tab rows are held', async ({ page, context }) => {

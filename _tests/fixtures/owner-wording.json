@@ -59,9 +59,21 @@
     "de": "Welcher Anteil der Länge jedes Flusses bzw. des Ufers jedes Sees durch Einstiegsorte abgedeckt ist. Ein Abschnitt gilt als abgedeckt, wenn ein Einstiegsort höchstens 5 km entfernt ist; der Balken zeigt den Anteil an der Gesamtlänge.",
     "en": "How much of each river's length, or each lake's shoreline, is covered by spots. A stretch counts as covered when a spot is within 5 km of it; the bar shows the share of the total length."
   },
+  "dashboards.coverage.marker_label": {
+    "de": "Gewässer: %{name}, %{share} abgedeckt",
+    "en": "Waterway: %{name}, %{share} covered"
+  },
+  "dashboards.coverage.more_details": {
+    "de": "Weitere Details",
+    "en": "More details"
+  },
   "dashboards.coverage.not_covered": {
     "de": "Nicht abgedeckt",
     "en": "Not covered"
+  },
+  "dashboards.coverage.popup_covered": {
+    "de": "Abgedeckt: %{covered} von %{total} (%{share})",
+    "en": "Covered: %{covered} of %{total} (%{share})"
   },
   "dashboards.description": {
     "de": "Diese Visualisierungen zeigen wichtige Informationen über die aktuelle Gesamtqualität der Inhalte der Paddel-Buch-Datenbank.",
@@ -79,6 +91,18 @@
     "de": "Median-Alter der Einträge",
     "en": "Median age of entries"
   },
+  "dashboards.freshness.marker_label": {
+    "de": "Gewässer: %{name}, Median-Alter %{age}",
+    "en": "Waterway: %{name}, median age %{age}"
+  },
+  "dashboards.freshness.marker_label_no_spots": {
+    "de": "Gewässer: %{name}, keine Einstiegsorte",
+    "en": "Waterway: %{name}, no spots"
+  },
+  "dashboards.freshness.more_details": {
+    "de": "Weitere Details",
+    "en": "More details"
+  },
   "dashboards.freshness.no_data": {
     "de": "Keine Einstiegsorte",
     "en": "No spots"
@@ -86,6 +110,14 @@
   "dashboards.freshness.popup_median_age": {
     "de": "Median-Alter",
     "en": "Median age"
+  },
+  "dashboards.obstacle_portage.marker_label": {
+    "de": "Hindernis: %{name}, %{status}",
+    "en": "Obstacle: %{name}, %{status}"
+  },
+  "dashboards.obstacle_portage.status_unknown": {
+    "de": "Portage unbekannt",
+    "en": "Portage unknown"
   },
   "dashboards.obstacle_portage.with_portage": {
     "de": "Portage-Route verfügbar",

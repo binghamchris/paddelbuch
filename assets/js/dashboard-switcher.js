@@ -158,6 +158,11 @@
     // Leaflet re-measures the container (it may have been hidden).
     if ((dashboard.usesMap || dashboard.usesBoth) && context.map && typeof context.map.invalidateSize === 'function') {
       context.map.invalidateSize();
+      // The first time a map tab is shown, small screens get a view of all
+      // of Switzerland (dashboard-map.js).
+      if (global.PaddelbuchDashboardMap && typeof global.PaddelbuchDashboardMap.frameOnFirstShow === 'function') {
+        global.PaddelbuchDashboardMap.frameOnFirstShow();
+      }
     }
   }
 

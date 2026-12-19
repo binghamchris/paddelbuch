@@ -209,7 +209,9 @@
       with_portage: 'Portage-Route verfügbar',
       without_portage: 'Keine Portage-Route verfügbar',
       unknown: 'Unbekannt',
-      more_details: 'Weitere Details'
+      more_details: 'Weitere Details',
+      marker_label: 'Hindernis: %{name}, %{status}',
+      status_unknown: 'Portage unbekannt'
     };
 
     var el = document.getElementById('obstacle-portage-i18n');
@@ -231,18 +233,53 @@
   }
 
   /**
-   * Builds popup HTML for an obstacle marker, matching the obstacle popup
-   * structure from the home page map (popup-title + popup-btn link).
+   * The obstacle's portage status in words: "Portage-Route verfügbar",
+   * "Keine Portage-Route verfügbar" or "Portage unbekannt".
    *
-   * @param {Object} obstacle - Obstacle data object with name, slug
+   * @param {string} category - 'withPortage', 'withoutPortage' or 'unknown'
+   * @param {Object} strings - Localised string map
+   * @returns {string}
+   */
+  function statusText(category, strings) {
+    if (category === 'withPortage') return strings.with_portage;
+    if (category === 'withoutPortage') return strings.without_portage;
+    return strings.status_unknown;
+  }
+
+  function categoryOf(obstacle) {
+    return SHAPES.hasOwnProperty(obstacle.portageCategory) ? obstacle.portageCategory : 'unknown';
+  }
+
+  /**
+   * The marker's accessible name: "Hindernis: Staudamm Aare, Portage unbekannt"
+   * (UX finding S-DQ-05: the name says the value the tab is about).
+   */
+  function buildLabel(obstacle, strings) {
+    return String(strings.marker_label)
+      .replace('%{name}', obstacle.name || '')
+      .replace('%{status}', statusText(categoryOf(obstacle), strings));
+  }
+
+  /**
+   * Builds popup HTML for an obstacle marker, matching the obstacle popup
+   * structure from the home page map (popup-title + popup-btn link), with
+   * the portage status and its shape above the title, as the spot freshness
+   * popup shows the age.
+   *
+   * @param {Object} obstacle - Obstacle data object with name, slug, portageCategory
    * @param {Object} strings - Localised string map
    * @returns {string} HTML string for the popup
    */
   function buildPopupHtml(obstacle, strings) {
     var locale = document.documentElement.lang || 'de';
     var localePrefix = (locale && locale !== 'de') ? '/' + locale : '';
+    var category = categoryOf(obstacle);
 
-    var html = '<span class="popup-title"><h2 class="h1">' + escapeHtml(obstacle.name) + '</h2></span>';
+    var html = '<div class="popup-icon-div">';
+    html += '<span class="dashboard-popup-icon">' + SHAPES[category](getColor(PORTAGE_COLOR_MAP[category])) + '</span>';
+    html += escapeHtml(statusText(category, strings));
+    html += '</div>';
+    html += '<span class="popup-title"><h2 class="h1">' + escapeHtml(obstacle.name) + '</h2></span>';
 
     if (obstacle.slug) {
       html += '<a class="popup-btn popup-btn-right obstacle-details-btn" hreflang="' + escapeHtml(locale) + '" href="' +
@@ -302,7 +339,7 @@
             continue;
           }
 
-          var category = obstacle.portageCategory || 'unknown';
+          var category = categoryOf(obstacle);
           var colorKey = PORTAGE_COLOR_MAP[category];
           var markerColor = getColor(colorKey);
           var svgHtml = SHAPES[category](markerColor);
@@ -332,8 +369,7 @@
             keyboard: false
           });
           if (global.PaddelbuchMapA11y) {
-            var a11y = global.PaddelbuchMapA11y;
-            a11y.nameMarker(marker, a11y.formatLabel(a11y.getStrings().markerObstacle, { name: obstacle.name }));
+            global.PaddelbuchMapA11y.nameMarker(marker, buildLabel(obstacle, strings));
           }
           marker.bindPopup(buildPopupHtml(obstacle, strings));
           markerLayerGroup.addLayer(marker);
@@ -434,6 +470,7 @@
   global.PaddelbuchObstaclePortageDashboard.PORTAGE_COLOR_MAP = PORTAGE_COLOR_MAP;
   global.PaddelbuchObstaclePortageDashboard.SHAPES = SHAPES;
   global.PaddelbuchObstaclePortageDashboard.buildPopupHtml = buildPopupHtml;
+  global.PaddelbuchObstaclePortageDashboard.buildLabel = buildLabel;
 
   // Register on the dashboard registry
   (global.PaddelbuchDashboardRegistry = global.PaddelbuchDashboardRegistry || []).push(module);
