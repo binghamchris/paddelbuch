@@ -10,6 +10,8 @@ scripts:
   - /assets/js/map-loading.js
   - /assets/js/dashboard-map.js
   - /assets/js/vendor/chart.umd.js
+  - /assets/js/dashboard-chart-text.js
+  - /assets/js/dashboard-line-styles.js
   - /assets/js/statistics-dashboard.js
   - /assets/js/spot-freshness-dashboard.js
   - /assets/js/freshness-dashboard.js
@@ -20,9 +22,24 @@ scripts:
 <!--
   Data Quality Dashboards Page
 
-  Hosts two map-based dashboards (Data Freshness and Waterway Coverage)
-  on a shared Leaflet map with a switcher control. Pre-computed metrics
-  are embedded as JSON data blocks and rendered by the JS modules.
+  Hosts five dashboards (Statistics and four map dashboards) as tabs.
+  The map dashboards share one Leaflet map. dashboard-switcher.js builds
+  the tab list in #dashboard-switcher (its accessible name comes from
+  data-tabs-label) and makes #dashboard-panel the one tab panel all five
+  tabs control. Pre-computed metrics are embedded as JSON data blocks and
+  rendered by the JS modules. .dashboard-layout puts the tab list beside
+  the panel from 992px and above it below that (design option G,
+  _dashboard-switcher.scss).
+
+  First paint (UX finding N10): the scripts run only after the whole
+  document (about 0.9 MB of JSON) has loaded. Until then the page shows
+  what the Statistics tab will show, the default: the map box is hidden
+  (with its loading notice), and an invisible copy of the tab row
+  (.dashboard-switcher-placeholder, aria-hidden, same markup, classes and
+  names in registry order as dashboard-switcher.js builds) holds the tab
+  list's space, so nothing jumps when the
+  switcher replaces it. A hash naming a map tab shows the map box, and its
+  loading notice, once the switcher runs.
 
   Path: /offene-daten/datenqualitaet/
 
@@ -34,17 +51,29 @@ scripts:
 
   <p>{% t dashboards.description %}</p>
 
-  <div id="dashboard-switcher"></div>
+  <div class="dashboard-layout">
+  <div id="dashboard-switcher" data-tabs-label="{% t dashboards.tabs_label %}">
+    <div class="dashboard-switcher-buttons dashboard-switcher-placeholder" aria-hidden="true">
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.statistics.name %}"><span>{% t dashboards.statistics.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.spot_freshness.name %}"><span>{% t dashboards.spot_freshness.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.freshness.name %}"><span>{% t dashboards.freshness.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.coverage.name %}"><span>{% t dashboards.coverage.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.obstacle_portage.name %}"><span>{% t dashboards.obstacle_portage.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+    </div>
+  </div>
 
+  <div id="dashboard-panel">
   <h2 id="dashboard-title"></h2>
 
   <div id="dashboard-description"></div>
 
   <div id="dashboard-legend"></div>
 
-  <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}">{% include map-loading.html %}</div>
+  <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}" hidden>{% include map-loading.html %}</div>
 
   <div id="dashboard-content"></div>
+  </div>
+  </div>
 
   <!-- Last Updated (build time) -->
   <div class="static-page-meta">
@@ -65,6 +94,12 @@ scripts:
 
 {% include map-a11y-config.html %}
 
+<script type="application/json" id="dashboard-chart-i18n">
+{
+  "summary": "{% t dashboards.chart_summary %}"
+}
+</script>
+
 <script type="application/json" id="statistics-i18n">
 {
   "name": "{% t dashboards.statistics.name %}",
@@ -78,7 +113,9 @@ scripts:
   "with_portage": "{% t dashboards.statistics.with_portage %}",
   "without_portage": "{% t dashboards.statistics.without_portage %}",
   "unknown_portage": "{% t dashboards.statistics.unknown_portage %}",
-  "no_entry": "{% t dashboards.statistics.no_entry %}"
+  "no_entry": "{% t dashboards.statistics.no_entry %}",
+  "entries_note": "{% t dashboards.statistics.entries_note %}",
+  "paddle_craft_note": "{% t dashboards.statistics.paddle_craft_note %}"
 }
 </script>
 <script type="application/json" id="freshness-i18n">
@@ -93,7 +130,10 @@ scripts:
   "popup_spots": "{% t dashboards.freshness.popup_spots %}",
   "popup_median_age": "{% t dashboards.freshness.popup_median_age %}",
   "popup_years": "{% t dashboards.freshness.popup_years %}",
-  "popup_no_data": "{% t dashboards.freshness.popup_no_data %}"
+  "popup_no_data": "{% t dashboards.freshness.popup_no_data %}",
+  "marker_label": "{% t dashboards.freshness.marker_label %}",
+  "marker_label_no_spots": "{% t dashboards.freshness.marker_label_no_spots %}",
+  "more_details": "{% t dashboards.freshness.more_details %}"
 }
 </script>
 <script type="application/json" id="coverage-i18n">
@@ -103,7 +143,10 @@ scripts:
   "legend_title": "{% t dashboards.coverage.legend_title %}",
   "covered": "{% t dashboards.coverage.covered %}",
   "not_covered": "{% t dashboards.coverage.not_covered %}",
-  "popup_spots": "{% t dashboards.coverage.popup_spots %}"
+  "popup_spots": "{% t dashboards.coverage.popup_spots %}",
+  "popup_covered": "{% t dashboards.coverage.popup_covered %}",
+  "marker_label": "{% t dashboards.coverage.marker_label %}",
+  "more_details": "{% t dashboards.coverage.more_details %}"
 }
 </script>
 <script type="application/json" id="spot-freshness-i18n">
@@ -126,6 +169,8 @@ scripts:
   "with_portage": "{% t dashboards.obstacle_portage.with_portage %}",
   "without_portage": "{% t dashboards.obstacle_portage.without_portage %}",
   "unknown": "{% t dashboards.obstacle_portage.unknown %}",
-  "more_details": "{% t dashboards.obstacle_portage.more_details %}"
+  "more_details": "{% t dashboards.obstacle_portage.more_details %}",
+  "marker_label": "{% t dashboards.obstacle_portage.marker_label %}",
+  "status_unknown": "{% t dashboards.obstacle_portage.status_unknown %}"
 }
 </script>

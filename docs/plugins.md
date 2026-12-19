@@ -182,7 +182,7 @@ Plugins run in priority order. Hooks run at specific lifecycle points.
 
 **Outputs:**
 - `site.data['dashboard_freshness_metrics']` — Per-waterway freshness data (median age, colour, spot count)
-- `site.data['dashboard_coverage_metrics']` — Per-waterway coverage segments (covered/uncovered GeoJSON)
+- `site.data['dashboard_coverage_metrics']` — Per-waterway coverage runs (covered/uncovered `MultiLineString`s; consecutive segments of one class that share a vertex form one line, so the map draws each run as one dashed path)
 
 **Caching:** Uses the compute-once-cache-across-locales pattern. Numerical computations run once on the first locale pass and are cached in class-level variables. Subsequent locale passes only swap in localised waterway names.
 
@@ -201,7 +201,7 @@ Plugins run in priority order. Hooks run at specific lifecycle points.
 **Inputs:** `site.data['spots']`, `site.data['obstacles']`, `site.data['protected_areas']`, `site.data['waterways']`, `site.data['types/*']`
 
 **Outputs:**
-- `site.data['dashboard_statistics_metrics']` — Localised statistics counts per section
+- `site.data['dashboard_statistics_metrics']` — Localised statistics counts per section. The two map data sets below are cached with the counts but left out of this block (`MAP_DATA_KEYS`), because the page embeds each in its own JSON block; including them doubled about 86 KB per page (UX finding N24).
 - `site.data['dashboard_spot_freshness_map_data']` — Per-spot freshness data with coordinates for map rendering
 - `site.data['dashboard_obstacle_portage_map_data']` — Per-obstacle portage route data with coordinates for map rendering
 

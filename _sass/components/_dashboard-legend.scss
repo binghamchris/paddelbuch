@@ -17,21 +17,13 @@
 }
 
 .dashboard-legend-swatch {
+  // An inline SVG drawing the map line, pattern and colour as attributes
+  // (dashboard-line-styles.js swatch()): the CSP blocks style attributes.
   display: inline-block;
-  width: 20px;
-  height: 12px;
+  width: 50px;
+  height: 14px;
   margin-right: 8px;
   flex-shrink: 0;
-
-  // Freshness traffic-light colours
-  &--fresh { background-color: $green-1; }
-  &--aging { background-color: $warning-yellow; }
-  &--stale { background-color: $danger-red; }
-  &--no-data { background-color: $purple-1; }
-
-  // Coverage colours
-  &--covered { background-color: $green-1; }
-  &--uncovered { background-color: $danger-red; }
 }
 
 .dashboard-legend-shape {
@@ -51,4 +43,20 @@
   width: 12px;
   height: 1.2em;
   margin-right: 10px;
+
+  // The waterway freshness popup's swatch (freshness-dashboard.js). A class,
+  // not an inline style: the CSP (style-src 'self') blocks style attributes
+  // in popup HTML, which left the swatch blank (UX finding NEW-1).
+  &--fresh { background-color: $green-1; }
+  &--aging { background-color: $warning-yellow; }
+  &--stale { background-color: $danger-red; }
+  &--no-data { background-color: $purple-1; }
+}
+
+// The count after a legend entry's name, with its unit and share
+// (dashboard-chart-text.js legendCount): kept on one line, digits of equal
+// width so the numbers line up.
+.dashboard-legend-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

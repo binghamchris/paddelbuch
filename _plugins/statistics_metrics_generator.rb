@@ -7,7 +7,9 @@ require 'set'
 # Computes counts for spots (by type), obstacles (by portage route),
 # protected areas (by type), paddle craft types, data source types,
 # and data license types. Exposes results as
-# site.data['dashboard_statistics_metrics'].
+# site.data['dashboard_statistics_metrics']. The per-spot freshness and
+# per-obstacle portage map data go to site.data['dashboard_spot_freshness_map_data']
+# and site.data['dashboard_obstacle_portage_map_data'] only.
 #
 # Follows the compute-once-cache-across-locales pattern from
 # DashboardMetricsGenerator: numerical computations are locale-independent,
@@ -20,6 +22,9 @@ module Jekyll
     priority :normal
 
     @@cached_metrics = nil
+
+    # Cached with the counts but published only in their own data blocks.
+    MAP_DATA_KEYS = %w[spotFreshnessMapData obstaclePortageMapData].freeze
 
     def generate(site)
       locale = site.config['lang'] || site.config['default_lang'] || 'de'
@@ -416,7 +421,11 @@ module Jekyll
     # Deep-clones cached metrics and replaces placeholder type names with
     # locale-appropriate name_de/name_en from type definition files.
     def localize_metrics(cached_metrics, locale, site)
-      metrics = Marshal.load(Marshal.dump(cached_metrics))
+      # The per-spot and per-obstacle map data have their own JSON blocks
+      # (dashboard_spot_freshness_map_data, dashboard_obstacle_portage_map_data),
+      # so they are left out of the statistics block: about 86 KB per page
+      # (UX finding N24).
+      metrics = Marshal.load(Marshal.dump(cached_metrics.reject { |key, _| MAP_DATA_KEYS.include?(key) }))
 
       name_field = locale == 'en' ? 'name_en' : 'name_de'
 

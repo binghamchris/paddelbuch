@@ -2,9 +2,16 @@
  * Paddelbuch Freshness Dashboard Module
  *
  * Renders pre-computed freshness metrics on the shared Leaflet map. Each
- * waterway geometry is coloured by its pre-computed freshness colour (green
- * for fresh data, yellow for aging, red for stale, purple for no data).
- * Popups show waterway name, spot count, and median age.
+ * waterway's lines are drawn in its category's pattern and colour
+ * (LINE_STYLES, dashboard-line-styles.js): solid green for fresh data, a
+ * long dark-amber dash for aging, a red dash-dot for stale and a purple dash
+ * for no data; lakes keep their light fill.
+ * Popups show waterway name, spot count, median age and a link to the
+ * waterway page; each waterway layer is named ("Gewässer: Reuss,
+ * Median-Alter 0.2 Jahre") so the keyboard items list (markers-in-view.js)
+ * includes it (UX findings C34, S-DQ-05). The popup's colour swatch is a CSS
+ * class, not an inline style, which the CSP (style-src 'self') blocks
+ * (NEW-1).
  *
  * All metric computation is done at Jekyll build time by
  * dashboard_metrics_generator.rb - this module only renders pre-computed data.
@@ -18,8 +25,16 @@
   var Chart = global.Chart;
   var colors = global.PaddelbuchColors || {};
   var layers = [];
+  var stopRefit = null;
   var legendEl = null;
   var chartInstances = [];
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
+  // Line patterns, fitted per line and zoom (dashboard-line-styles.js).
+  var lineStyles = global.PaddelbuchDashboardLineStyles ||
+    (typeof require === 'function' ? require('./dashboard-line-styles.js') : null);
 
   /**
    * Colour-to-key mapping for freshness categories.
@@ -29,6 +44,19 @@
     'aging': 'warningYellow',
     'stale': 'dangerRed',
     'noData': 'purple1'
+  };
+
+  /**
+   * Line pattern and colour per category on the map and in the legend
+   * (WP2, set 1b): each category has its own pattern, so the lines do not
+   * rest on colour alone. Mittel draws in a darker amber (3.35:1 on land;
+   * the bar chart keeps warningYellow, 1.62:1).
+   */
+  var LINE_STYLES = {
+    'fresh': { family: 'solid', colorKey: 'green1' },
+    'aging': { family: 'long', colorKey: 'warningYellowDark' },
+    'stale': { family: 'dashdot', colorKey: 'dangerRed' },
+    'no-data': { family: 'dash', colorKey: 'purple1' }
   };
 
   /**
@@ -56,6 +84,22 @@
   }
 
   /**
+   * Adds each segment's whole-percent share (summing to 100) and its text,
+   * "2016 km (70%)"; the counts are waterway lengths in km.
+   *
+   * @param {Array} segments - Array of { name, count, colorKey } objects
+   * @returns {Array} the same segments, with share and text set
+   */
+  function describeSegments(segments) {
+    var shares = chartText.shares(segments.map(function(seg) { return seg.count; }));
+    for (var i = 0; i < segments.length; i++) {
+      segments[i].share = shares[i];
+      segments[i].text = chartText.countText(Math.round(segments[i].count), 'km', shares[i]);
+    }
+    return segments;
+  }
+
+  /**
    * Creates a horizontal stacked bar chart on a canvas element.
    *
    * @param {HTMLCanvasElement} canvas - The canvas element to render into
@@ -64,6 +108,7 @@
    */
   function createStackedBarChart(canvas, segments) {
     if (!canvas || !Chart) return null;
+    describeSegments(segments);
     var total = 0;
     for (var i = 0; i < segments.length; i++) {
       total += segments[i].count;
@@ -86,14 +131,14 @@
           var segEnd = cumulative + pct;
           cumulative = segEnd;
 
-          if (pct < 1) continue;
+          if (segments[d].share < 1) continue;
 
           var leftPx = xScale.getPixelForValue(segStart);
           var rightPx = xScale.getPixelForValue(segEnd);
           var segCenterX = (leftPx + rightPx) / 2;
           var segWidth = rightPx - leftPx;
 
-          var text = Math.round(pct) + '%';
+          var text = chartText.formatShare(segments[d].share);
           ctx.save();
           ctx.fillStyle = segments[d].colorKey === 'warningYellow' ? '#000' : '#fff';
           ctx.font = '400 ' + fontSize + 'px ' + (window.getComputedStyle(chart.canvas).fontFamily || 'Quicksand, Helvetica, Arial, sans-serif');
@@ -129,15 +174,10 @@
         },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                return seg ? seg.name + ': ' + Math.round(seg.count) + ' km' : '';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.text : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -166,7 +206,10 @@
       popup_spots: 'Einstiegsorte',
       popup_median_age: 'Median-Alter',
       popup_years: 'Jahre',
-      popup_no_data: 'Keine Daten vorhanden'
+      popup_no_data: 'Keine Daten vorhanden',
+      marker_label: 'Gew\u00e4sser: %{name}, Median-Alter %{age}',
+      marker_label_no_spots: 'Gew\u00e4sser: %{name}, keine Einstiegsorte',
+      more_details: 'Weitere Details'
     };
 
     var el = document.getElementById('freshness-i18n');
@@ -213,11 +256,12 @@
    */
   function buildPopupHtml(metric, strings) {
     var html = '';
+    var category = swatchCategory(metric);
 
-    // Header with colour indicator
+    // Header with colour indicator (a class: the CSP blocks inline styles)
     html += '<div class="popup-icon-div">';
-    html += '<span class="dashboard-popup-icon" style="background:' + metric.color + ';"></span>';
-    html += strings.popup_spots + ': ' + metric.spotCount;
+    html += '<span class="dashboard-popup-icon' + (category ? ' dashboard-popup-icon--' + category : '') + '"></span>';
+    html += escapeHtml(strings.popup_spots) + ': ' + metric.spotCount;
     html += '</div>';
 
     // Title: waterway name
@@ -225,10 +269,48 @@
 
     // Median age info
     html += '<div>';
-    html += '<p>' + strings.popup_median_age + ': ' + formatMedianAge(metric.medianAgeDays, strings) + '</p>';
+    html += '<p>' + escapeHtml(strings.popup_median_age + ': ' + formatMedianAge(metric.medianAgeDays, strings)) + '</p>';
     html += '</div>';
 
+    if (metric.slug) {
+      var locale = document.documentElement.lang || 'de';
+      var localePrefix = locale !== 'de' ? '/' + locale : '';
+      html += '<a class="popup-btn popup-btn-right" hreflang="' + escapeHtml(locale) + '" href="' +
+        localePrefix + '/gewaesser/' + encodeURIComponent(metric.slug) + '/">';
+      html += escapeHtml(strings.more_details);
+      html += '</a>';
+    }
+
     return html;
+  }
+
+  /**
+   * The freshness category of a waterway, from the colour the generator gave
+   * it (the same PaddelbuchColors values as FRESHNESS_COLOR_MAP): 'fresh',
+   * 'aging', 'stale' or 'no-data'. Used for the popup swatch class.
+   *
+   * @param {Object} metric - Freshness metric object
+   * @returns {string|null}
+   */
+  function swatchCategory(metric) {
+    var color = String(metric.color || '').toLowerCase();
+    for (var key in FRESHNESS_COLOR_MAP) {
+      if (FRESHNESS_COLOR_MAP.hasOwnProperty(key) && color !== '' && color === getColor(FRESHNESS_COLOR_MAP[key]).toLowerCase()) {
+        return key === 'noData' ? 'no-data' : key;
+      }
+    }
+    return metric.spotCount === 0 ? 'no-data' : null;
+  }
+
+  /**
+   * The waterway's accessible name for the keyboard items list:
+   * "Gewässer: Reuss, Median-Alter 0.2 Jahre", or "..., keine Einstiegsorte".
+   */
+  function buildLabel(metric, strings) {
+    var template = metric.medianAgeDays == null ? strings.marker_label_no_spots : strings.marker_label;
+    return String(template)
+      .replace('%{name}', metric.name || '')
+      .replace('%{age}', formatMedianAge(metric.medianAgeDays, strings));
   }
 
   /**
@@ -236,7 +318,7 @@
    */
   function escapeHtml(str) {
     if (!str) return '';
-    return str
+    return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -251,48 +333,38 @@
    * @param {Object} summary - Freshness summary counts { fresh, aging, stale, noData }
    */
   function renderLegend(el, strings, summary) {
+    var data = summary || {};
+    // Traffic light (green / yellow / red), then no data
+    var segments = describeSegments([
+      { name: strings.fresh, count: data.fresh || 0, colorKey: FRESHNESS_COLOR_MAP['fresh'], swatch: 'fresh' },
+      { name: strings.aging, count: data.aging || 0, colorKey: FRESHNESS_COLOR_MAP['aging'], swatch: 'aging' },
+      { name: strings.stale, count: data.stale || 0, colorKey: FRESHNESS_COLOR_MAP['stale'], swatch: 'stale' },
+      { name: strings.no_data, count: data.noData || 0, colorKey: FRESHNESS_COLOR_MAP['noData'], swatch: 'no-data' }
+    ]);
+    var totalKm = 0;
+    for (var t = 0; t < segments.length; t++) totalKm += segments[t].count;
+
     var html = '';
     html += '<div class="dashboard-legend-items">';
-
-    // Traffic light: Green / Yellow / Red
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--fresh"></span>';
-    html += '<span>' + escapeHtml(strings.fresh) + '</span>';
-    html += '</div>';
-
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--aging"></span>';
-    html += '<span>' + escapeHtml(strings.aging) + '</span>';
-    html += '</div>';
-
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--stale"></span>';
-    html += '<span>' + escapeHtml(strings.stale) + '</span>';
-    html += '</div>';
-
-    // No data indicator
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--no-data"></span>';
-    html += '<span>' + escapeHtml(strings.no_data) + '</span>';
-    html += '</div>';
-
+    for (var i = 0; i < segments.length; i++) {
+      html += '<div class="dashboard-legend-item">';
+      var lineStyle = LINE_STYLES[segments[i].swatch];
+      html += lineStyles.swatch(lineStyle.family, getColor(lineStyle.colorKey), segments[i].swatch);
+      html += '<span>' + escapeHtml(segments[i].name) + chartText.legendCount(segments[i].text) + '</span>';
+      html += '</div>';
+    }
     html += '</div>';
 
     // Chart canvas below legend
+    var label = chartText.summary(strings.name, Math.round(totalKm) + ' km', segments);
     html += '<div class="statistics-chart-container">';
-    html += '<canvas data-chart-section="waterway-freshness"></canvas>';
+    html += '<canvas data-chart-section="waterway-freshness"' + chartText.canvasAttrs(label) + '></canvas>';
     html += '</div>';
 
     el.innerHTML = html;
 
     // Create chart from summary data
     if (summary) {
-      var segments = [
-        { name: strings.fresh, count: summary.fresh || 0, colorKey: FRESHNESS_COLOR_MAP['fresh'] },
-        { name: strings.aging, count: summary.aging || 0, colorKey: FRESHNESS_COLOR_MAP['aging'] },
-        { name: strings.stale, count: summary.stale || 0, colorKey: FRESHNESS_COLOR_MAP['stale'] },
-        { name: strings.no_data, count: summary.noData || 0, colorKey: FRESHNESS_COLOR_MAP['noData'] }
-      ];
       var canvas = el.querySelector('canvas[data-chart-section="waterway-freshness"]');
       createStackedBarChart(canvas, segments);
     }
@@ -302,6 +374,11 @@
 
   var module = {
     id: 'freshness',
+
+    // The tab's id in the URL hash: German, like every URL segment of the
+    // site, the same in both languages (owner ruling, 19 Dec 2026). The id
+    // above stays the analytics value and the DOM and CSS hook.
+    hash: 'gewaesseraktualitaet',
 
     getName: function() {
       return strings.name;
@@ -331,6 +408,7 @@
         titleEl.textContent = strings.name;
       }
 
+      var records = [];
       for (var i = 0; i < metrics.length; i++) {
         var metric = metrics[i];
         if (!metric.geometry) {
@@ -338,20 +416,37 @@
         }
 
         var isNoData = metric.spotCount === 0;
-        var layer = L.geoJSON(metric.geometry, {
-          style: {
-            color: metric.color,
-            weight: 3,
-            opacity: isNoData ? 0.55 : 1,
-            fillColor: metric.color,
-            fillOpacity: isNoData ? 0.55 * 0.25 : 0.25
-          }
-        });
+        var category = swatchCategory(metric);
+        var lineStyle = LINE_STYLES[category] || { family: 'solid', color: metric.color };
+        var lineColor = lineStyle.color || getColor(lineStyle.colorKey);
+        // One group per waterway: one popup, one name, one list entry.
+        var layer = L.featureGroup();
+        // Lake area: the fill as before, without its outline...
+        if (lineStyles.hasArea(metric.geometry)) {
+          layer.addLayer(L.geoJSON(metric.geometry, {
+            style: {
+              stroke: false,
+              fillColor: lineColor,
+              fillOpacity: isNoData ? 0.55 * 0.25 : 0.25
+            }
+          }));
+        }
+        // ...which is drawn as one patterned line per river line or ring.
+        var lines = lineStyles.geometryLines(metric.geometry);
+        for (var j = 0; j < lines.length; j++) {
+          records.push(lineStyles.addLine(map, layer, lines[j], lineStyle.family, lineColor));
+        }
 
         layer.bindPopup(buildPopupHtml(metric, strings));
+        if (global.PaddelbuchMapA11y) {
+          global.PaddelbuchMapA11y.nameMarker(layer, buildLabel(metric, strings));
+        }
         layer.addTo(map);
         layers.push(layer);
       }
+
+      if (stopRefit) stopRefit();
+      stopRefit = lineStyles.track(map, records);
 
       if (legendEl) {
         renderLegend(legendEl, strings, summary);
@@ -360,6 +455,11 @@
 
     deactivate: function() {
       destroyCharts();
+
+      if (stopRefit) {
+        stopRefit();
+        stopRefit = null;
+      }
 
       for (var i = 0; i < layers.length; i++) {
         layers[i].remove();
@@ -391,6 +491,10 @@
   global.PaddelbuchFreshnessDashboard.destroyCharts = destroyCharts;
   global.PaddelbuchFreshnessDashboard.getColor = getColor;
   global.PaddelbuchFreshnessDashboard.FRESHNESS_COLOR_MAP = FRESHNESS_COLOR_MAP;
+  global.PaddelbuchFreshnessDashboard.LINE_STYLES = LINE_STYLES;
+  global.PaddelbuchFreshnessDashboard.swatchCategory = swatchCategory;
+  global.PaddelbuchFreshnessDashboard.buildPopupHtml = buildPopupHtml;
+  global.PaddelbuchFreshnessDashboard.buildLabel = buildLabel;
 
   // Register on the dashboard registry
   (global.PaddelbuchDashboardRegistry = global.PaddelbuchDashboardRegistry || []).push(module);

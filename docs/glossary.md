@@ -59,6 +59,9 @@ Not issues (leave them as they are): short and long place names (`Thun` / `Lake 
 | Tipp, Tipps | Tip, Tips | Spot tips, e.g. Swiss Canoe tips. |
 | Swiss Canoe Tip, Swiss Canoe Öko Tip | Swiss Canoe Tip, Swiss Canoe Eco Tip | The tip type names, unhyphenated in German (owner ruling, 14 Dec 2026). Never hyphenate them. Contentful holds the names. |
 | Datenqualität | Data Quality | The dashboards page. |
+| Eintrag, Einträge | entry, entries | On the data quality page: one spot, obstacle, protected area, waterway or waterway event notice. The source and licence counters count entries. |
+| Alter (eines Eintrags) | age (of an entry) | On the freshness dashboards: the time since the entry was last changed, whatever the change (Contentful `sys.updatedAt`). Not the time since someone last checked it. Say it in words; never show the field name. |
+| Abgedeckt, Nicht abgedeckt | Covered, Not covered | Waterway coverage: a stretch of river or shore within 5 km of a spot counts as covered. |
 | Zuletzt aktualisiert | Last Updated | Followed by a `DD MMM YYYY` date. |
 | Route planen | Get directions | The popup button that opens directions to a spot. |
 | GPS-Koordinaten | GPS coordinates | |

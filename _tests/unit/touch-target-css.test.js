@@ -19,7 +19,9 @@
  * - phones (up to 767.98px): the popup content's 13px vertical margin becomes
  *   4px margin + 9px padding (same total) and the popup actions get a
  *   9px-up-and-down ::after inside that padding;
- * - phones: the search input text is 16px (no iOS focus zoom).
+ * - phones: the search input text is 16px (no iOS focus zoom);
+ * - data quality dashboard tabs (N22, option G): full-width rows of at least
+ *   48px (52px beside the panel), no hit-area ::after.
  */
 
 const fs = require('fs');
@@ -199,5 +201,35 @@ describe('search input text size', () => {
   test('the drawn height stays 36px on phones, so the filter button stays aligned', () => {
     expect(own(input(), 'height', PHONE)).toBe(own(input(), 'height', WIDE));
     expect(own(input(), 'height', PHONE)).toBe('36px');
+  });
+});
+
+// N22, now design option G (A11y F2): the data quality dashboard tabs are
+// rows of a vertical list, at least 48px high (52px beside the panel) and
+// full width, with no gap between them. Every row is its own hit area, so the
+// ::after that once grew the hit areas into the gaps is gone. The browser spec
+// (touch-targets.browser.spec.js) measures the real boxes.
+describe('dashboard tabs (rows of at least 48px, no hit-area ::after)', () => {
+  beforeEach(() => html(`
+    <div class="dashboard-switcher-buttons" role="tablist" aria-orientation="vertical">
+      <button class="dashboard-switcher-btn active" role="tab" aria-selected="true" type="button">a</button>
+      <button class="dashboard-switcher-btn" role="tab" aria-selected="false" type="button">b</button>
+    </div>`));
+  const btns = () => Array.from(document.querySelectorAll('.dashboard-switcher-btn'));
+
+  test('rows are 48px high when stacked and 52px beside the panel', () => {
+    const NARROW = { width: 991, height: 800, reducedMotion: false };
+    const SIDE = { width: 992, height: 800, reducedMotion: false };
+    btns().forEach((b) => {
+      [PHONE, TABLET, NARROW].forEach(env => expect(own(b, 'min-height', env)).toBe('48px'));
+      [SIDE, WIDE].forEach(env => expect(own(b, 'min-height', env)).toBe('52px'));
+    });
+  });
+
+  test('no ::after grows the hit area any more', () => {
+    [WIDE, PHONE].forEach(env => btns().forEach((b) => {
+      expect(after(b, 'content', env)).toBeUndefined();
+      expect(after(b, 'position', env)).toBeUndefined();
+    }));
   });
 });

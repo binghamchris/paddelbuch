@@ -2,9 +2,11 @@
  * Paddelbuch Statistics Dashboard Module
  *
  * Renders pre-computed statistics metrics as summary figures and horizontal
- * stacked bar charts using Chart.js. Displays totals and breakdowns for spots,
- * obstacles, protected areas, paddle craft types, data source types, and data
- * license types.
+ * stacked bar charts using Chart.js. Displays totals and breakdowns for
+ * spots, obstacles, protected areas, paddle craft types, data source types,
+ * and data license types. Every legend entry shows its count and every chart
+ * canvas is an image named by its counts (UX findings C29, C33), so no
+ * number depends on hovering a segment.
  *
  * All metric computation is done at Jekyll build time by
  * statistics_metrics_generator.rb - this module only renders pre-computed data.
@@ -21,6 +23,10 @@
   var colors = global.PaddelbuchColors || {};
   var chartInstances = [];
   var pendingCharts = [];
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
 
   /**
    * Ordered gradient arrays for spot and protected-area charts.
@@ -86,7 +92,9 @@
       with_portage: 'Portage-Route verfügbar',
       without_portage: 'Keine Portage-Route verfügbar',
       unknown_portage: 'Unbekannt',
-      no_entry: 'Ort ohne Zutritt'
+      no_entry: 'Ort ohne Zutritt',
+      entries_note: 'Ein Eintrag ist ein Einstiegsort, ein Hindernis, ein Schutzgebiet, ein Gew\u00e4sser oder ein Gew\u00e4sserereignis; zusammen %{total} Eintr\u00e4ge.',
+      paddle_craft_note: 'Ein Einstiegsort kann f\u00fcr mehrere Paddelboottypen geeignet sein, deshalb \u00fcberschneiden sich die Zahlen.'
     };
 
     var el = document.getElementById('statistics-i18n');
@@ -162,15 +170,10 @@
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                return seg ? seg.name + ': ' + seg.count : '';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.count : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -214,12 +217,13 @@
    *
    * @param {Array} segments - Array of { name, count, colorKey, slug } objects
    * @param {string} section - Section identifier (e.g. 'spots', 'obstacles')
+   * @param {string} label - The chart's accessible name (counts per category)
    * @returns {string} HTML string for the chart container with canvas
    */
-  function renderStackedBar(segments, section) {
+  function renderStackedBar(segments, section, label) {
     pendingCharts.push({ section: section, segments: segments });
     var html = '<div class="statistics-chart-container">';
-    html += '<canvas data-chart-section="' + escapeHtml(section) + '"></canvas>';
+    html += '<canvas data-chart-section="' + escapeHtml(section) + '"' + chartText.canvasAttrs(label) + '></canvas>';
     html += '</div>';
     return html;
   }
@@ -248,22 +252,13 @@
       }
       html += '<div class="statistics-legend-item">';
       html += '<span class="' + swatchClass + '"></span>';
-      html += '<span>' + escapeHtml(seg.name) + '</span>';
+      html += '<span>' + escapeHtml(seg.name) + ':' + chartText.legendCount(String(seg.count)) + '</span>';
       html += '</div>';
     }
     html += '</div>';
     return html;
   }
 
-  /**
-   * Renders a section with a summary figure, stacked bar chart, and legend.
-   *
-   * @param {string} title - Section heading text
-   * @param {number} total - Total count for the summary figure
-   * @param {Array} segments - Array of { name, count, colorKey, slug } objects
-   * @param {string} section - Section identifier for BEM modifier and canvas data attribute
-   * @returns {string} HTML string for the full section
-   */
   /**
    * Renders a section with a summary figure, stacked bar chart, and legend.
    *
@@ -301,7 +296,10 @@
     html += '<div class="' + figureCls + '">';
     html += '<div class="statistics-figure-value">' + escapeHtml(String(total)) + '</div>';
     html += '</div>';
-    html += renderStackedBar(segments, section);
+    var label = chartText.summary(title, String(total), segments.map(function(seg) {
+      return { name: seg.name + ':', text: String(seg.count) };
+    }));
+    html += renderStackedBar(segments, section, label);
     html += '</div>';
     html += renderLegend(segments, section);
     html += '</div>';
@@ -315,13 +313,23 @@
    * @param {Array} items - Array of { name, count, slug } objects
    * @param {Object} [options] - Optional settings
    * @param {Object} [options.icons] - Map of slug to icon image path
+   * @param {string} [options.note] - A sentence directly under the title saying what
+   *   they count; %{total} becomes the sum of the figures (UX finding C32)
    * @returns {string} HTML string for the figures section
    */
   function renderFiguresSection(title, items, options) {
     var opts = options || {};
     var icons = opts.icons || null;
+    var total = 0;
+    for (var t = 0; t < items.length; t++) {
+      total += items[t].count || 0;
+    }
     var html = '<div class="statistics-section">';
     html += '<h3 class="statistics-section-title">' + escapeHtml(title) + '</h3>';
+    // The note describes the figures, so it sits directly under the title.
+    if (opts.note) {
+      html += '<p class="statistics-section-note">' + escapeHtml(opts.note.replace('%{total}', String(total))) + '</p>';
+    }
     html += '<div class="statistics-figures-grid">';
     for (var i = 0; i < items.length; i++) {
       var modifier = items[i].slug || undefined;
@@ -383,6 +391,11 @@
   var module = {
     id: 'statistics',
 
+    // The tab's id in the URL hash: German, like every URL segment of the
+    // site, the same in both languages (owner ruling, 19 Dec 2026). The id
+    // above stays the analytics value and the DOM and CSS hook.
+    hash: 'statistiken',
+
     getName: function() {
       return strings.name;
     },
@@ -428,15 +441,15 @@
 
       // --- Paddle craft types section ---
       var paddleCraftTypes = metrics.paddleCraftTypes || [];
-      html += renderFiguresSection(strings.paddle_craft_title, paddleCraftTypes, { icons: PADDLE_CRAFT_ICONS });
+      html += renderFiguresSection(strings.paddle_craft_title, paddleCraftTypes, { icons: PADDLE_CRAFT_ICONS, note: strings.paddle_craft_note });
 
       // --- Data source types section ---
       var dataSourceTypes = metrics.dataSourceTypes || [];
-      html += renderFiguresSection(strings.data_source_title, dataSourceTypes);
+      html += renderFiguresSection(strings.data_source_title, dataSourceTypes, { note: strings.entries_note });
 
       // --- Data license types section ---
       var dataLicenseTypes = metrics.dataLicenseTypes || [];
-      html += renderFiguresSection(strings.data_license_title, dataLicenseTypes);
+      html += renderFiguresSection(strings.data_license_title, dataLicenseTypes, { note: strings.entries_note });
 
       if (contentEl) {
         contentEl.innerHTML = html;

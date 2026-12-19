@@ -157,6 +157,19 @@
 // Legend
 // ---------------------------------------------------------------------------
 
+// A sentence directly under a figures section's title saying what it counts
+// (UX finding C32): what the entries are, and the overlapping paddle craft
+// counts.
+.statistics-section-title + .statistics-section-note {
+  margin-top: -0.5rem;
+}
+
+.statistics-section-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: $text-muted;
+}
+
 .statistics-legend {
   display: flex;
   flex-wrap: wrap;

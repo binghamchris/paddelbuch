@@ -21,6 +21,10 @@
   var chartInstances = [];
   var pendingCharts = [];
   var markerLayerGroup = null;
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
 
   /**
    * Colour-to-key mapping for freshness categories.
@@ -32,13 +36,21 @@
   };
 
   /**
+   * The outline of every marker and its legend shape: 1.5 px navy
+   * ($dashboard-marker-outline), 14.36:1 on the map and 8.85:1 on the amber
+   * fill; the 1 px white outline was 1.11:1 on the map (WP2, S-DQ-17). The
+   * triangle's corners are round, so the stroke stays inside the 14 px icon.
+   */
+  var OUTLINE = ' stroke="' + (colors.dashboardMarkerOutline || '#1b1e43') + '" stroke-width="1.5"';
+
+  /**
    * SVG shape templates for map markers, keyed by freshness category.
    * Each function accepts a fill colour and returns an SVG string.
    */
   var SHAPES = {
-    fresh:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>'; },
-    aging:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>'; },
-    stale:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>'; }
+    fresh:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="' + color + '"' + OUTLINE + '/></svg>'; },
+    aging:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="' + color + '"' + OUTLINE + ' stroke-linejoin="round"/></svg>'; },
+    stale:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" fill="' + color + '"' + OUTLINE + '/></svg>'; }
   };
 
   /**
@@ -78,6 +90,22 @@
   }
 
   /**
+   * Adds each segment's whole-percent share (summing to 100) and its text,
+   * "634 (100%)", zero states included ("0 (0%)").
+   *
+   * @param {Array} segments - Array of { name, count, colorKey, slug } objects
+   * @returns {Array} the same segments, with share and text set
+   */
+  function describeSegments(segments) {
+    var shares = chartText.shares(segments.map(function(seg) { return seg.count; }));
+    for (var i = 0; i < segments.length; i++) {
+      segments[i].share = shares[i];
+      segments[i].text = chartText.countText(segments[i].count, '', shares[i]);
+    }
+    return segments;
+  }
+
+  /**
    * Creates a horizontal stacked bar chart on a canvas element.
    *
    * @param {HTMLCanvasElement} canvas - The canvas element to render into
@@ -86,6 +114,7 @@
    */
   function createStackedBarChart(canvas, segments) {
     if (!canvas || !Chart) return null;
+    describeSegments(segments);
     var total = 0;
     for (var i = 0; i < segments.length; i++) {
       total += segments[i].count;
@@ -109,14 +138,14 @@
           var segEnd = cumulative + pct;
           cumulative = segEnd;
 
-          if (pct < 1) continue;
+          if (segments[d].share < 1) continue;
 
           var leftPx = xScale.getPixelForValue(segStart);
           var rightPx = xScale.getPixelForValue(segEnd);
           var segCenterX = (leftPx + rightPx) / 2;
           var segWidth = rightPx - leftPx;
 
-          var text = Math.round(pct) + '%';
+          var text = chartText.formatShare(segments[d].share);
           ctx.save();
           ctx.fillStyle = segments[d].colorKey === 'warningYellow' ? '#000' : '#fff';
           ctx.font = '400 ' + fontSize + 'px ' + (window.getComputedStyle(chart.canvas).fontFamily || 'Quicksand, Helvetica, Arial, sans-serif');
@@ -152,15 +181,10 @@
         },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                return seg ? seg.name + ': ' + seg.count : '';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.text : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -180,7 +204,7 @@
   function getStrings() {
     var defaults = {
       name: 'Einstiegsort-Aktualität',
-      description: 'Wann jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, zuletzt aktualisiert wurde.',
+      description: 'Wann jeder Einstiegsort, der Paddlern zur Verf\u00fcgung steht, zuletzt bearbeitet wurde. Das Alter ist die Zeit seit der letzten \u00c4nderung des Eintrags, egal welcher Art. Orte ohne Zutritt sind nicht auf dieser Karte, deshalb z\u00e4hlt sie weniger Einstiegsorte als die Statistiken.',
       fresh: 'Aktuell (\u2264 2 Jahre)',
       aging: 'Mittel (2\u20135 Jahre)',
       stale: 'Veraltet (> 5 Jahre)',
@@ -269,6 +293,11 @@
   var module = {
     id: 'spot-freshness',
 
+    // The tab's id in the URL hash: German, like every URL segment of the
+    // site, the same in both languages (owner ruling, 19 Dec 2026). The id
+    // above stays the analytics value and the DOM and CSS hook.
+    hash: 'einstiegsort-aktualitaet',
+
     getName: function() {
       return strings.name;
     },
@@ -308,6 +337,7 @@
       ];
 
       var freshnessTotal = (freshness.fresh || 0) + (freshness.aging || 0) + (freshness.stale || 0);
+      describeSegments(freshnessSegments);
 
       pendingCharts.push({ section: 'spot-freshness', segments: freshnessSegments });
 
@@ -359,29 +389,25 @@
         var legendHtml = '';
         legendHtml += '<div class="dashboard-legend-items">';
 
-        var categories = [
-          { key: 'fresh', label: strings.fresh },
-          { key: 'aging', label: strings.aging },
-          { key: 'stale', label: strings.stale }
-        ];
-
-        for (var k = 0; k < categories.length; k++) {
-          var cat = categories[k];
-          var catColorKey = FRESHNESS_COLOR_MAP[cat.key];
+        // One entry per category (fresh, aging, stale), each with its count
+        for (var k = 0; k < freshnessSegments.length; k++) {
+          var cat = freshnessSegments[k];
+          var catColorKey = FRESHNESS_COLOR_MAP[cat.slug];
           var catColor = getColor(catColorKey);
-          var shapeSvg = SHAPES[cat.key](catColor);
+          var shapeSvg = SHAPES[cat.slug](catColor);
 
           legendHtml += '<div class="dashboard-legend-item">';
           legendHtml += '<span class="dashboard-legend-shape">' + shapeSvg + '</span>';
-          legendHtml += '<span>' + escapeHtml(cat.label) + '</span>';
+          legendHtml += '<span>' + escapeHtml(cat.name) + chartText.legendCount(cat.text) + '</span>';
           legendHtml += '</div>';
         }
 
         legendHtml += '</div>';
 
         // Render chart immediately after legend entries
+        var chartLabel = chartText.summary(strings.chart_title, String(freshnessTotal), freshnessSegments);
         legendHtml += '<div class="statistics-chart-container">';
-        legendHtml += '<canvas data-chart-section="spot-freshness"></canvas>';
+        legendHtml += '<canvas data-chart-section="spot-freshness"' + chartText.canvasAttrs(chartLabel) + '></canvas>';
         legendHtml += '</div>';
 
         legendEl.innerHTML = legendHtml;

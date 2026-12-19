@@ -53,10 +53,40 @@ $header-focus-ring: $water-blue;
 $focus-ring-outer: $swisscanoe-blue;
 $focus-ring-inner: #ffffff; // white
 
+// Data quality dashboard map lines and markers (WP2, dashboard-line-styles.js
+// and the marker SVGs, via PaddelbuchColors).
+// Mittel (aging) waterway line and its legend swatch: a darker amber, 3.35:1
+// on the Positron land #f2f3f0 and 3.73:1 on the white halo; $warning-yellow
+// is only 1.62:1 there. The bar chart keeps $warning-yellow.
+$warning-yellow-dark: #b07a00; // rgb(176, 122, 0)
+// White halo under every patterned line, so each gap shows white (1.11:1 on
+// land: it does not read as a casing).
+$dashboard-line-halo: #ffffff; // white
+// 1.5 px outline of every dashboard marker: 14.36:1 on land, 8.85:1 on the
+// amber fill (UX finding S-DQ-17; the white outline was 1.11:1).
+$dashboard-marker-outline: #1b1e43; // = $swisscanoe-blue
+
+// Data quality dashboard tab list (_dashboard-switcher.scss, A11y finding F2).
+// Tint of the selected row and of the row separators: #ebecf0 over white
+// (1.18:1, a supporting cue only). Navy text and the 6 px navy bar of the
+// selected row are 13.54:1 on it; the bar is 15.99:1 against the white page.
+$dashboard-tab-tint: $secondary-blue-20;
+// The selected row's left bar and the tab text.
+$dashboard-tab-bar: $swisscanoe-blue;
+
 // Statistics Dashboard - Obstacle Colours (matches coverage dashboard: green-1 / danger-red)
 $obstacle-with-portage: #07753f; // = $green-1
 $obstacle-without-portage: #c40200; // = $danger-red
 $obstacle-unknown: #ffb200; // = $warning-yellow
+
+// Dashboard chart tooltips (dashboard-chart-text.js, via PaddelbuchColors):
+// a white box with a navy border and navy text (15.99:1). Against every
+// chart segment colour, the white fill or the navy border reaches at least
+// 4.2:1, so the box's edge stays visible over any segment (UX finding N23;
+// Chart.js's default dark box was 1.45:1 against $routes-purple).
+$chart-tooltip-background: #ffffff; // white
+$chart-tooltip-text: #1b1e43; // = $swisscanoe-blue
+$chart-tooltip-border: #1b1e43; // = $swisscanoe-blue
 
 // Statistics Dashboard - Chart Colour Palettes (ordered by sort position)
 // Uses existing site colours for maximum distinction between categories.

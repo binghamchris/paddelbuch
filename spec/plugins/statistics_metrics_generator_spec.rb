@@ -339,6 +339,24 @@ RSpec.describe Jekyll::StatisticsMetricsGenerator do
   # ── Property 7: Type name localisation ──────────────────────────────────────
   # Feature: statistics-dashboard, Property 7: Type name localisation
   # **Validates: Requirements 5.4, 6.4, 7.4, 9.3**
+  describe '#localize_metrics: no duplicated map data (UX finding N24)' do
+    it 'leaves the map data out of the statistics block and keeps it in the cache' do
+      cached = {
+        'spots' => { 'total' => 1, 'byType' => [] },
+        'obstacles' => { 'total' => 0 },
+        'protectedAreas' => { 'total' => 0, 'byType' => [] },
+        'paddleCraftTypes' => [], 'dataSourceTypes' => [], 'dataLicenseTypes' => [],
+        'spotFreshnessMapData' => [{ 'slug' => 'a', 'lat' => 46.9, 'lon' => 7.4 }],
+        'obstaclePortageMapData' => [{ 'slug' => 'b', 'lat' => 47.0, 'lon' => 8.0 }]
+      }
+      site = Struct.new(:data).new({ 'types' => {} })
+      result = generator.send(:localize_metrics, cached, 'de', site)
+      expect(result.keys).to match_array(%w[spots obstacles protectedAreas paddleCraftTypes dataSourceTypes dataLicenseTypes])
+      expect(cached['spotFreshnessMapData'].size).to eq(1)
+      expect(cached['obstaclePortageMapData'].size).to eq(1)
+    end
+  end
+
   describe '#localize_metrics (Property 7)' do
     it 'correct name is selected for each locale' do
       property_of {

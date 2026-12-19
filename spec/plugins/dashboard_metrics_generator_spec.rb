@@ -127,6 +127,61 @@ RSpec.describe Jekyll::DashboardMetricsGenerator do
     end
   end
 
+  describe '#classify_segments: runs (WP2)' do
+    # Spots about 1 km from the given [lon, lat] points; 0.3 degrees of
+    # longitude between points is about 23 km, so each segment's midpoint is
+    # near one spot or far from all.
+    def spot_at(lon, lat)
+      { 'location' => { 'lat' => lat, 'lon' => lon } }
+    end
+
+    it 'joins consecutive segments of one class into one run' do
+      coords = [[7.0, 46.5], [7.3, 46.5], [7.6, 46.5], [7.9, 46.5]]
+      result = generator.send(:classify_segments, { 'type' => 'LineString', 'coordinates' => coords }, [])
+      expect(result['uncovered']['coordinates']).to eq([coords])
+    end
+
+    it 'starts a new run where the class changes, and the runs share the vertex' do
+      coords = [[7.0, 46.5], [7.3, 46.5], [7.6, 46.5], [7.9, 46.5], [8.2, 46.5]]
+      # Covers the middle two segments only
+      spots = [spot_at(7.45, 46.5), spot_at(7.75, 46.5)]
+      result = generator.send(:classify_segments, { 'type' => 'LineString', 'coordinates' => coords }, spots)
+      expect(result['covered']['coordinates']).to eq([coords[1..3]])
+      expect(result['uncovered']['coordinates']).to eq([coords[0..1], coords[3..4]])
+      total = generator.send(:segment_length, coords[0], coords[1]) * 4
+      expect(result['coveredLength'] + result['uncoveredLength']).to be_within(1).of(total)
+    end
+
+    it 'joins the parts of a MultiLineString that continue each other' do
+      a = [[7.0, 46.5], [7.3, 46.5]]
+      b = [[7.3, 46.5], [7.6, 46.5]]
+      result = generator.send(:classify_segments, { 'type' => 'MultiLineString', 'coordinates' => [a, b] }, [])
+      expect(result['uncovered']['coordinates']).to eq([[a[0], a[1], b[1]]])
+    end
+
+    it 'keeps parts that do not share a vertex apart' do
+      a = [[7.0, 46.5], [7.3, 46.5]]
+      b = [[7.4, 46.5], [7.6, 46.5]]
+      result = generator.send(:classify_segments, { 'type' => 'MultiLineString', 'coordinates' => [a, b] }, [])
+      expect(result['uncovered']['coordinates']).to eq([a, b])
+    end
+
+    it 'a fully uncovered lake ring is one closed run' do
+      ring = [[7.0, 46.5], [7.3, 46.5], [7.3, 46.8], [7.0, 46.8], [7.0, 46.5]]
+      result = generator.send(:classify_segments, { 'type' => 'Polygon', 'coordinates' => [ring] }, [])
+      expect(result['uncovered']['coordinates']).to eq([ring])
+    end
+
+    it 'a ring run through the start vertex is joined there, with no seam' do
+      ring = [[7.0, 46.5], [7.3, 46.5], [7.3, 46.8], [7.0, 46.8], [7.0, 46.5]]
+      # Covers only the segment [7.3, 46.5] -> [7.3, 46.8]
+      spots = [spot_at(7.3, 46.65)]
+      result = generator.send(:classify_segments, { 'type' => 'Polygon', 'coordinates' => [ring] }, spots)
+      expect(result['covered']['coordinates']).to eq([[ring[1], ring[2]]])
+      expect(result['uncovered']['coordinates']).to eq([[ring[2], ring[3], ring[4], ring[1]]])
+    end
+  end
+
   # -- malformed geometry ------------------------------------------------------
 
   describe 'malformed geometry handling' do
