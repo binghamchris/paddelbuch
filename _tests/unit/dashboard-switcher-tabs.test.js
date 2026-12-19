@@ -367,11 +367,22 @@ describe('privacy', () => {
   });
 });
 
-describe('page template (no-JS view unchanged)', () => {
+describe('page template (no-JS view)', () => {
   const tpl = fs.readFileSync(path.join(__dirname, '../../offene-daten/datenqualitaet.html'), 'utf-8');
 
-  test('the switcher is empty in the HTML and only names the tab list label', () => {
-    expect(tpl).toMatch(/<div id="dashboard-switcher" data-tabs-label="\{% t dashboards\.tabs_label %\}"><\/div>/);
+  test('the switcher names the tab list label and holds only the invisible placeholder row (N10)', () => {
+    const m = /<div id="dashboard-switcher" data-tabs-label="\{% t dashboards\.tabs_label %\}">\s*<div class="dashboard-switcher-buttons dashboard-switcher-placeholder" aria-hidden="true">([\s\S]*?)<\/div>\s*<\/div>/.exec(tpl);
+    expect(m).not.toBeNull();
+    // One span per dashboard, in registry (script) order, no buttons or ids.
+    const names = [...m[1].matchAll(/<span class="dashboard-switcher-btn">\{% t dashboards\.(\w+)\.name %\}<\/span>/g)].map(x => x[1]);
+    expect(names).toEqual(['statistics', 'spot_freshness', 'freshness', 'coverage', 'obstacle_portage']);
+    expect(m[1]).not.toMatch(/<button|id=|data-dashboard-id/);
+    const scripts = [...tpl.matchAll(/^ {2}- \/assets\/js\/(statistics|spot-freshness|freshness|coverage|obstacle-portage)-dashboard\.js$/gm)].map(x => x[1]);
+    expect(scripts.map(x => x.replace('-', '_'))).toEqual(names);
+  });
+
+  test('the map box is rendered hidden: Statistics, the default tab, has no map (N10)', () => {
+    expect(tpl).toMatch(/<div id="dashboard-map" class="map" role="region" aria-label="\{% t map\.dashboard_map_label %\}" hidden>\{% include map-loading\.html %\}<\/div>/);
   });
 
   test('the panel wrapper carries no role or tabindex without JS', () => {

@@ -41,6 +41,10 @@
  * selected tab sends nothing, and the selection from the hash on load or on
  * hashchange sends nothing.
  *
+ * First paint: the page renders the map box hidden and an invisible
+ * placeholder copy of the tab row (.dashboard-switcher-placeholder), which
+ * buildTabs() replaces (UX finding N10).
+ *
  * Container visibility logic:
  *   - usesMap true:  show #dashboard-map, hide #dashboard-content
  *   - usesMap false: hide #dashboard-map, show #dashboard-content
@@ -110,6 +114,9 @@
     var showContent = !dashboard.usesMap || dashboard.usesBoth;
 
     if (mapEl) {
+      // The page renders the map box hidden (the default tab, Statistics,
+      // has no map; UX finding N10), so the attribute goes as well.
+      mapEl.hidden = !showMap;
       mapEl.style.display = showMap ? '' : 'none';
     }
     if (contentEl) {
@@ -315,6 +322,12 @@
   function buildTabs() {
     if (!switcherEl || registry.length === 0) {
       return;
+    }
+
+    // The page's invisible placeholder row only held the space (N10).
+    var placeholder = switcherEl.querySelector('.dashboard-switcher-placeholder');
+    if (placeholder) {
+      placeholder.parentNode.removeChild(placeholder);
     }
 
     var wrapper = document.createElement('div');

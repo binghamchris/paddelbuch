@@ -90,14 +90,32 @@ test('home: data tiles that fail turn into the failed note; retry loads the map'
   await expect.poll(() => page.evaluate(() => window.PaddelbuchMarkerRegistry.size())).toBeGreaterThan(0);
 });
 
-test('data quality page: heading and notice show before its scripts run', async ({ page, context }) => {
+test('data quality page: the heading shows before its scripts run, the map box and notice do not (Statistics is the default)', async ({ page, context }) => {
   const scripts = gate();
   await serveWithHold(context, rel => (/dashboard|chart\.umd|map-loading|map-a11y|markers-in-view/.test(rel) ? scripts.promise : null));
   await page.goto(ORIGIN + '/offene-daten/datenqualitaet/', { waitUntil: 'commit' });
   await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.locator('#dashboard-map')).toBeHidden();
+  await expect(page.locator('#dashboard-map .map-loading')).toBeHidden();
+  scripts.open();
+  await expect(page.locator('[role="tab"]').first()).toHaveAttribute('aria-selected', 'true', { timeout: 20000 });
+  await expect(page.locator('#dashboard-map')).toBeHidden();
+});
+
+test('data quality page: a map tab in the hash shows the map box with its notice once the scripts run', async ({ page, context }) => {
+  const scripts = gate();
+  const tiles = gate();
+  await serveWithHold(context, rel => (/dashboard|chart\.umd|map-loading|map-a11y|markers-in-view/.test(rel) ? scripts.promise : null));
+  // Hold the basemap style so the notice stays up while we look.
+  await context.route('https://tiles.openfreemap.org/**', async route => { await tiles.promise; await route.fulfill({ status: 204, body: '' }); });
+  await page.goto(ORIGIN + '/offene-daten/datenqualitaet/#coverage', { waitUntil: 'commit' });
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.locator('#dashboard-map')).toBeHidden();
+  scripts.open();
   const notice = page.locator('#dashboard-map .map-loading');
+  await expect(page.locator('#dashboard-map')).toBeVisible({ timeout: 20000 });
   await expect(notice).toBeVisible();
   await expect(notice.locator('.map-loading-title')).toHaveText('Karte wird geladen...');
-  scripts.open();
+  tiles.open();
   await expect(notice).toBeHidden({ timeout: 20000 });
 });

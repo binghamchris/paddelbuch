@@ -15,6 +15,13 @@ $switcher-btn-border: 1px;
   margin-bottom: 1em;
 }
 
+// The server-rendered copy of the tab row that holds its space until
+// dashboard-switcher.js builds the real tabs (UX finding N10). Same classes,
+// so the same size in every language and width; never seen or announced.
+.dashboard-switcher-placeholder {
+  visibility: hidden;
+}
+
 .dashboard-switcher-btn {
   position: relative;
   border: $switcher-btn-border solid $white-40pc;

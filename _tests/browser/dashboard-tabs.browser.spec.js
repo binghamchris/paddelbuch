@@ -233,16 +233,19 @@ for (const L of LOCALES) {
     });
   });
 
-  test(`without JavaScript (${L.locale}) the page shows what it did before: no tabs`, async ({ browser }) => {
+  test(`without JavaScript (${L.locale}) there are no tabs and no map box`, async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     await serveSite(context);
     const page = await context.newPage();
     await page.goto(ORIGIN + URL_ + '#coverage', { waitUntil: 'load' });
-    await expect(page.locator('#dashboard-switcher')).toBeEmpty();
+    // Only the invisible placeholder row that holds the tab list's space (WP5, N10).
+    await expect(page.locator('#dashboard-switcher .dashboard-switcher-placeholder')).toBeHidden();
+    await expect(page.locator('#dashboard-switcher button')).toHaveCount(0);
     await expect(page.locator('[role="tablist"], [role="tab"], [role="tabpanel"]')).toHaveCount(0);
     await expect(page.locator('#dashboard-panel')).not.toHaveAttribute('tabindex', /.*/);
     await expect(page.locator('#dashboard-title')).toBeEmpty();
-    await expect(page.locator('#dashboard-map [data-map-loading]')).toBeVisible();
+    // The map box (and its loading notice, which would never finish) is hidden.
+    await expect(page.locator('#dashboard-map')).toBeHidden();
     await context.close();
   });
 }

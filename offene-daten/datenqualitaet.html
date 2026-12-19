@@ -28,6 +28,15 @@ scripts:
   tabs control. Pre-computed metrics are embedded as JSON data blocks and
   rendered by the JS modules.
 
+  First paint (UX finding N10): the scripts run only after the whole
+  document (about 0.9 MB of JSON) has loaded. Until then the page shows
+  what the Statistics tab will show, the default: the map box is hidden
+  (with its loading notice), and an invisible copy of the tab row
+  (.dashboard-switcher-placeholder, aria-hidden, same classes and names in
+  registry order) holds the tab list's space, so nothing jumps when the
+  switcher replaces it. A hash naming a map tab shows the map box, and its
+  loading notice, once the switcher runs.
+
   Path: /offene-daten/datenqualitaet/
 
   Requirements: 1.1, 1.6, 5.1, 5.2
@@ -38,7 +47,15 @@ scripts:
 
   <p>{% t dashboards.description %}</p>
 
-  <div id="dashboard-switcher" data-tabs-label="{% t dashboards.tabs_label %}"></div>
+  <div id="dashboard-switcher" data-tabs-label="{% t dashboards.tabs_label %}">
+    <div class="dashboard-switcher-buttons dashboard-switcher-placeholder" aria-hidden="true">
+      <span class="dashboard-switcher-btn">{% t dashboards.statistics.name %}</span>
+      <span class="dashboard-switcher-btn">{% t dashboards.spot_freshness.name %}</span>
+      <span class="dashboard-switcher-btn">{% t dashboards.freshness.name %}</span>
+      <span class="dashboard-switcher-btn">{% t dashboards.coverage.name %}</span>
+      <span class="dashboard-switcher-btn">{% t dashboards.obstacle_portage.name %}</span>
+    </div>
+  </div>
 
   <div id="dashboard-panel">
   <h2 id="dashboard-title"></h2>
@@ -47,7 +64,7 @@ scripts:
 
   <div id="dashboard-legend"></div>
 
-  <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}">{% include map-loading.html %}</div>
+  <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}" hidden>{% include map-loading.html %}</div>
 
   <div id="dashboard-content"></div>
   </div>
