@@ -10,6 +10,7 @@ scripts:
   - /assets/js/map-loading.js
   - /assets/js/dashboard-map.js
   - /assets/js/vendor/chart.umd.js
+  - /assets/js/dashboard-chart-text.js
   - /assets/js/statistics-dashboard.js
   - /assets/js/spot-freshness-dashboard.js
   - /assets/js/freshness-dashboard.js
@@ -69,6 +70,12 @@ scripts:
 <script type="application/json" id="obstacle-portage-map-data">{{ site.data.dashboard_obstacle_portage_map_data | jsonify }}</script>
 
 {% include map-a11y-config.html %}
+
+<script type="application/json" id="dashboard-chart-i18n">
+{
+  "summary": "{% t dashboards.chart_summary %}"
+}
+</script>
 
 <script type="application/json" id="statistics-i18n">
 {

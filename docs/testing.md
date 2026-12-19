@@ -85,6 +85,8 @@ npm run test:browser
 
 `touch-targets.browser.spec.js` checks the transparent hit areas of the zoom, locate, filter and (phones) popup buttons at 1280x800, 768x1024 and 390x844: drawn sizes unchanged, the search box and filter button aligned (same top and height, 10 px apart), a point just outside each drawn edge hits the control, neighbouring areas never overlap or interleave, the keyboard hint and items list are not covered, the search input is 16 px on phones and 14.4 px elsewhere, the popup keeps its size with no scrollbar, and the language switcher has `aria-current` and a name that includes the current language. On the data quality page (1280x800 and 390x844) it checks the dashboard tabs: drawn boxes identical with the hit areas switched off, a point 3 px outside every edge hits the tab and 6 px does not, about 42 px high, and no two hit areas overlap in the wrapped phone rows.
 
+`dashboard-data-quality.browser.spec.js` checks the data quality dashboard improvements under the deployed CSP in German and English: on every tab each legend entry shows its count, each chart canvas is `role="img"` with a name that contains every legend entry, the map tabs' shares add up to 100, no CSP violation is logged, and on a 390 px phone no legend entry runs off the screen.
+
 `dashboard-tabs.browser.spec.js` checks the data quality dashboard tabs in German and English: the ARIA tabs wiring (named tablist, tab ids, `aria-controls`, `aria-selected`, roving tabindex, the panel named after the selected tab, one map inside it); the keyboard (Tab reaches only the selected tab, the painted focus ring, Left and Right with wrap-around, Home and End, no selection, event or hash from the arrows, Enter and Space select with focus kept on the tab, Tab to the panel and on into the map, Shift+Tab back to the selected tab); the URL hash (`#coverage` on load, `replaceState` with `history.length` unchanged, reload, Back from another page, `hashchange` with a valid, unknown and empty hash, an unknown hash on load); the analytics (what Tinylytics would count: one `dashboard.switch` per user switch, none for the hash on load, `hashchange`, arrows or the selected tab); no cookies, `localStorage` or `sessionStorage`; no tabs without JavaScript; and no serious or critical axe-core violation on Statistics and on a map tab.
 
 `not-found-page.browser.spec.js` serves missing paths the way the Amplify `CustomRules` do (it reads them from `deploy/frontend-deploy.yaml`) and checks the 404 page in both languages and at several depths: HTTP 404, localised title and heading, the link to the locale's map, no CSP violation under the deployed policy, no map script or style, and existing pages and files still answered with 200.
@@ -238,6 +240,7 @@ _tests/
 ├── browser/                                ← Playwright, local only (npm run test:browser)
 │   ├── dashboard-basemap.browser.spec.js   ← MapLibre 6 dashboard basemap loads under the deployed CSP (needs tiles.openfreemap.org)
 │   ├── dashboard-tabs.browser.spec.js      ← Dashboard tabs (de, en): ARIA tabs, keys, URL hash, analytics once per switch, no storage, no-JS, axe-core
+│   ├── dashboard-data-quality.browser.spec.js ← Dashboard improvements under the deployed CSP (de, en, phone): legend counts, named chart images, shares sum to 100
 │   ├── detail-button-focus.browser.spec.js ← Details pane buttons show the site focus ring from the keyboard only
 │   ├── detail-pages-c16-c28.browser.spec.js ← Rejected spot's own marker; ended notice box; copy feedback under the deployed Permissions-Policy
 │   ├── detail-pane-scroll.browser.spec.js  ← Details pane scrolls on wide screens, stacked layout unchanged
@@ -266,6 +269,7 @@ _tests/
 │   ├── craft-type-display-structure.test.js ← Craft type display structure tests
 │   ├── css-cascade-helper.test.js          ← Cascade resolver rules (media, specificity, shorthands, `pseudo` option)
 │   ├── custom-build-image-*.test.js        ← Custom build image consistency tests (6 files)
+│   ├── dashboard-chart-text.test.js        ← Chart numbers as text: largest-remainder shares sum to 100, legend counts and zero states on all five tabs, canvas role and name, bar labels, tooltip
 │   ├── dashboard-coverage.test.js          ← Coverage dashboard unit tests
 │   ├── dashboard-csp.test.js               ← CSP configuration unit tests
 │   ├── dashboard-data.test.js              ← Dashboard data parsing unit tests

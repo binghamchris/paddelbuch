@@ -58,6 +58,15 @@ $obstacle-with-portage: #07753f; // = $green-1
 $obstacle-without-portage: #c40200; // = $danger-red
 $obstacle-unknown: #ffb200; // = $warning-yellow
 
+// Dashboard chart tooltips (dashboard-chart-text.js, via PaddelbuchColors):
+// a white box with a navy border and navy text (15.99:1). Against every
+// chart segment colour, the white fill or the navy border reaches at least
+// 4.2:1, so the box's edge stays visible over any segment (UX finding N23;
+// Chart.js's default dark box was 1.45:1 against $routes-purple).
+$chart-tooltip-background: #ffffff; // white
+$chart-tooltip-text: #1b1e43; // = $swisscanoe-blue
+$chart-tooltip-border: #1b1e43; // = $swisscanoe-blue
+
 // Statistics Dashboard - Chart Colour Palettes (ordered by sort position)
 // Uses existing site colours for maximum distinction between categories.
 // Avoids $danger-red, $warning-yellow, $green-1/2/3 (used semantically on other charts).

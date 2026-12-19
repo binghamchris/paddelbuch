@@ -20,6 +20,10 @@
   var layers = [];
   var legendEl = null;
   var chartInstances = [];
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
 
   /**
    * Colour-to-key mapping for freshness categories.
@@ -56,6 +60,22 @@
   }
 
   /**
+   * Adds each segment's whole-percent share (summing to 100) and its text,
+   * "2016 km (70%)"; the counts are waterway lengths in km.
+   *
+   * @param {Array} segments - Array of { name, count, colorKey } objects
+   * @returns {Array} the same segments, with share and text set
+   */
+  function describeSegments(segments) {
+    var shares = chartText.shares(segments.map(function(seg) { return seg.count; }));
+    for (var i = 0; i < segments.length; i++) {
+      segments[i].share = shares[i];
+      segments[i].text = chartText.countText(Math.round(segments[i].count), 'km', shares[i]);
+    }
+    return segments;
+  }
+
+  /**
    * Creates a horizontal stacked bar chart on a canvas element.
    *
    * @param {HTMLCanvasElement} canvas - The canvas element to render into
@@ -64,6 +84,7 @@
    */
   function createStackedBarChart(canvas, segments) {
     if (!canvas || !Chart) return null;
+    describeSegments(segments);
     var total = 0;
     for (var i = 0; i < segments.length; i++) {
       total += segments[i].count;
@@ -86,14 +107,14 @@
           var segEnd = cumulative + pct;
           cumulative = segEnd;
 
-          if (pct < 1) continue;
+          if (segments[d].share < 1) continue;
 
           var leftPx = xScale.getPixelForValue(segStart);
           var rightPx = xScale.getPixelForValue(segEnd);
           var segCenterX = (leftPx + rightPx) / 2;
           var segWidth = rightPx - leftPx;
 
-          var text = Math.round(pct) + '%';
+          var text = chartText.formatShare(segments[d].share);
           ctx.save();
           ctx.fillStyle = segments[d].colorKey === 'warningYellow' ? '#000' : '#fff';
           ctx.font = '400 ' + fontSize + 'px ' + (window.getComputedStyle(chart.canvas).fontFamily || 'Quicksand, Helvetica, Arial, sans-serif');
@@ -129,15 +150,10 @@
         },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                return seg ? seg.name + ': ' + Math.round(seg.count) + ' km' : '';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.text : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -251,48 +267,37 @@
    * @param {Object} summary - Freshness summary counts { fresh, aging, stale, noData }
    */
   function renderLegend(el, strings, summary) {
+    var data = summary || {};
+    // Traffic light (green / yellow / red), then no data
+    var segments = describeSegments([
+      { name: strings.fresh, count: data.fresh || 0, colorKey: FRESHNESS_COLOR_MAP['fresh'], swatch: 'fresh' },
+      { name: strings.aging, count: data.aging || 0, colorKey: FRESHNESS_COLOR_MAP['aging'], swatch: 'aging' },
+      { name: strings.stale, count: data.stale || 0, colorKey: FRESHNESS_COLOR_MAP['stale'], swatch: 'stale' },
+      { name: strings.no_data, count: data.noData || 0, colorKey: FRESHNESS_COLOR_MAP['noData'], swatch: 'no-data' }
+    ]);
+    var totalKm = 0;
+    for (var t = 0; t < segments.length; t++) totalKm += segments[t].count;
+
     var html = '';
     html += '<div class="dashboard-legend-items">';
-
-    // Traffic light: Green / Yellow / Red
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--fresh"></span>';
-    html += '<span>' + escapeHtml(strings.fresh) + '</span>';
-    html += '</div>';
-
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--aging"></span>';
-    html += '<span>' + escapeHtml(strings.aging) + '</span>';
-    html += '</div>';
-
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--stale"></span>';
-    html += '<span>' + escapeHtml(strings.stale) + '</span>';
-    html += '</div>';
-
-    // No data indicator
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--no-data"></span>';
-    html += '<span>' + escapeHtml(strings.no_data) + '</span>';
-    html += '</div>';
-
+    for (var i = 0; i < segments.length; i++) {
+      html += '<div class="dashboard-legend-item">';
+      html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--' + segments[i].swatch + '"></span>';
+      html += '<span>' + escapeHtml(segments[i].name) + chartText.legendCount(segments[i].text) + '</span>';
+      html += '</div>';
+    }
     html += '</div>';
 
     // Chart canvas below legend
+    var label = chartText.summary(strings.name, Math.round(totalKm) + ' km', segments);
     html += '<div class="statistics-chart-container">';
-    html += '<canvas data-chart-section="waterway-freshness"></canvas>';
+    html += '<canvas data-chart-section="waterway-freshness"' + chartText.canvasAttrs(label) + '></canvas>';
     html += '</div>';
 
     el.innerHTML = html;
 
     // Create chart from summary data
     if (summary) {
-      var segments = [
-        { name: strings.fresh, count: summary.fresh || 0, colorKey: FRESHNESS_COLOR_MAP['fresh'] },
-        { name: strings.aging, count: summary.aging || 0, colorKey: FRESHNESS_COLOR_MAP['aging'] },
-        { name: strings.stale, count: summary.stale || 0, colorKey: FRESHNESS_COLOR_MAP['stale'] },
-        { name: strings.no_data, count: summary.noData || 0, colorKey: FRESHNESS_COLOR_MAP['noData'] }
-      ];
       var canvas = el.querySelector('canvas[data-chart-section="waterway-freshness"]');
       createStackedBarChart(canvas, segments);
     }

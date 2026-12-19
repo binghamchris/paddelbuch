@@ -22,6 +22,10 @@
   var colors = global.PaddelbuchColors || {};
   var chartInstances = [];
   var markerLayerGroup = null;
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
 
   /**
    * Colour-to-key mapping for portage categories.
@@ -88,6 +92,23 @@
   }
 
   /**
+   * Adds each segment's whole-percent share (summing to 100: 52, 18 and 4
+   * of 74 give 70%, 24% and 6%, not 70 + 24 + 5 = 99) and its text,
+   * "52 (70%)".
+   *
+   * @param {Array} segments - Array of { name, count, colorKey } objects
+   * @returns {Array} the same segments, with share and text set
+   */
+  function describeSegments(segments) {
+    var shares = chartText.shares(segments.map(function(seg) { return seg.count; }));
+    for (var i = 0; i < segments.length; i++) {
+      segments[i].share = shares[i];
+      segments[i].text = chartText.countText(segments[i].count, '', shares[i]);
+    }
+    return segments;
+  }
+
+  /**
    * Creates a horizontal stacked bar chart on a canvas element.
    *
    * @param {HTMLCanvasElement} canvas - The canvas element to render into
@@ -96,6 +117,7 @@
    */
   function createStackedBarChart(canvas, segments) {
     if (!canvas || !Chart) return null;
+    describeSegments(segments);
     var total = 0;
     for (var i = 0; i < segments.length; i++) {
       total += segments[i].count;
@@ -118,14 +140,14 @@
           var segEnd = cumulative + pct;
           cumulative = segEnd;
 
-          if (pct < 1) continue;
+          if (segments[d].share < 1) continue;
 
           var leftPx = xScale.getPixelForValue(segStart);
           var rightPx = xScale.getPixelForValue(segEnd);
           var segCenterX = (leftPx + rightPx) / 2;
           var segWidth = rightPx - leftPx;
 
-          var text = Math.round(pct) + '%';
+          var text = chartText.formatShare(segments[d].share);
           ctx.save();
           ctx.fillStyle = segments[d].colorKey === 'warningYellow' ? '#000' : '#fff';
           ctx.font = '400 ' + fontSize + 'px ' +
@@ -160,15 +182,10 @@
         layout: { padding: 0 },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                return seg ? seg.name + ': ' + seg.count : '';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.text : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -344,32 +361,30 @@
         { name: strings.with_portage, count: withCount, colorKey: PORTAGE_COLOR_MAP['withPortage'], catKey: 'withPortage' }
       ];
       segments.sort(function(a, b) { return b.count - a.count; });
+      describeSegments(segments);
 
       var legendEl = document.getElementById('dashboard-legend');
       if (legendEl) {
         var legendHtml = '';
         legendHtml += '<div class="dashboard-legend-items">';
 
-        var categories = segments.map(function(seg) {
-          return { key: seg.catKey, label: seg.name };
-        });
-
-        for (var i = 0; i < categories.length; i++) {
-          var legendCat = categories[i];
-          var catColorKey = PORTAGE_COLOR_MAP[legendCat.key];
+        for (var i = 0; i < segments.length; i++) {
+          var legendCat = segments[i];
+          var catColorKey = PORTAGE_COLOR_MAP[legendCat.catKey];
           var catColor = getColor(catColorKey);
-          var shapeSvg = SHAPES[legendCat.key](catColor);
+          var shapeSvg = SHAPES[legendCat.catKey](catColor);
 
           legendHtml += '<div class="dashboard-legend-item">';
           legendHtml += '<span class="dashboard-legend-shape">' + shapeSvg + '</span>';
-          legendHtml += '<span>' + escapeHtml(legendCat.label) + '</span>';
+          legendHtml += '<span>' + escapeHtml(legendCat.name) + chartText.legendCount(legendCat.text) + '</span>';
           legendHtml += '</div>';
         }
 
         legendHtml += '</div>';
 
+        var chartLabel = chartText.summary(strings.name, String(withCount + withoutCount + unknownCount), segments);
         legendHtml += '<div class="statistics-chart-container">';
-        legendHtml += '<canvas data-chart-section="obstacle-portage"></canvas>';
+        legendHtml += '<canvas data-chart-section="obstacle-portage"' + chartText.canvasAttrs(chartLabel) + '></canvas>';
         legendHtml += '</div>';
 
         legendEl.innerHTML = legendHtml;

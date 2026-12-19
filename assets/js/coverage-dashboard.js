@@ -26,6 +26,10 @@
   var layers = [];
   var legendEl = null;
   var chartInstances = [];
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
 
   /**
    * Reads localised strings from a #coverage-i18n JSON block on the page,
@@ -86,6 +90,22 @@
   }
 
   /**
+   * Adds each segment's whole-percent share (summing to 100) and its text,
+   * "1732 km (60%)", from its length in metres.
+   *
+   * @param {Array} segments - Array of { name, value, color } objects
+   * @returns {Array} the same segments, with share and text set
+   */
+  function describeSegments(segments) {
+    var shares = chartText.shares(segments.map(function(seg) { return seg.value; }));
+    for (var i = 0; i < segments.length; i++) {
+      segments[i].share = shares[i];
+      segments[i].text = chartText.countText(Math.round(segments[i].value / 1000), 'km', shares[i]);
+    }
+    return segments;
+  }
+
+  /**
    * Creates a horizontal stacked bar chart showing coverage percentages.
    *
    * @param {HTMLCanvasElement} canvas - The canvas element to render into
@@ -94,6 +114,7 @@
    */
   function createStackedBarChart(canvas, segments) {
     if (!canvas || !Chart) return null;
+    describeSegments(segments);
     var total = 0;
     for (var i = 0; i < segments.length; i++) {
       total += segments[i].value;
@@ -117,14 +138,14 @@
           var segEnd = cumulative + pct;
           cumulative = segEnd;
 
-          if (pct < 1) continue;
+          if (segments[d].share < 1) continue;
 
           var leftPx = xScale.getPixelForValue(segStart);
           var rightPx = xScale.getPixelForValue(segEnd);
           var segCenterX = (leftPx + rightPx) / 2;
           var segWidth = rightPx - leftPx;
 
-          var text = Math.round(pct) + '%';
+          var text = chartText.formatShare(segments[d].share);
           ctx.save();
           ctx.fillStyle = '#fff';
           ctx.font = '400 ' + fontSize + 'px ' + (window.getComputedStyle(chart.canvas).fontFamily || 'Quicksand, Helvetica, Arial, sans-serif');
@@ -160,17 +181,10 @@
         },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                if (!seg) return '';
-                var pct = total > 0 ? (seg.value / total) * 100 : 0;
-                return seg.name + ': ' + Math.round(pct) + '%';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.text : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -213,35 +227,32 @@
    * @param {Object} summary - Coverage summary with coveredLength and uncoveredLength
    */
   function renderLegend(el, strings, summary) {
+    var covered = summary.coveredLength || 0;
+    var uncovered = summary.uncoveredLength || 0;
+    var segments = describeSegments([
+      { name: strings.covered, value: covered, color: COVERED_COLOR, swatch: 'covered' },
+      { name: strings.not_covered, value: uncovered, color: UNCOVERED_COLOR, swatch: 'uncovered' }
+    ]);
+
     var html = '';
     html += '<div class="dashboard-legend-items">';
-
-    // Covered indicator
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--covered"></span>';
-    html += '<span>' + escapeHtml(strings.covered) + '</span>';
-    html += '</div>';
-
-    // Uncovered indicator
-    html += '<div class="dashboard-legend-item">';
-    html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--uncovered"></span>';
-    html += '<span>' + escapeHtml(strings.not_covered) + '</span>';
-    html += '</div>';
-
+    for (var i = 0; i < segments.length; i++) {
+      html += '<div class="dashboard-legend-item">';
+      html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--' + segments[i].swatch + '"></span>';
+      html += '<span>' + escapeHtml(segments[i].name) + chartText.legendCount(segments[i].text) + '</span>';
+      html += '</div>';
+    }
     html += '</div>';
 
     // Chart canvas below legend
+    var label = chartText.summary(strings.name, Math.round((covered + uncovered) / 1000) + ' km', segments);
     html += '<div class="statistics-chart-container">';
-    html += '<canvas data-chart-section="coverage"></canvas>';
+    html += '<canvas data-chart-section="coverage"' + chartText.canvasAttrs(label) + '></canvas>';
     html += '</div>';
 
     el.innerHTML = html;
 
     // Create chart from summary data
-    var segments = [
-      { name: strings.covered, value: summary.coveredLength || 0, color: COVERED_COLOR },
-      { name: strings.not_covered, value: summary.uncoveredLength || 0, color: UNCOVERED_COLOR }
-    ];
     var canvas = el.querySelector('canvas[data-chart-section="coverage"]');
     createStackedBarChart(canvas, segments);
   }

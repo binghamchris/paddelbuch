@@ -28,6 +28,8 @@ function setup() {
     '<h2 id="dashboard-title"></h2><p id="dashboard-description"></p><div id="dashboard-legend"></div>';
   window.L = require('leaflet');
   window.Chart = undefined;
+  // The page loads the chart text helper before the dashboards.
+  run('assets/js/dashboard-chart-text.js');
   const a11y = require(path.join(ROOT, 'assets/js/map-a11y.js'));
   a11y._resetStrings();
   const miv = require(path.join(ROOT, 'assets/js/markers-in-view.js'));

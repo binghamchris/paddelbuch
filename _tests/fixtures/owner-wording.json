@@ -51,6 +51,10 @@
     "de": "Paddelboottypen",
     "en": "Paddle Craft Types"
   },
+  "dashboards.chart_summary": {
+    "de": "%{title}, %{total} insgesamt: %{parts}",
+    "en": "%{title}, %{total} in total: %{parts}"
+  },
   "dashboards.coverage.description": {
     "de": "Welcher Anteil der Länge jedes Flusses bzw. des Ufers jedes Sees durch Einstiegsorte abgedeckt ist.",
     "en": "How much of each river's length, or each lake's shoreline, is covered by spots."

@@ -52,3 +52,11 @@
   height: 1.2em;
   margin-right: 10px;
 }
+
+// The count after a legend entry's name, with its unit and share
+// (dashboard-chart-text.js legendCount): kept on one line, digits of equal
+// width so the numbers line up.
+.dashboard-legend-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

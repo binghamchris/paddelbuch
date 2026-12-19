@@ -115,6 +115,7 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `spot-freshness-dashboard.js` | Spot freshness dashboard: Chart.js horizontal stacked bar + map markers with SVG shapes per age category |
 | `statistics-dashboard.js` | Statistics dashboard: Chart.js horizontal bar charts for spot types, obstacles, protected areas, craft types |
 | `obstacle-portage-dashboard.js` | Obstacle portage routes dashboard: renders portage route data on a map |
+| `dashboard-chart-text.js` | Shared by the five dashboards: shares that add up to 100 %, legend counts, chart names and tooltip options (see "Chart numbers as text" below) |
 
 #### Dashboard tabs
 
@@ -129,6 +130,15 @@ The five dashboards on `/offene-daten/datenqualitaet/` are tabs in the WAI-ARIA 
 - Analytics: `dashboard.switch` (value: the dashboard id) is sent through `PaddelbuchTinylyticsBeacon.dispatch` once per user switch. The tab buttons carry no `data-tinylytics-event`, so a click on the selected tab sends nothing, and selecting from the hash on load or on `hashchange` sends nothing.
 - Without JavaScript the page shows what it always did: no tabs, an empty heading and the map box with its loading notice.
 - Touch targets: each tab has a transparent `::after` that grows half the 8 px gap past every drawn edge (`_dashboard-switcher.scss`), so the hit area is about 42 px high and neighbouring areas never overlap, also in the three ragged rows the German tabs wrap into on a phone. The drawn size and layout are unchanged. 44 px would need a wider gap, which is a visual change; so are even rows on phones.
+
+#### Chart numbers as text
+
+Every number a dashboard chart shows is also in text, so no number depends on hovering or tapping a segment (UX findings C29, C33, N23). `dashboard-chart-text.js` (`PaddelbuchDashboardChartText`, loaded after Chart.js and before the dashboard modules) does this for all five tabs:
+
+- Legend counts: every legend entry ends with its count in a `.dashboard-legend-count` span: "Ein- und Ausstieg 447" on Statistics; count and share on the map tabs, with km for the waterway tabs ("Unbekannt 52 (70%)", "Abgedeckt (innerhalb 5 km) 1732 km (60%)"). Empty categories show "0" or "0 (0%)", and the 1 to 7 px slivers of the protected-area bar ("Teleskizone 2") can be read in the legend.
+- Shares: `shares()` rounds by largest remainder, so the parts add up to exactly 100 % in the legend, the chart name and the labels drawn inside the bar (the portage bar was 70 + 24 + 5 = 99 %; it is now 70 + 24 + 6).
+- Chart names: every chart canvas has `role="img"` and an `aria-label` with the title, the total and every part, for example "Hindernisse, 74 insgesamt: Unbekannt 52, Portage-Route verfügbar 18, Keine Portage-Route verfügbar 4". The pattern is `dashboards.chart_summary` in `_i18n`, passed in the `#dashboard-chart-i18n` JSON block.
+- Tooltip: 14 px text, square corners, and a white box with a navy border and navy text (`$chart-tooltip-*` in `_paddelbuch_colours.scss`). Against every segment colour the white fill or the navy border reaches at least 4.2:1, so the box no longer merges with the dark first segment (Chart.js's default dark box was 1.45:1 there). The segment colours are unchanged.
 
 ## Keyboard and screen-reader access
 

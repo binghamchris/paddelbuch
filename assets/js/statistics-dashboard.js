@@ -2,9 +2,11 @@
  * Paddelbuch Statistics Dashboard Module
  *
  * Renders pre-computed statistics metrics as summary figures and horizontal
- * stacked bar charts using Chart.js. Displays totals and breakdowns for spots,
- * obstacles, protected areas, paddle craft types, data source types, and data
- * license types.
+ * stacked bar charts using Chart.js. Displays totals and breakdowns for
+ * spots, obstacles, protected areas, paddle craft types, data source types,
+ * and data license types. Every legend entry shows its count and every chart
+ * canvas is an image named by its counts (UX findings C29, C33), so no
+ * number depends on hovering a segment.
  *
  * All metric computation is done at Jekyll build time by
  * statistics_metrics_generator.rb - this module only renders pre-computed data.
@@ -21,6 +23,10 @@
   var colors = global.PaddelbuchColors || {};
   var chartInstances = [];
   var pendingCharts = [];
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
 
   /**
    * Ordered gradient arrays for spot and protected-area charts.
@@ -162,15 +168,10 @@
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                return seg ? seg.name + ': ' + seg.count : '';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.count : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -214,12 +215,13 @@
    *
    * @param {Array} segments - Array of { name, count, colorKey, slug } objects
    * @param {string} section - Section identifier (e.g. 'spots', 'obstacles')
+   * @param {string} label - The chart's accessible name (counts per category)
    * @returns {string} HTML string for the chart container with canvas
    */
-  function renderStackedBar(segments, section) {
+  function renderStackedBar(segments, section, label) {
     pendingCharts.push({ section: section, segments: segments });
     var html = '<div class="statistics-chart-container">';
-    html += '<canvas data-chart-section="' + escapeHtml(section) + '"></canvas>';
+    html += '<canvas data-chart-section="' + escapeHtml(section) + '"' + chartText.canvasAttrs(label) + '></canvas>';
     html += '</div>';
     return html;
   }
@@ -248,22 +250,13 @@
       }
       html += '<div class="statistics-legend-item">';
       html += '<span class="' + swatchClass + '"></span>';
-      html += '<span>' + escapeHtml(seg.name) + '</span>';
+      html += '<span>' + escapeHtml(seg.name) + chartText.legendCount(String(seg.count)) + '</span>';
       html += '</div>';
     }
     html += '</div>';
     return html;
   }
 
-  /**
-   * Renders a section with a summary figure, stacked bar chart, and legend.
-   *
-   * @param {string} title - Section heading text
-   * @param {number} total - Total count for the summary figure
-   * @param {Array} segments - Array of { name, count, colorKey, slug } objects
-   * @param {string} section - Section identifier for BEM modifier and canvas data attribute
-   * @returns {string} HTML string for the full section
-   */
   /**
    * Renders a section with a summary figure, stacked bar chart, and legend.
    *
@@ -301,7 +294,10 @@
     html += '<div class="' + figureCls + '">';
     html += '<div class="statistics-figure-value">' + escapeHtml(String(total)) + '</div>';
     html += '</div>';
-    html += renderStackedBar(segments, section);
+    var label = chartText.summary(title, String(total), segments.map(function(seg) {
+      return { name: seg.name, text: String(seg.count) };
+    }));
+    html += renderStackedBar(segments, section, label);
     html += '</div>';
     html += renderLegend(segments, section);
     html += '</div>';
