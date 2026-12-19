@@ -34,6 +34,10 @@
  *   - hashchange: a valid id selects that tab, an empty hash the first
  *     dashboard; any other hash is left alone (it may be a plain anchor).
  *   - Nothing else goes in the URL; nothing is written to cookies or storage.
+ *   - The header's language links follow the hash (syncLanguageLinks), so
+ *     switching language opens the same tab in the other language; their
+ *     hrefs always hold it, so a middle click or "open in new tab" works too.
+ *     Only a valid tab id is carried, and only on this page.
  *
  * Analytics: the Tinylytics `dashboard.switch` event (value: dashboard id)
  * fires once per user switch, through PaddelbuchTinylyticsBeacon. The tab
@@ -225,6 +229,21 @@
     }
   }
 
+  /**
+   * Sets the hash of the header's language links (`language.switch`) to the
+   * URL hash when it names a dashboard, and removes it otherwise. The tab
+   * ids are the same in both languages, so the page in the other language
+   * opens the same tab. Their analytics attributes stay as they are.
+   */
+  function syncLanguageLinks() {
+    var links = document.querySelectorAll('a[hreflang][data-tinylytics-event="language.switch"]');
+    var dashboard = findDashboard(hashId());
+    for (var i = 0; i < links.length; i++) {
+      var base = (links[i].getAttribute('href') || '').split('#')[0];
+      links[i].setAttribute('href', dashboard ? base + '#' + dashboard.id : base);
+    }
+  }
+
   function trackSwitch(dashboardId) {
     var beacon = global.PaddelbuchTinylyticsBeacon;
     if (beacon && typeof beacon.dispatch === 'function') {
@@ -243,6 +262,8 @@
       return; // Already active
     }
     writeHash(dashboardId);
+    // replaceState fires no hashchange, so the language links follow here.
+    syncLanguageLinks();
     trackSwitch(dashboardId);
   }
 
@@ -318,6 +339,7 @@
       id = registry[0].id;
     }
     select(id);
+    syncLanguageLinks();
   }
 
   /**
@@ -391,6 +413,7 @@
     if (registry.length > 0) {
       var fromHash = findDashboard(hashId());
       select(fromHash ? fromHash.id : registry[0].id);
+      syncLanguageLinks();
       global.addEventListener('hashchange', onHashChange);
     }
   }

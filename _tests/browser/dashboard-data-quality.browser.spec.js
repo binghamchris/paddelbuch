@@ -14,6 +14,10 @@
  * painted under the CSP, obstacles name their portage status; a phone's
  * first map view shows all of Switzerland, desktop keeps zoom 8.
  *
+ * Language switch: after a switch to a non-first tab the language link's
+ * href ends with that tab's hash, and clicking it opens the same tab in the
+ * other language (de -> en, en -> de); other pages never add a hash.
+ *
  * WP5 (N10, N24): the statistics block carries no map data and the page's
  * data still loads on every tab; until the switcher runs the map box is
  * hidden and an invisible placeholder holds the tab row's exact space, so
@@ -251,6 +255,40 @@ for (const L of LOCALES) {
     });
   });
 }
+
+test.describe('language switch keeps the dashboard tab', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  test.beforeEach(async ({ context }) => {
+    await serveSiteWithCsp(context);
+  });
+
+  const switchLink = page => page.locator('#nav-dropdown-lang + .dropdown-menu a[data-tinylytics-event="language.switch"]');
+  const selectedId = page => page.$$eval('[role="tab"][aria-selected="true"]', ts => ts.map(t => t.dataset.dashboardId));
+
+  for (const [from, to, prefixFrom, prefixTo] of [['de', 'en', '', '/en'], ['en', 'de', '/en', '']]) {
+    test(`${from} -> ${to}: the link carries the tab and opens it in the other language`, async ({ page }) => {
+      await open(page, `${prefixFrom}/offene-daten/datenqualitaet/`);
+      await expect(switchLink(page)).toHaveAttribute('href', `${prefixTo}/offene-daten/datenqualitaet/`);
+      await selectTab(page, 3);
+      const id = (await selectedId(page))[0];
+      await expect(switchLink(page)).toHaveAttribute('href', `${prefixTo}/offene-daten/datenqualitaet/#${id}`);
+      await page.locator('#nav-dropdown-lang').click();
+      await switchLink(page).click();
+      await page.waitForURL(`**${prefixTo}/offene-daten/datenqualitaet/#${id}`);
+      await page.waitForSelector('[role="tab"]');
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe(to);
+      expect(await selectedId(page)).toEqual([id]);
+      await expect(page.locator('#dashboard-map')).toBeVisible();
+    });
+  }
+
+  test('an unknown hash adds nothing; other pages never carry a hash', async ({ page }) => {
+    await open(page, '/offene-daten/datenqualitaet/#nope');
+    await expect(switchLink(page)).toHaveAttribute('href', '/en/offene-daten/datenqualitaet/');
+    await page.goto(ORIGIN + '/einstiegsorte/bootsrampe-speck/#' + 'coverage', { waitUntil: 'load' });
+    await expect(switchLink(page)).toHaveAttribute('href', '/en/einstiegsorte/bootsrampe-speck/');
+  });
+});
 
 test.describe('data quality dashboards on a phone (de)', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
