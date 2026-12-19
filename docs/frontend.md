@@ -156,7 +156,7 @@ What each item on a dashboard map means is in its name and popup (UX findings C3
 
 The dashboards say in words what they count (UX findings C32, S-DQ-10 to 13; the copy is in `_i18n` under `dashboards.*` and pinned in `owner-wording.json`):
 
-- Statistics: under the source and licence counters a note defines "Einträge" (spots, obstacles, protected areas, waterways and waterway event notices) with the section's total (`statistics.entries_note`, `%{total}`); under the paddle craft figures a note says one spot can suit several paddle craft types, so the counts overlap (`statistics.paddle_craft_note`). Both render as `p.statistics-section-note`.
+- Statistics: under the source and licence counters a note defines "Einträge" (spots, obstacles, protected areas, waterways and waterway event notices) with the section's total (`statistics.entries_note`, `%{total}`); under the paddle craft figures a note says one spot can suit several paddle craft types, so the counts overlap (`statistics.paddle_craft_note`). Both render as `p.statistics-section-note`, directly under the section title and above the figures.
 - Freshness: both freshness tabs say that the age of an entry is the time since it was last changed, whatever the change. It is read from Contentful's `sys.updatedAt`, so a bulk wording edit makes every edited entry fresh again; the page says so in plain words and does not show the field name. Spot freshness also says that Orte ohne Zutritt are not on its map, which is why it counts fewer spots than Statistics.
 - Coverage: the description states the rule: a stretch counts as covered when a spot is within 5 km of it, and the bar shows the share of the total length.
 

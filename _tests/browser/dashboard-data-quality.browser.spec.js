@@ -181,6 +181,8 @@ for (const L of LOCALES) {
       expect(notes[0]).toMatch(L.locale === 'de' ? /überschneiden/ : /overlap/);
       expect(notes[1]).toMatch(L.locale === 'de' ? /zusammen \d+ Einträge\.$/ : /; \d+ entries in all\.$/);
       expect(notes[2]).toBe(notes[1]);
+      // Each note sits directly under its section title.
+      expect(await page.locator('.statistics-section-title + .statistics-section-note').count()).toBe(3);
       const want = L.locale === 'de'
         ? [null, /Orte ohne Zutritt sind nicht auf dieser Karte/, /Das Alter ist die Zeit seit der letzten Änderung/, /höchstens 5 km/, null]
         : [null, /No Entry Spots are not on this map/, /Age is the time since an entry was last changed/, /within 5 km of it/, null];

@@ -313,7 +313,7 @@
    * @param {Array} items - Array of { name, count, slug } objects
    * @param {Object} [options] - Optional settings
    * @param {Object} [options.icons] - Map of slug to icon image path
-   * @param {string} [options.note] - A sentence under the figures saying what
+   * @param {string} [options.note] - A sentence directly under the title saying what
    *   they count; %{total} becomes the sum of the figures (UX finding C32)
    * @returns {string} HTML string for the figures section
    */
@@ -321,19 +321,22 @@
     var opts = options || {};
     var icons = opts.icons || null;
     var total = 0;
+    for (var t = 0; t < items.length; t++) {
+      total += items[t].count || 0;
+    }
     var html = '<div class="statistics-section">';
     html += '<h3 class="statistics-section-title">' + escapeHtml(title) + '</h3>';
+    // The note describes the figures, so it sits directly under the title.
+    if (opts.note) {
+      html += '<p class="statistics-section-note">' + escapeHtml(opts.note.replace('%{total}', String(total))) + '</p>';
+    }
     html += '<div class="statistics-figures-grid">';
     for (var i = 0; i < items.length; i++) {
       var modifier = items[i].slug || undefined;
       var iconSrc = (icons && items[i].slug) ? icons[items[i].slug] : undefined;
       html += renderFigure(items[i].count, items[i].name, modifier, iconSrc);
-      total += items[i].count || 0;
     }
     html += '</div>';
-    if (opts.note) {
-      html += '<p class="statistics-section-note">' + escapeHtml(opts.note.replace('%{total}', String(total))) + '</p>';
-    }
     html += '</div>';
     return html;
   }

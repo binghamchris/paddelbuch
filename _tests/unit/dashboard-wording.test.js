@@ -100,6 +100,16 @@ describe('Statistics tab notes', () => {
     expect(notes['Einstiegsorte']).toBeNull();
   });
 
+  test('each note sits directly under its section title, before the figures', () => {
+    activate(null);
+    const notes = document.querySelectorAll('.statistics-section-note');
+    expect(notes.length).toBe(3);
+    notes.forEach((n) => {
+      expect(n.previousElementSibling.classList.contains('statistics-section-title')).toBe(true);
+      expect(n.nextElementSibling.classList.contains('statistics-figures-grid')).toBe(true);
+    });
+  });
+
   test('the notes come from the page i18n block (English)', () => {
     const notes = {};
     activate({ data_source_title: 'Entries by Data Source', entries_note: FLAT.en['dashboards.statistics.entries_note'], paddle_craft_note: 'P' })
