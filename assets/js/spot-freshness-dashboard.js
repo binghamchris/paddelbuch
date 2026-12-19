@@ -36,13 +36,21 @@
   };
 
   /**
+   * The outline of every marker and its legend shape: 1.5 px navy
+   * ($dashboard-marker-outline), 14.36:1 on the map and 8.85:1 on the amber
+   * fill; the 1 px white outline was 1.11:1 on the map (WP2, S-DQ-17). The
+   * triangle's corners are round, so the stroke stays inside the 14 px icon.
+   */
+  var OUTLINE = ' stroke="' + (colors.dashboardMarkerOutline || '#1b1e43') + '" stroke-width="1.5"';
+
+  /**
    * SVG shape templates for map markers, keyed by freshness category.
    * Each function accepts a fill colour and returns an SVG string.
    */
   var SHAPES = {
-    fresh:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>'; },
-    aging:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>'; },
-    stale:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>'; }
+    fresh:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="' + color + '"' + OUTLINE + '/></svg>'; },
+    aging:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="' + color + '"' + OUTLINE + ' stroke-linejoin="round"/></svg>'; },
+    stale:  function(color) { return '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" fill="' + color + '"' + OUTLINE + '/></svg>'; }
   };
 
   /**

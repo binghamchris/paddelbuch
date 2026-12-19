@@ -53,6 +53,19 @@ $header-focus-ring: $water-blue;
 $focus-ring-outer: $swisscanoe-blue;
 $focus-ring-inner: #ffffff; // white
 
+// Data quality dashboard map lines and markers (WP2, dashboard-line-styles.js
+// and the marker SVGs, via PaddelbuchColors).
+// Mittel (aging) waterway line and its legend swatch: a darker amber, 3.35:1
+// on the Positron land #f2f3f0 and 3.73:1 on the white halo; $warning-yellow
+// is only 1.62:1 there. The bar chart keeps $warning-yellow.
+$warning-yellow-dark: #b07a00; // rgb(176, 122, 0)
+// White halo under every patterned line, so each gap shows white (1.11:1 on
+// land: it does not read as a casing).
+$dashboard-line-halo: #ffffff; // white
+// 1.5 px outline of every dashboard marker: 14.36:1 on land, 8.85:1 on the
+// amber fill (UX finding S-DQ-17; the white outline was 1.11:1).
+$dashboard-marker-outline: #1b1e43; // = $swisscanoe-blue
+
 // Statistics Dashboard - Obstacle Colours (matches coverage dashboard: green-1 / danger-red)
 $obstacle-with-portage: #07753f; // = $green-1
 $obstacle-without-portage: #c40200; // = $danger-red

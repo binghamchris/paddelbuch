@@ -2,8 +2,9 @@
  * Paddelbuch Coverage Dashboard Module
  *
  * Renders pre-computed coverage metrics on the shared Leaflet map. Each
- * waterway's geometry is split into covered (green) and uncovered (red)
- * segments based on proximity to spots. Both parts of a waterway form one
+ * waterway's geometry is split into covered (green, solid) and uncovered
+ * (red, dashed on a white halo) runs based on proximity to spots; the
+ * patterns come from dashboard-line-styles.js (WP2). Both parts of a waterway form one
  * layer group with one popup (spot count, name, covered km and share, link
  * to the waterway page) and one accessible name ("Gewässer: Reuss, 60%
  * abgedeckt"), so the keyboard items list (markers-in-view.js) lists each
@@ -27,12 +28,16 @@
   var UNCOVERED_COLOR = colors.dangerRed || '#c40200';
 
   var layers = [];
+  var stopRefit = null;
   var legendEl = null;
   var chartInstances = [];
   // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
   // first on the page; Jest loads it through require).
   var chartText = global.PaddelbuchDashboardChartText ||
     (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
+  // Line patterns, fitted per line and zoom (dashboard-line-styles.js).
+  var lineStyles = global.PaddelbuchDashboardLineStyles ||
+    (typeof require === 'function' ? require('./dashboard-line-styles.js') : null);
 
   /**
    * Reads localised strings from a #coverage-i18n JSON block on the page,
@@ -285,15 +290,15 @@
     var covered = summary.coveredLength || 0;
     var uncovered = summary.uncoveredLength || 0;
     var segments = describeSegments([
-      { name: strings.covered, value: covered, color: COVERED_COLOR, swatch: 'covered' },
-      { name: strings.not_covered, value: uncovered, color: UNCOVERED_COLOR, swatch: 'uncovered' }
+      { name: strings.covered, value: covered, color: COVERED_COLOR, swatch: 'covered', family: 'solid' },
+      { name: strings.not_covered, value: uncovered, color: UNCOVERED_COLOR, swatch: 'uncovered', family: 'dash' }
     ]);
 
     var html = '';
     html += '<div class="dashboard-legend-items">';
     for (var i = 0; i < segments.length; i++) {
       html += '<div class="dashboard-legend-item">';
-      html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--' + segments[i].swatch + '"></span>';
+      html += lineStyles.swatch(segments[i].family, segments[i].color, segments[i].swatch);
       html += '<span>' + escapeHtml(segments[i].name) + chartText.legendCount(segments[i].text) + '</span>';
       html += '</div>';
     }
@@ -310,6 +315,16 @@
     // Create chart from summary data
     var canvas = el.querySelector('canvas[data-chart-section="coverage"]');
     createStackedBarChart(canvas, segments);
+  }
+
+  /**
+   * Adds one line per run of a MultiLineString to the waterway's group.
+   */
+  function addRuns(map, group, geometry, family, color, records) {
+    var lines = geometry ? lineStyles.geometryLines(geometry) : [];
+    for (var i = 0; i < lines.length; i++) {
+      records.push(lineStyles.addLine(map, group, lines[i], family, color));
+    }
   }
 
   var strings = getStrings();
@@ -349,6 +364,7 @@
         titleEl.textContent = strings.name;
       }
 
+      var records = [];
       for (var i = 0; i < metrics.length; i++) {
         var metric = metrics[i];
         if (!metric.uncoveredSegments && !metric.coveredSegments) {
@@ -357,27 +373,13 @@
         // One group per waterway: one popup, one name, one list entry.
         var group = L.featureGroup();
 
-        // Uncovered segments (red) - added first so they render below
-        if (metric.uncoveredSegments) {
-          group.addLayer(L.geoJSON(metric.uncoveredSegments, {
-            style: {
-              color: UNCOVERED_COLOR,
-              weight: 3,
-              opacity: 0.8
-            }
-          }));
-        }
+        // Uncovered runs (red, dashed, white halo below) - added first so
+        // they render below. The generator joins the segments into runs, so
+        // each run is one path and its dashes run on (WP2).
+        addRuns(map, group, metric.uncoveredSegments, 'dash', UNCOVERED_COLOR, records);
 
-        // Covered segments (green) - added second so they render on top
-        if (metric.coveredSegments) {
-          group.addLayer(L.geoJSON(metric.coveredSegments, {
-            style: {
-              color: COVERED_COLOR,
-              weight: 3,
-              opacity: 0.8
-            }
-          }));
-        }
+        // Covered runs (green, solid) - added second so they render on top
+        addRuns(map, group, metric.coveredSegments, 'solid', COVERED_COLOR, records);
 
         group.bindPopup(buildPopupHtml(metric, strings));
         if (global.PaddelbuchMapA11y) {
@@ -387,6 +389,9 @@
         layers.push(group);
       }
 
+      if (stopRefit) stopRefit();
+      stopRefit = lineStyles.track(map, records);
+
       if (legendEl) {
         renderLegend(legendEl, strings, summary);
       }
@@ -394,6 +399,11 @@
 
     deactivate: function() {
       destroyCharts();
+
+      if (stopRefit) {
+        stopRefit();
+        stopRefit = null;
+      }
 
       for (var i = 0; i < layers.length; i++) {
         layers[i].remove();

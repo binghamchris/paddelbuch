@@ -182,7 +182,7 @@ Plugins run in priority order. Hooks run at specific lifecycle points.
 
 **Outputs:**
 - `site.data['dashboard_freshness_metrics']` — Per-waterway freshness data (median age, colour, spot count)
-- `site.data['dashboard_coverage_metrics']` — Per-waterway coverage segments (covered/uncovered GeoJSON)
+- `site.data['dashboard_coverage_metrics']` — Per-waterway coverage runs (covered/uncovered `MultiLineString`s; consecutive segments of one class that share a vertex form one line, so the map draws each run as one dashed path)
 
 **Caching:** Uses the compute-once-cache-across-locales pattern. Numerical computations run once on the first locale pass and are cached in class-level variables. Subsequent locale passes only swap in localised waterway names.
 

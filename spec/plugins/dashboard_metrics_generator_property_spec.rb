@@ -190,9 +190,10 @@ RSpec.describe Jekyll::DashboardMetricsGenerator, 'property tests' do
       }.check(100) { |geometry, spots|
         result = generator.send(:classify_segments, geometry, spots)
 
-        # Extract coordinate pairs from MultiLineString geometries (or empty array if nil)
-        covered_coords = result['covered'] ? result['covered']['coordinates'] : []
-        uncovered_coords = result['uncovered'] ? result['uncovered']['coordinates'] : []
+        # Extract coordinate pairs from the runs of the MultiLineString
+        # geometries (or empty array if nil): each run is a chain of segments.
+        covered_coords = result['covered'] ? result['covered']['coordinates'].flat_map { |run| run.each_cons(2).to_a } : []
+        uncovered_coords = result['uncovered'] ? result['uncovered']['coordinates'].flat_map { |run| run.each_cons(2).to_a } : []
 
         # Verify every "covered" segment midpoint is within 5000m of at least one spot
         covered_coords.each do |seg|
@@ -410,7 +411,7 @@ RSpec.describe Jekyll::DashboardMetricsGenerator, 'property tests' do
         num_segments = coords.size - 1
 
         # Build a set of covered segment coordinate pairs for fast lookup
-        covered_set = result['covered'] ? result['covered']['coordinates'] : []
+        covered_set = result['covered'] ? result['covered']['coordinates'].flat_map { |run| run.each_cons(2).to_a } : []
 
         labels = (0...num_segments).map { |i|
           seg_coords = [coords[i], coords[i + 1]]

@@ -17,21 +17,13 @@
 }
 
 .dashboard-legend-swatch {
+  // An inline SVG drawing the map line, pattern and colour as attributes
+  // (dashboard-line-styles.js swatch()): the CSP blocks style attributes.
   display: inline-block;
-  width: 20px;
-  height: 12px;
+  width: 50px;
+  height: 14px;
   margin-right: 8px;
   flex-shrink: 0;
-
-  // Freshness traffic-light colours
-  &--fresh { background-color: $green-1; }
-  &--aging { background-color: $warning-yellow; }
-  &--stale { background-color: $danger-red; }
-  &--no-data { background-color: $purple-1; }
-
-  // Coverage colours
-  &--covered { background-color: $green-1; }
-  &--uncovered { background-color: $danger-red; }
 }
 
 .dashboard-legend-shape {

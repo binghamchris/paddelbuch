@@ -255,6 +255,63 @@ for (const L of LOCALES) {
     test('WP5: until the tabs are built, the map box is hidden and the tab row space is held', async ({ page, context }) => {
       await expectNoJump(page, context, URL_);
     });
+
+    test('WP2: one dashed path per uncovered run on a halo, refitted per zoom; SVG swatches; navy marker outlines', async ({ page }) => {
+      const csp = await open(page, URL_);
+      const runs = await page.evaluate(() => {
+        const m = JSON.parse(document.getElementById('coverage-data').textContent);
+        const count = k => m.reduce((n, x) => n + (x[k] ? x[k].coordinates.length : 0), 0);
+        return { uncovered: count('uncoveredSegments'), covered: count('coveredSegments') };
+      });
+      // The generator joins the segments into runs (11,857 two-point lines before)
+      expect(runs.uncovered + runs.covered).toBeLessThan(1000);
+
+      await selectTab(page, 3); // coverage
+      const paths = () => page.evaluate(() => {
+        const read = sel => Array.from(document.querySelectorAll(sel)).map(p => ({
+          stroke: p.getAttribute('stroke'), dash: p.getAttribute('stroke-dasharray'), width: p.getAttribute('stroke-width'),
+          opacity: p.getAttribute('stroke-opacity'), cap: p.getAttribute('stroke-linecap'), subpaths: (p.getAttribute('d').match(/M/g) || []).length
+        }));
+        return { lines: read('#dashboard-map .leaflet-overlay-pane path'), halos: read('#dashboard-map .leaflet-dashboardLineHalo-pane path') };
+      });
+      let p = await paths();
+      const red = p.lines.filter(l => l.stroke === '#c40200');
+      expect(red.length).toBe(runs.uncovered);
+      expect(p.lines.filter(l => l.stroke === '#07753f').length).toBe(runs.covered);
+      expect(p.halos.length).toBe(runs.uncovered);
+      p.halos.forEach(h => { expect(h.stroke).toBe('#ffffff'); expect(h.width).toBe('6'); });
+      red.forEach(l => { expect(l.subpaths).toBe(1); expect(l.width).toBe('3'); expect(l.opacity).toBe('1'); expect(l.cap).toBe('butt'); });
+      // Every run long enough is dashed; each pattern is fitted, so the values differ between runs
+      const dashes = red.map(l => l.dash).filter(Boolean);
+      expect(dashes.length).toBeGreaterThan(red.length / 2);
+      const at8 = dashes.slice();
+      await page.evaluate(() => new Promise(res => { const m = window.PaddelbuchDashboardMap.getMap(); m.once('zoomend', () => setTimeout(res, 50)); m.setZoom(10, { animate: false }); }));
+      p = await paths();
+      const at10 = p.lines.filter(l => l.stroke === '#c40200').map(l => l.dash).filter(Boolean);
+      expect(at10).not.toEqual(at8);
+      const [d, g] = at10[0].split(' ').map(Number);
+      expect(d / g).toBeCloseTo(8 / 6, 1);
+      // Legend: SVG with attributes only
+      await expect(page.locator('#dashboard-legend svg.dashboard-legend-swatch--uncovered line[stroke-dasharray="8 6"]')).toHaveCount(1);
+      await expect(page.locator('#dashboard-legend svg[style], #dashboard-legend svg [style]')).toHaveCount(0);
+
+      await selectTab(page, 2); // waterway freshness
+      p = await paths();
+      const purple = p.lines.filter(l => l.stroke === '#69599b');
+      expect(purple.length).toBeGreaterThan(0);
+      purple.forEach(l => expect(l.opacity).toBe('1'));
+      expect(p.lines.filter(l => l.stroke === '#1b1e43').length).toBe(0); // no navy casing
+      await expect(page.locator('#dashboard-legend svg.dashboard-legend-swatch--aging line[stroke="#b07a00"]')).toHaveCount(1);
+      await expect(page.locator('#dashboard-legend svg.dashboard-legend-swatch--stale line')).toHaveCount(3);
+
+      for (const [tab, cls] of [[1, '.spot-freshness-marker'], [4, '.obstacle-portage-marker']]) {
+        await selectTab(page, tab);
+        await expect.poll(() => page.locator(cls).count()).toBeGreaterThan(0);
+        const outlines = await page.$$eval(`${cls} svg > *, #dashboard-legend .dashboard-legend-shape svg > *`, els => [...new Set(els.map(e => e.getAttribute('stroke') + ' ' + e.getAttribute('stroke-width')))]);
+        expect(outlines).toEqual(['#1b1e43 1.5']);
+      }
+      expect(csp).toEqual([]);
+    });
   });
 }
 

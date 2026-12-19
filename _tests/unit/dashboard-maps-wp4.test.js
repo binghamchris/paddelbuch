@@ -32,6 +32,7 @@ function setup(lang) {
   window.L = require('leaflet');
   window.Chart = undefined;
   run('assets/js/dashboard-chart-text.js');
+  run('assets/js/dashboard-line-styles.js');
   const a11y = require(path.join(ROOT, 'assets/js/map-a11y.js'));
   a11y._resetStrings();
   const miv = require(path.join(ROOT, 'assets/js/markers-in-view.js'));

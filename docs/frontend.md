@@ -110,12 +110,13 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `dashboard-map.js` | Creates the shared Leaflet map for dashboard views, adding the Positron vector basemap (via MapLibre GL) once `maplibre-loader.js` is ready |
 | `maplibre-loader.js` | ES module: loads MapLibre GL 6 and the Leaflet bridge, exposes `window.maplibregl`, fires `paddelbuch:maplibre-ready` |
 | `dashboard-switcher.js` | ARIA tab list built from `PaddelbuchDashboardRegistry` (each dashboard module pushes itself there); activates one dashboard at a time, shows or hides the shared map and content containers, and keeps the selected tab in the URL hash (see "Dashboard tabs" below) |
-| `coverage-dashboard.js` | Waterway coverage dashboard: renders covered/uncovered GeoJSON segments on a map |
-| `freshness-dashboard.js` | Waterway freshness dashboard: renders waterways coloured by median spot age |
+| `coverage-dashboard.js` | Waterway coverage dashboard: renders covered (solid) and uncovered (dashed) runs on a map |
+| `freshness-dashboard.js` | Waterway freshness dashboard: renders waterways in a line pattern and colour per median spot age category |
 | `spot-freshness-dashboard.js` | Spot freshness dashboard: Chart.js horizontal stacked bar + map markers with SVG shapes per age category |
 | `statistics-dashboard.js` | Statistics dashboard: Chart.js horizontal bar charts for spot types, obstacles, protected areas, craft types |
 | `obstacle-portage-dashboard.js` | Obstacle portage routes dashboard: renders portage route data on a map |
 | `dashboard-chart-text.js` | Shared by the five dashboards: shares that add up to 100 %, legend counts, chart names and tooltip options (see "Chart numbers as text" below) |
+| `dashboard-line-styles.js` | Shared by the coverage and waterway freshness dashboards: line patterns fitted per line and zoom, white halos, SVG legend swatches (see "Dashboard line styles and marker outlines" below) |
 
 #### Dashboard tabs
 
@@ -142,11 +143,33 @@ Every number a dashboard chart shows is also in text, so no number depends on ho
 - Chart names: every chart canvas has `role="img"` and an `aria-label` with the title, the total and every part, for example "Hindernisse, 74 insgesamt: Unbekannt 52, Portage-Route verfügbar 18, Keine Portage-Route verfügbar 4". The pattern is `dashboards.chart_summary` in `_i18n`, passed in the `#dashboard-chart-i18n` JSON block.
 - Tooltip: 14 px text, square corners, and a white box with a navy border and navy text (`$chart-tooltip-*` in `_paddelbuch_colours.scss`). Against every segment colour the white fill or the navy border reaches at least 4.2:1, so the box no longer merges with the dark first segment (Chart.js's default dark box was 1.45:1 there). The segment colours are unchanged.
 
+#### Dashboard line styles and marker outlines
+
+The map lines and markers do not rest on colour alone (UX findings C30, S-DQ-17; the owner's pick "set 1b", calibrated in the WP2 dash lab on 19 Dec 2026). `dashboard-line-styles.js` (`PaddelbuchDashboardLineStyles`, loaded before the coverage and freshness modules) draws every line 3 px wide with butt caps, round joins, `smoothFactor: 2` and `noClip: true`:
+
+| Tab | Category | Line | Colour |
+|---|---|---|---|
+| Gewässerabdeckung | Abgedeckt | solid | `$green-1` |
+| Gewässerabdeckung | Nicht abgedeckt | dash 6/4 at zoom 7, 7/5 at zoom 8, 8/6 from zoom 9 | `$danger-red` |
+| Gewässeraktualität | Aktuell | solid | `$green-1` |
+| Gewässeraktualität | Mittel | long dash 20/4 | `$warning-yellow-dark` (`#b07a00`) |
+| Gewässeraktualität | Veraltet | dash-dot: butt dash 10, gap 4, a round 3 px dot, gap 4 | `$danger-red` |
+| Gewässeraktualität | Keine Einstiegsorte | the Nicht abgedeckt dash, at full opacity | `$purple-1` |
+
+- Runs: `dashboard_metrics_generator.rb` joins consecutive segments of one class that share a vertex into one line of the `MultiLineString` (also across a waterway's parts and through a lake ring's start), so each run is one SVG path. As 2-point lines (11,857 before, 181 runs now) SVG restarted the dash at every vertex and the dashed line read as solid.
+- Fit: the pattern is in screen pixels and is fitted to each line at every zoom (`refit` on `zoomend`), so an open line starts and ends with a full dash and a closed ring is filled with whole periods (no seam). A line shorter than a dash plus a period draws dash, gap, dash in thirds (Mittel: two long dashes with a narrow gap); under 6 px it is solid. The drawn length is computed as Leaflet draws the path: projected, rounded, simplified with the smoothFactor. `noClip` keeps the whole path, so the fit does not change on pan.
+- Dash-dot: two paths per Veraltet line at the same scale: the butt dash with a long gap (2 × 4 + 3 px), and a round-capped 0.01 px dash centred in that gap. Lines too short for one whole period draw the dash rule without the dot. In tight bends the gaps can close and the dot merge into its dash (the lab measured this; the owner chose the pattern knowing it).
+- Halo: a 6 px white line (`$dashboard-line-halo`) under every patterned line, in its own pane (`dashboardLineHalo`, z-index 399, below the overlay pane) so it never cuts another line; each gap then shows white (red on white 6.26:1). No line has a dark casing.
+- Lakes on Gewässeraktualität keep their light fill (`fillOpacity` 0.25, 0.1375 without spots) as a separate layer without a stroke; the ring is drawn as a patterned line.
+- Mittel uses `$warning-yellow-dark` for the line and its legend swatch (3.35:1 on the land colour; `$warning-yellow` is 1.62:1). The bar chart and the popup swatch keep `$warning-yellow`.
+- Legend swatches are 50 x 14 px inline SVGs (`swatch()`) drawing the zoom-9 pattern fitted to 50 px, with presentation attributes only: the CSP blocks style attributes. The class names (`dashboard-legend-swatch--covered`, `--uncovered`, `--fresh`, `--aging`, `--stale`, `--no-data`) are unchanged.
+- Markers on Einstiegsort-Aktualität and Hindernisse, their legend shapes and the obstacle popup shape have a 1.5 px `$dashboard-marker-outline` (`$swisscanoe-blue`, `#1b1e43`) outline instead of 1 px white: 14.36:1 on the map, 8.85:1 on the amber fill. Fill colours and the 14 px size are unchanged; the triangle's joins are round, so its corners stay inside the icon.
+
 #### Dashboard maps
 
 What each item on a dashboard map means is in its name and popup (UX findings C34, S-DQ-05, S-DQ-15, NEW-1, C35):
 
-- Keyboard items list: each waterway on the coverage and waterway freshness tabs is named with `PaddelbuchMapA11y.nameMarker`, so `markers-in-view.js` lists it ("Gewässer: Reuss, 60% abgedeckt", "Gewässer: Reuss, Median-Alter 0.2 Jahre", "Gewässer: Limmat, keine Einstiegsorte"; `dashboards.coverage.marker_label`, `dashboards.freshness.marker_label*`). On coverage, a waterway's covered and uncovered parts are two `L.geoJSON` layers in one `L.featureGroup` with one popup and one name, so the waterway is one entry, listed while either part is in view. With about 111 waterways in view at the national zoom the list shows the 50 nearest the centre and says so. Obstacles are named with their portage status ("Hindernis: Staudamm Aare, Portage unbekannt"; `dashboards.obstacle_portage.marker_label`, `status_unknown`).
+- Keyboard items list: each waterway on the coverage and waterway freshness tabs is named with `PaddelbuchMapA11y.nameMarker`, so `markers-in-view.js` lists it ("Gewässer: Reuss, 60% abgedeckt", "Gewässer: Reuss, Median-Alter 0.2 Jahre", "Gewässer: Limmat, keine Einstiegsorte"; `dashboards.coverage.marker_label`, `dashboards.freshness.marker_label*`). On coverage, a waterway's covered and uncovered runs (with the halos under the uncovered ones) are lines in one `L.featureGroup` with one popup and one name, as are a waterway's lines and lake fill on waterway freshness, so the waterway is one entry, listed while either part is in view. With about 111 waterways in view at the national zoom the list shows the 50 nearest the centre and says so. Obstacles are named with their portage status ("Hindernis: Staudamm Aare, Portage unbekannt"; `dashboards.obstacle_portage.marker_label`, `status_unknown`).
 - Popups: coverage shows the spot count, the covered length and share ("Abgedeckt: 12.3 km von 20.5 km (60%)", `popup_covered`) and "Weitere Details" to `/gewaesser/<slug>/` (`/en/gewaesser/<slug>/` in English); waterway freshness gets the same link; obstacle popups show the portage status with its map shape above the name, as spot freshness popups show the age.
 - No inline styles: the waterway freshness popup's colour swatch is a class (`.dashboard-popup-icon--fresh`, `--aging`, `--stale`, `--no-data` in `_dashboard-legend.scss`), chosen by matching the waterway's colour against `PaddelbuchColors`. The inline `style="background:..."` it had was blocked by `style-src 'self'`, so the swatch was blank and every popup logged a CSP error.
 - First view on small screens: `dashboard-map.js` `frameOnFirstShow()`, called by the switcher after `invalidateSize()` whenever a map tab is shown, fits the view to Switzerland the first time a map tab is shown, but only when the first view (zoom 8) does not already show all of it. From 1024 px wide it does, so desktop keeps its view; on a 390 px phone the map fits at zoom 6.75 (the minimum zoom and the zoom snap, 0.25, follow on that screen). The max bounds then grow by half of Switzerland's size on each side: at the fitted zoom the view is as large as the usual bounds, so without that room a popup near the edge could not auto-pan into view (`map-overlay-layout.browser.spec.js` caught it at 200% zoom). It never runs again, so a visitor's own pan and zoom stay across tabs.

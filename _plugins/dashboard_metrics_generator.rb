@@ -320,7 +320,8 @@ module Jekyll
     end
 
     # Classifies each segment of a geometry as covered or uncovered based
-    # on whether the segment midpoint is within `radius` metres of any spot.
+    # on whether the segment midpoint is within `radius` metres of any spot,
+    # and joins consecutive segments of the same class into runs.
     #
     # Handles LineString and Polygon (outer ring) geometries. Unknown
     # geometry types are skipped with a warning.
@@ -328,8 +329,8 @@ module Jekyll
     # GeoJSON coordinates are [lon, lat] order.
     #
     # Returns a hash with:
-    #   'covered'          - MultiLineString geometry or nil
-    #   'uncovered'        - MultiLineString geometry or nil
+    #   'covered'          - MultiLineString geometry or nil, one line per run
+    #   'uncovered'        - MultiLineString geometry or nil, one line per run
     #   'coveredLength'    - total length of covered segments in metres
     #   'uncoveredLength'  - total length of uncovered segments in metres
     # Requirements: 4.1, 4.2, 4.3, 4.4, 10.1, 10.2
@@ -374,8 +375,18 @@ module Jekyll
 
       spot_locations = spots.map { |s| s['location'] }.compact
 
+      # Consecutive segments of the same class that share a vertex join into
+      # one run (one line of the MultiLineString), also across the parts of a
+      # MultiLineString, so the map draws each run as one path and its dash
+      # pattern runs on along the river. As separate 2-point lines, SVG
+      # restarted the pattern at every vertex and the dashed
+      # "Nicht abgedeckt" line read as solid (11,857 segments).
+      previous = nil
+
       coord_arrays.each do |coords|
         next if coords.nil? || coords.size < 2
+
+        opening_run = nil
 
         (0...(coords.size - 1)).each do |i|
           c1 = coords[i]
@@ -391,13 +402,29 @@ module Jekyll
             haversine_distance(mid_lat, mid_lon, loc['lat'], loc['lon']) <= radius
           end
 
+          lines = covered ? covered_lines : uncovered_lines
+          if previous == covered && lines.last.last == c1
+            lines.last << c2
+          else
+            lines << [c1, c2]
+            opening_run ||= lines.last
+          end
+          previous = covered
           if covered
-            covered_lines << [c1, c2]
             covered_length += len
           else
-            uncovered_lines << [c1, c2]
             uncovered_length += len
           end
+        end
+
+        # A closed ring (lake outline) whose last run continues its first one
+        # through the ring's start vertex: one run, without a seam there.
+        closing_lines = previous ? covered_lines : uncovered_lines
+        last_run = closing_lines.last
+        if coords.first == coords.last && closing_lines.any? { |run| run.equal?(opening_run) } &&
+           !opening_run.equal?(last_run)
+          opening_run.unshift(*last_run[0...-1])
+          closing_lines.pop
         end
       end
 

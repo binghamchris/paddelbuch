@@ -13,11 +13,18 @@ var mockLayers;
 var mockGroups;
 var mockMap;
 
-function createMockLayer() {
+var RealL = require('leaflet');
+
+// A line as dashboard-line-styles.js creates it: L.polyline(latlngs, options),
+// restyled with setStyle when its pattern is fitted.
+function createMockLayer(latlngs, opts) {
   var layer = {
+    latlngs: latlngs,
+    options: Object.assign({}, opts),
     bindPopup: jest.fn().mockReturnThis(),
     addTo: jest.fn().mockReturnThis(),
-    remove: jest.fn()
+    remove: jest.fn(),
+    setStyle: jest.fn(function(st) { Object.assign(layer.options, st); return layer; })
   };
   mockLayers.push(layer);
   return layer;
@@ -37,15 +44,29 @@ function createMockGroup() {
   return group;
 }
 
+// The lines drawn in the waterway colours, in order (halos left out).
+function drawnLines() {
+  return mockLayers.filter(function(l) { return !l.options.pane; });
+}
+
 function setupGlobals() {
   mockLayers = [];
   mockGroups = [];
-  mockMap = { invalidateSize: jest.fn() };
+  var panes = {};
+  mockMap = {
+    invalidateSize: jest.fn(),
+    getZoom: function() { return 10; },
+    project: function(ll, z) { return RealL.CRS.EPSG3857.latLngToPoint(RealL.latLng(ll), z); },
+    on: jest.fn(),
+    off: jest.fn(),
+    getPane: function(name) { return panes[name]; },
+    createPane: function(name) { panes[name] = document.createElement('div'); return panes[name]; }
+  };
 
   global.L = {
-    geoJSON: jest.fn(function(_geojson, _opts) {
-      return createMockLayer();
-    }),
+    latLng: RealL.latLng,
+    LineUtil: RealL.LineUtil,
+    polyline: jest.fn(createMockLayer),
     featureGroup: jest.fn(createMockGroup)
   };
 
@@ -56,12 +77,8 @@ function setupGlobals() {
         slug: 'aare',
         name: 'Aare',
         spotCount: 5,
-        coveredSegments: [
-          { type: 'Feature', geometry: { type: 'LineString', coordinates: [[7.4, 46.9], [7.45, 46.95]] } }
-        ],
-        uncoveredSegments: [
-          { type: 'Feature', geometry: { type: 'LineString', coordinates: [[7.5, 47.0], [7.55, 47.05]] } }
-        ]
+        coveredSegments: { type: 'MultiLineString', coordinates: [[[7.4, 46.9], [7.45, 46.95]]] },
+        uncoveredSegments: { type: 'MultiLineString', coordinates: [[[7.5, 47.0], [7.55, 47.05]]] }
       }
     ]
   };
@@ -132,15 +149,18 @@ describe('PaddelbuchCoverageDashboard', () => {
   });
 
   describe('activate()', () => {
-    test('creates L.geoJSON layers for covered and uncovered segments', () => {
+    test('draws one line per covered and uncovered run, and a halo under the uncovered one', () => {
       setupDOM();
       setupGlobals();
       var mod = loadModule();
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      // One metric with both covered and uncovered segments = 2 layers
-      expect(global.L.geoJSON).toHaveBeenCalledTimes(2);
+      // One metric with one covered and one uncovered run = 2 lines + 1 halo
+      expect(drawnLines().length).toBe(2);
+      expect(mockLayers.length).toBe(3);
+      expect(mockLayers[0].options.pane).toBe('dashboardLineHalo');
+      expect(mockLayers[0].options.color).toBe('#ffffff');
     });
 
     test('uses green (#07753f) for covered segments', () => {
@@ -150,9 +170,11 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      // Second geoJSON call is for covered segments (added on top for z-ordering)
-      var coveredOpts = global.L.geoJSON.mock.calls[1][1];
-      expect(coveredOpts.style.color).toBe('#07753f');
+      // The second line is the covered run (added on top for z-ordering), solid
+      var covered = drawnLines()[1];
+      expect(covered.options.color).toBe('#07753f');
+      expect(covered.options.opacity).toBe(1);
+      expect(covered.options.dashArray).toBeUndefined();
     });
 
     test('uses red (#c40200) for uncovered segments', () => {
@@ -162,9 +184,11 @@ describe('PaddelbuchCoverageDashboard', () => {
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      // First geoJSON call is for uncovered segments (added below for z-ordering)
-      var uncoveredOpts = global.L.geoJSON.mock.calls[0][1];
-      expect(uncoveredOpts.style.color).toBe('#c40200');
+      // The first line is the uncovered run (added below for z-ordering), dashed
+      var uncovered = drawnLines()[0];
+      expect(uncovered.options.color).toBe('#c40200');
+      expect(uncovered.options.opacity).toBe(1);
+      expect(uncovered.options.dashArray).toMatch(/^[\d.]+ [\d.]+$/);
     });
 
     test('puts both parts of a waterway in one group with one popup (C34)', () => {
@@ -267,17 +291,15 @@ describe('PaddelbuchCoverageDashboard', () => {
         name: 'Rhein',
         spotCount: 0,
         coveredSegments: null,
-        uncoveredSegments: [
-          { type: 'Feature', geometry: { type: 'LineString', coordinates: [[8.0, 47.5], [8.1, 47.6]] } }
-        ]
+        uncoveredSegments: { type: 'MultiLineString', coordinates: [[[8.0, 47.5], [8.1, 47.6]]] }
       }];
       var mod = loadModule();
 
       mod.activate({ map: mockMap, legendEl: document.getElementById('dashboard-legend') });
 
-      // Only 1 layer (uncovered only)
-      expect(global.L.geoJSON).toHaveBeenCalledTimes(1);
-      expect(global.L.geoJSON.mock.calls[0][1].style.color).toBe('#c40200');
+      // Only 1 line (uncovered only), on its halo
+      expect(drawnLines().length).toBe(1);
+      expect(drawnLines()[0].options.color).toBe('#c40200');
     });
   });
 

@@ -2,8 +2,10 @@
  * Paddelbuch Freshness Dashboard Module
  *
  * Renders pre-computed freshness metrics on the shared Leaflet map. Each
- * waterway geometry is coloured by its pre-computed freshness colour (green
- * for fresh data, yellow for aging, red for stale, purple for no data).
+ * waterway's lines are drawn in its category's pattern and colour
+ * (LINE_STYLES, dashboard-line-styles.js): solid green for fresh data, a
+ * long dark-amber dash for aging, a red dash-dot for stale and a purple dash
+ * for no data; lakes keep their light fill.
  * Popups show waterway name, spot count, median age and a link to the
  * waterway page; each waterway layer is named ("Gewässer: Reuss,
  * Median-Alter 0.2 Jahre") so the keyboard items list (markers-in-view.js)
@@ -23,12 +25,16 @@
   var Chart = global.Chart;
   var colors = global.PaddelbuchColors || {};
   var layers = [];
+  var stopRefit = null;
   var legendEl = null;
   var chartInstances = [];
   // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
   // first on the page; Jest loads it through require).
   var chartText = global.PaddelbuchDashboardChartText ||
     (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
+  // Line patterns, fitted per line and zoom (dashboard-line-styles.js).
+  var lineStyles = global.PaddelbuchDashboardLineStyles ||
+    (typeof require === 'function' ? require('./dashboard-line-styles.js') : null);
 
   /**
    * Colour-to-key mapping for freshness categories.
@@ -38,6 +44,19 @@
     'aging': 'warningYellow',
     'stale': 'dangerRed',
     'noData': 'purple1'
+  };
+
+  /**
+   * Line pattern and colour per category on the map and in the legend
+   * (WP2, set 1b): each category has its own pattern, so the lines do not
+   * rest on colour alone. Mittel draws in a darker amber (3.35:1 on land;
+   * the bar chart keeps warningYellow, 1.62:1).
+   */
+  var LINE_STYLES = {
+    'fresh': { family: 'solid', colorKey: 'green1' },
+    'aging': { family: 'long', colorKey: 'warningYellowDark' },
+    'stale': { family: 'dashdot', colorKey: 'dangerRed' },
+    'no-data': { family: 'dash', colorKey: 'purple1' }
   };
 
   /**
@@ -329,7 +348,8 @@
     html += '<div class="dashboard-legend-items">';
     for (var i = 0; i < segments.length; i++) {
       html += '<div class="dashboard-legend-item">';
-      html += '<span class="dashboard-legend-swatch dashboard-legend-swatch--' + segments[i].swatch + '"></span>';
+      var lineStyle = LINE_STYLES[segments[i].swatch];
+      html += lineStyles.swatch(lineStyle.family, getColor(lineStyle.colorKey), segments[i].swatch);
       html += '<span>' + escapeHtml(segments[i].name) + chartText.legendCount(segments[i].text) + '</span>';
       html += '</div>';
     }
@@ -388,6 +408,7 @@
         titleEl.textContent = strings.name;
       }
 
+      var records = [];
       for (var i = 0; i < metrics.length; i++) {
         var metric = metrics[i];
         if (!metric.geometry) {
@@ -395,15 +416,26 @@
         }
 
         var isNoData = metric.spotCount === 0;
-        var layer = L.geoJSON(metric.geometry, {
-          style: {
-            color: metric.color,
-            weight: 3,
-            opacity: isNoData ? 0.55 : 1,
-            fillColor: metric.color,
-            fillOpacity: isNoData ? 0.55 * 0.25 : 0.25
-          }
-        });
+        var category = swatchCategory(metric);
+        var lineStyle = LINE_STYLES[category] || { family: 'solid', color: metric.color };
+        var lineColor = lineStyle.color || getColor(lineStyle.colorKey);
+        // One group per waterway: one popup, one name, one list entry.
+        var layer = L.featureGroup();
+        // Lake area: the fill as before, without its outline...
+        if (lineStyles.hasArea(metric.geometry)) {
+          layer.addLayer(L.geoJSON(metric.geometry, {
+            style: {
+              stroke: false,
+              fillColor: lineColor,
+              fillOpacity: isNoData ? 0.55 * 0.25 : 0.25
+            }
+          }));
+        }
+        // ...which is drawn as one patterned line per river line or ring.
+        var lines = lineStyles.geometryLines(metric.geometry);
+        for (var j = 0; j < lines.length; j++) {
+          records.push(lineStyles.addLine(map, layer, lines[j], lineStyle.family, lineColor));
+        }
 
         layer.bindPopup(buildPopupHtml(metric, strings));
         if (global.PaddelbuchMapA11y) {
@@ -413,6 +445,9 @@
         layers.push(layer);
       }
 
+      if (stopRefit) stopRefit();
+      stopRefit = lineStyles.track(map, records);
+
       if (legendEl) {
         renderLegend(legendEl, strings, summary);
       }
@@ -420,6 +455,11 @@
 
     deactivate: function() {
       destroyCharts();
+
+      if (stopRefit) {
+        stopRefit();
+        stopRefit = null;
+      }
 
       for (var i = 0; i < layers.length; i++) {
         layers[i].remove();
@@ -451,6 +491,8 @@
   global.PaddelbuchFreshnessDashboard.destroyCharts = destroyCharts;
   global.PaddelbuchFreshnessDashboard.getColor = getColor;
   global.PaddelbuchFreshnessDashboard.FRESHNESS_COLOR_MAP = FRESHNESS_COLOR_MAP;
+  global.PaddelbuchFreshnessDashboard.LINE_STYLES = LINE_STYLES;
+  global.PaddelbuchFreshnessDashboard.swatchCategory = swatchCategory;
   global.PaddelbuchFreshnessDashboard.buildPopupHtml = buildPopupHtml;
   global.PaddelbuchFreshnessDashboard.buildLabel = buildLabel;
 
