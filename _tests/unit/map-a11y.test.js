@@ -158,6 +158,55 @@ describe('map-a11y: Escape closes the popup and returns focus', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  // Leaflet 1.9 keeps the popup element in the DOM for 200 ms after
+  // popupclose when its fade animation is on (it is off in jsdom by default),
+  // so focus is still on the x when the handler runs. Finding F1.
+  test('closing with the close button from the keyboard, fade animation on, returns focus to the opener', () => {
+    jest.useFakeTimers();
+    try {
+      const { L, map } = freshMap();
+      map._fadeAnimated = true;
+      const opener = document.createElement('button');
+      map.getContainer().appendChild(opener);
+      const marker = L.marker([46.8, 8.2]).addTo(map);
+      marker.bindPopup(popupHtml('Spot F1'));
+      opener.focus();
+      marker.openPopup();
+      const x = document.querySelector('.leaflet-popup-close-button');
+      x.focus();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      x.click();
+      expect(document.querySelector('.leaflet-popup')).not.toBeNull(); // still fading
+      expect(document.activeElement).toBe(opener);
+      jest.advanceTimersByTime(300);
+      expect(document.querySelector('.leaflet-popup')).toBeNull();
+      expect(document.activeElement).toBe(opener);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('a mouse close of the x with fade animation on leaves focus alone', () => {
+    jest.useFakeTimers();
+    try {
+      const { L, map } = freshMap();
+      map._fadeAnimated = true;
+      const opener = document.createElement('button');
+      map.getContainer().appendChild(opener);
+      const marker = L.marker([46.8, 8.2]).addTo(map);
+      marker.bindPopup(popupHtml('Spot F1m'));
+      opener.focus();
+      marker.openPopup();
+      const x = document.querySelector('.leaflet-popup-close-button');
+      x.focus();
+      document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      x.click();
+      expect(document.activeElement).toBe(x);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test('Escape outside any popup does nothing', () => {
     const { L, map } = freshMap();
     const marker = L.marker([46.8, 8.2]).addTo(map);

@@ -797,3 +797,43 @@ for (const url of ['/', SPOT_PAGE]) {
     expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });
 }
+
+// F1: Leaflet keeps a closing popup in the DOM for 200 ms (fade), so focus is
+// still on the x when popupclose fires. Enter on the x must return focus to the
+// list entry that opened the popup, as Escape does.
+async function openEntryThenCloseWithX(page, toggleSel) {
+  await tabsTo(page, toggleSel, 60);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  const item = page.locator(toggleSel.replace('.markers-in-view-toggle', '') + ' .markers-in-view-item').first();
+  await expect(item).toBeFocused();
+  const key = await item.getAttribute('data-pb-focus-key');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.leaflet-popup-content');
+  expect(await tabsTo(page, '.leaflet-popup-close-button', 6)).toBeGreaterThan(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement.getAttribute('data-pb-focus-key'))).toBe(key);
+  // Escape still works: reopen, then close with Escape.
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.leaflet-popup-content');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement.getAttribute('data-pb-focus-key'))).toBe(key);
+}
+
+test('F1 home: Enter on the popup x returns focus to the list entry; Escape still does', async ({ page }) => {
+  await openHome(page);
+  await page.evaluate(() => window.paddelbuchMap.setView([47.66, 9.18], 13, { animate: false }));
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.paddelbuchMap._fadeAnimated)).toBe(true);
+  await openEntryThenCloseWithX(page, '#map .markers-in-view-toggle');
+});
+
+test('F1 dashboard map tab: Enter on the popup x returns focus to the list entry; Escape still does', async ({ page }) => {
+  await page.goto(ORIGIN + '/offene-daten/datenqualitaet/#hindernis-portage', { waitUntil: 'load' });
+  await page.waitForSelector('#dashboard-map .markers-in-view-toggle', { state: 'attached' });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.PaddelbuchDashboardMap.getMap()._fadeAnimated)).toBe(true);
+  await openEntryThenCloseWithX(page, '#dashboard-map .markers-in-view-toggle');
+});

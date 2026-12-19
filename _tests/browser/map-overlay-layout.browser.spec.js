@@ -337,6 +337,9 @@ async function closePopup(page, sel) {
   await page.evaluate(s => (s === '#dashboard-map' ? window.PaddelbuchDashboardMap.getMap() : window.paddelbuchMap).closePopup(), sel);
   // Leaflet fades a closed popup out and removes it 200 ms later.
   await expect(page.locator(sel + ' .leaflet-popup')).toHaveCount(0);
+  // Closing a keyboard-opened popup returns focus to the map (F1), which shows
+  // the items-list toggle; these checks mean "nothing in the map has focus".
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
 }
 
 async function setFilterPanel(page, sel, open) {
