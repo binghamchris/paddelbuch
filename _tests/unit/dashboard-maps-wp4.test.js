@@ -261,6 +261,31 @@ describe('first map view (dashboard-map.js)', () => {
     expect(map.options.maxBounds.getNorth()).toBeCloseTo(47.8, 5);
   });
 
+  // Beside the side list of tabs (from 992 px) the map is narrower than the
+  // page: 624 px at a 1024 px window, 804 px at 1280, 984 px at 1440.
+  // shortcut: jsdom has no 3D transforms, so Leaflet snaps whole zoom levels
+  // here (7); the quarter-step zooms (7.5, 7.75) are measured in
+  // _tests/browser/dashboard-tabs.browser.spec.js.
+  test.each([624, 804])('beside the tab list (%i px wide map) the first view is fitted to Switzerland, once', (w) => {
+    const map = loadMap(w, 650);
+    expect(map.getBounds().contains(CH)).toBe(false);
+    window.PaddelbuchDashboardMap.frameOnFirstShow();
+    expect(map.getBounds().contains(CH)).toBe(true);
+    expect(map.getZoom()).toBeLessThan(8);
+    map.setView([47.37, 8.54], 10, { animate: false });
+    window.PaddelbuchDashboardMap.frameOnFirstShow();
+    expect(map.getZoom()).toBe(10);
+  });
+
+  test('beside the tab list at 1440 (984 px wide map) zoom 8 already shows Switzerland and is kept', () => {
+    const map = loadMap(984, 650);
+    expect(map.getBounds().contains(CH)).toBe(true);
+    const before = map.getCenter();
+    window.PaddelbuchDashboardMap.frameOnFirstShow();
+    expect(map.getZoom()).toBe(8);
+    expect(map.getCenter()).toEqual(before);
+  });
+
   test('a hidden (zero size) map is not framed yet; the first real show is', () => {
     const map = loadMap(0, 0);
     window.PaddelbuchDashboardMap.frameOnFirstShow();

@@ -274,9 +274,10 @@ for (const L of LOCALES) {
 
 const NAVY = 'rgb(27, 30, 67)';
 const VIEWS = [
-  { name: '1440 de', width: 1440, height: 900, url: '/offene-daten/datenqualitaet/', side: true, rowH: 52 },
-  { name: '1440 en', width: 1440, height: 900, url: '/en/offene-daten/datenqualitaet/', side: true, rowH: 52 },
-  { name: '1024 de', width: 1024, height: 768, url: '/offene-daten/datenqualitaet/', side: true, rowH: 52 },
+  { name: '1440 de', width: 1440, height: 900, url: '/offene-daten/datenqualitaet/', side: true, rowH: 52, zoom: 8 },
+  { name: '1440 en', width: 1440, height: 900, url: '/en/offene-daten/datenqualitaet/', side: true, rowH: 52, zoom: 8 },
+  { name: '1280 de', width: 1280, height: 800, url: '/offene-daten/datenqualitaet/', side: true, rowH: 52, zoom: 7.75 },
+  { name: '1024 de', width: 1024, height: 768, url: '/offene-daten/datenqualitaet/', side: true, rowH: 52, zoom: 7.5 },
   { name: '768 de', width: 768, height: 1024, url: '/offene-daten/datenqualitaet/', side: false, rowH: 48 },
   { name: '390 de', width: 390, height: 844, url: '/offene-daten/datenqualitaet/', side: false, rowH: 48, phone: true }
 ];
@@ -386,6 +387,9 @@ for (const V of VIEWS) {
       });
       expect(view.size.x).toBe(Math.round(mapBox.w));
       expect(view.ch).toBe(true);
+      // Beside the list the map is 624 / 804 / 984 px wide at 1024 / 1280 / 1440:
+      // the first view fits (quarter-step zoom) or, at 984, stays at zoom 8.
+      if (V.zoom) expect(view.zoom).toBe(V.zoom);
 
       // Other map tabs keep the same map width, height and left edge (its top
       // follows each tab's description and legend, as before).

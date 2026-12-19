@@ -171,3 +171,24 @@ describe('colours come from the colour settings', () => {
     expect(code).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|lighten\(|darken\(/i);
   });
 });
+
+describe('rows, separators, hover and the placeholder (gaps found in the delta audit)', () => {
+  const SEP = /^1px solid (#60658920|rgba\(96, ?101, ?137, ?\.1254901961\))$/;
+
+  test('every row has a 1px tint separator below it and the list one above the first row', () => {
+    [...SIDE, ...STACKED].forEach((e) => {
+      expect(own(unsel(), 'border-bottom', e)).toMatch(SEP);
+      expect(own(sel(), 'border-bottom', e)).toMatch(SEP);
+      expect(own(list(), 'border-top', e)).toMatch(SEP);
+    });
+  });
+
+  test('the placeholder list is invisible', () => {
+    list().classList.add('dashboard-switcher-placeholder');
+    expect(own(list(), 'visibility', env(1440))).toBe('hidden');
+  });
+
+  test('the hidden bold copy takes no pointer events', () => {
+    expect(after(label(sel()), 'pointer-events', env(1440))).toBe('none');
+  });
+});
