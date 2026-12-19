@@ -189,6 +189,19 @@ describe('no popup carries a style attribute (the CSP style-src blocks it)', () 
 });
 
 describe('obstacle portage tab', () => {
+  test('an unrecognised portage category is shown as unknown, in the name and the popup', () => {
+    setup('de');
+    window.PaddelbuchColors = { green1: '#07753f', purple1: '#69599b', dangerRed: '#c40200', warningYellow: '#ffb200' };
+    run('assets/js/obstacle-portage-dashboard.js');
+    const mod = window.PaddelbuchObstaclePortageDashboard;
+    const strings = mod.getStrings();
+    const obstacle = { slug: 'x', name: 'Wehr', portageCategory: 'bogus' };
+    expect(mod.buildLabel(obstacle, strings)).toBe('Hindernis: Wehr, Portage unbekannt');
+    expect(() => mod.buildPopupHtml(obstacle, strings)).not.toThrow();
+    expect(mod.buildPopupHtml(obstacle, strings)).toContain('Portage unbekannt');
+    delete window.PaddelbuchColors;
+  });
+
   test('the popup says the portage status next to its shape', () => {
     const { map, miv } = setup('de');
     window.PaddelbuchDashboardData = { obstaclePortageMapData: [
@@ -224,6 +237,8 @@ describe('first map view (dashboard-map.js)', () => {
     window.PaddelbuchDashboardMap.frameOnFirstShow();
     expect(map.getBounds().contains(CH)).toBe(true);
     expect(map.getZoom()).toBeLessThan(7);
+    // The fit is not rounded down to a whole zoom level: quarter steps, so Switzerland fills the map.
+    expect(map.options.zoomSnap).toBe(0.25);
     expect(map.getMinZoom()).toBeLessThanOrEqual(map.getZoom());
     // Room to pan around Switzerland, so popups can auto-pan into view.
     const mb = map.options.maxBounds;

@@ -275,6 +275,9 @@ describe('map tab summary bars', () => {
     expect(canvas.getAttribute('aria-label')).toBe(
       'Aktualität der Einstiegsorte, 634 insgesamt: Aktuell (≤ 2 Jahre) 634 (100%), Mittel (2–5 Jahre) 0 (0%), Veraltet (> 5 Jahre) 0 (0%)');
     expect(drawnLabels(charts[0])).toEqual(['100%']);
+    // The tooltip says the count with its share, like the legend.
+    expect(charts[0].config.options.plugins.tooltip.callbacks.label({ datasetIndex: 0 })).toBe('Aktuell (≤ 2 Jahre): 634 (100%)');
+    expect(charts[0].config.options.plugins.tooltip.callbacks.label({ datasetIndex: 1 })).toBe('Mittel (2–5 Jahre): 0 (0%)');
   });
 
   test('waterway freshness: lengths in km with shares, zero states included', () => {
@@ -290,6 +293,8 @@ describe('map tab summary bars', () => {
     expect(canvas.getAttribute('role')).toBe('img');
     expect(canvas.getAttribute('aria-label')).toMatch(/^Gewässeraktualität, 2890 km insgesamt: Aktuell \(≤ 2 Jahre\) 2016 km \(70%\), /);
     expect(drawnLabels(charts[0])).toEqual(['70%', '30%']);
+    expect(charts[0].config.options.plugins.tooltip.callbacks.label({ datasetIndex: 0 })).toBe('Aktuell (≤ 2 Jahre): 2016 km (70%)');
+    expect(charts[0].config.options.plugins.tooltip.callbacks.label({ datasetIndex: 3 })).toBe('Keine Einstiegsorte: 874 km (30%)');
   });
 
   test('coverage: metres shown as km with shares', () => {
@@ -304,5 +309,8 @@ describe('map tab summary bars', () => {
     expect(canvas.getAttribute('role')).toBe('img');
     expect(canvas.getAttribute('aria-label')).toMatch(/^Gewässerabdeckung, 2887 km insgesamt: .* 1732 km \(60%\), .* 1155 km \(40%\)$/);
     expect(drawnLabels(charts[0])).toEqual(['60%', '40%']);
+    const tip = charts[0].config.options.plugins.tooltip.callbacks.label;
+    expect(tip({ datasetIndex: 0 })).toMatch(/: 1732 km \(60%\)$/);
+    expect(tip({ datasetIndex: 1 })).toMatch(/: 1155 km \(40%\)$/);
   });
 });

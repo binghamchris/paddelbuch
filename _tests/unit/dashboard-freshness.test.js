@@ -288,6 +288,16 @@ describe('PaddelbuchFreshnessDashboard', () => {
       }
     });
 
+    test('swatchCategory: the colour names the category; a waterway without spots is no-data even without a colour', () => {
+      setupDOM();
+      setupGlobals();
+      var mod = loadModule();
+      expect(mod.swatchCategory({ spotCount: 3, color: '#07753F' })).toBe('fresh');
+      expect(mod.swatchCategory({ spotCount: 3, color: '#69599b' })).toBe('no-data');
+      expect(mod.swatchCategory({ spotCount: 0, color: '' })).toBe('no-data');
+      expect(mod.swatchCategory({ spotCount: 3, color: '' })).toBeNull();
+    });
+
     test('skips metrics without geometry', () => {
       setupDOM();
       setupGlobals();

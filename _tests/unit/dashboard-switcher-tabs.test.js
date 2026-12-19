@@ -263,6 +263,15 @@ describe('selected tab in the URL hash', () => {
     expect(window.history.length).toBe(before);
   });
 
+  test('a hash update keeps the history state of the page', () => {
+    setup();
+    window.history.replaceState({ keep: 1 }, '', window.location.pathname);
+    const replace = jest.spyOn(window.history, 'replaceState');
+    tab('coverage').click();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace.mock.calls[0][0]).toEqual({ keep: 1 });
+  });
+
   test('the query string survives the hash update', () => {
     window.history.replaceState(null, '', '/offene-daten/datenqualitaet/?x=1');
     setup();

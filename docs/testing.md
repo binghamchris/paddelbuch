@@ -223,9 +223,9 @@ spec/
     ├── precompute_i18n_labels_spec.rb       ← Filter and layer labels from _i18n, spotTypeNames from the type data, unreadable _i18n, umlaut-aware menus
     ├── script_safe_json_spec.rb             ← ScriptSafeJson escaping tests
     ├── spot_tip_type_mapper_spec.rb         ← Spot tip type mapper property tests
-    ├── dashboard_metrics_generator_spec.rb  ← DashboardMetricsGenerator tests
+    ├── dashboard_metrics_generator_spec.rb  ← DashboardMetricsGenerator tests (incl. segments joined into runs)
     ├── dashboard_metrics_generator_property_spec.rb ← Dashboard metrics property tests
-    ├── statistics_metrics_generator_spec.rb ← StatisticsMetricsGenerator tests
+    ├── statistics_metrics_generator_spec.rb ← StatisticsMetricsGenerator tests (incl. no duplicated map data)
     ├── tile_generator_cache_spec.rb         ← Tile caching tests
     ├── tile_generator_geo_spec.rb           ← Tile geometry tests
     ├── tile_generator_spatial_spec.rb       ← Spatial tiling correctness tests

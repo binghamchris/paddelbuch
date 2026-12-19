@@ -212,13 +212,15 @@ graph TD
 | `clipboard.js` | GPS/address copy-to-clipboard functionality, with policy check, label feedback and screen reader announcement |
 | `notice-ended.js` | Shows the "ended" box on notice detail pages from the end date and the visitor's date |
 | `dashboard-data.js` | Parses JSON data blocks for data quality and statistics dashboards |
-| `dashboard-map.js` | Creates Leaflet maps with Positron vector tiles for dashboards |
+| `dashboard-map.js` | Creates Leaflet maps with Positron vector tiles for dashboards; frames Switzerland on a phone and reads German place names on the German page |
 | `dashboard-switcher.js` | ARIA tab list for switching between dashboard views; the selected tab is kept in the URL hash |
-| `coverage-dashboard.js` | Waterway coverage dashboard (covered/uncovered segments) |
-| `freshness-dashboard.js` | Waterway freshness dashboard (median age colour gradient) |
+| `coverage-dashboard.js` | Waterway coverage dashboard (covered solid, uncovered dashed runs) |
+| `freshness-dashboard.js` | Waterway freshness dashboard (a line pattern and colour per median age category) |
 | `spot-freshness-dashboard.js` | Spot freshness dashboard (per-spot age chart and map markers) |
 | `statistics-dashboard.js` | Statistics dashboard (Chart.js bar charts for spot/obstacle/area counts) |
 | `obstacle-portage-dashboard.js` | Obstacle portage routes data quality dashboard |
+| `dashboard-chart-text.js` | Shared by the five dashboards: shares that add up to 100 %, legend counts, chart names and tooltip options |
+| `dashboard-line-styles.js` | Shared by the coverage and waterway freshness dashboards: fitted line patterns, white halos, SVG legend swatches |
 
 ### Vendor Assets
 
