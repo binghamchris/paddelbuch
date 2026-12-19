@@ -18,7 +18,10 @@
  * - the search input is 16px on phones and 14.4px otherwise;
  * - on a phone, the popup actions grow up and down inside the popup, which
  *   keeps its size and gets no scrollbar;
- * - the language switcher marks the active language for screen readers.
+ * - the language switcher marks the active language for screen readers;
+ * - the data quality dashboard tabs (N22, design option G; 1280x800, 768x1024
+ *   and 390x844): full-width rows of 52px beside the panel and 48px stacked
+ *   above it, each its own hit area, touching and never overlapping.
  *
  * Local only: build with SEARCH_API_ENDPOINT set (any value, for example
  * https://search.paddelbuch.invalid), then `npm run test:browser`.
@@ -195,6 +198,52 @@ for (const vp of VIEWPORTS) {
       await expect(page.locator('.dropdown-item.active[hreflang="de"]')).toHaveAttribute('aria-current', 'true');
       await expect(page.locator('.dropdown-item[hreflang="en"]')).not.toHaveAttribute('aria-current', /.*/);
     });
+  });
+}
+
+// N22, design option G (A11y F2): the data quality dashboard tabs are
+// full-width rows of a vertical list, 52px high beside the panel (from
+// 992px) and 48px when stacked above it, with no gap between them. Each row
+// is its own hit area: a point inside it, 3px from any edge, hits it, and
+// the next row starts where it ends.
+for (const vp of [
+  { name: '1280x800', width: 1280, height: 800, h: 52, w: 272 },
+  { name: '768x1024', width: 768, height: 1024, h: 48, w: 688 },
+  { name: '390x844', width: 390, height: 844, phone: true, h: 48, w: 358 }
+]) {
+  test(`dashboard tabs, ${vp.name}: full-width rows of ${vp.h}px, each its own hit area, none overlapping`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.phone, isMobile: !!vp.phone, reducedMotion: 'reduce'
+    });
+    const page = await context.newPage();
+    await serveSite(context);
+    await page.goto(ORIGIN + '/offene-daten/datenqualitaet/', { waitUntil: 'load' });
+    await page.waitForSelector('.dashboard-switcher-btn');
+    const info = await page.evaluate(() => {
+      const bs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const own = (x, y) => { const el = document.elementFromPoint(x, y); return bs.findIndex(b => b === el || b.contains(el)); };
+      return bs.map((b, i) => {
+        const r = b.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        return {
+          i, x: r.left, y: r.top, w: r.width, h: r.height, bottom: r.bottom,
+          after: getComputedStyle(b, '::after').content,
+          inside: [own(cx, r.top + 3), own(r.right - 3, cy), own(cx, r.bottom - 3), own(r.left + 3, cy)]
+        };
+      });
+    });
+    expect(info.length).toBe(5);
+    for (const r of info) {
+      expect(r.h, `tab ${r.i} height`).toBeCloseTo(vp.h, 1);
+      expect(r.w, `tab ${r.i} width`).toBeCloseTo(vp.w, 1);
+      expect(r.x).toBeCloseTo(info[0].x, 1);
+      expect(r.inside, `tab ${r.i} 3px inside each edge`).toEqual([r.i, r.i, r.i, r.i]);
+      expect(r.after, 'no hit-area ::after').toBe('none');
+    }
+    // Stacked with no gap and no overlap: each row starts where the one before ends.
+    for (let i = 1; i < info.length; i++) expect(info[i].y).toBeCloseTo(info[i - 1].bottom, 1);
+    await context.close();
   });
 }
 

@@ -158,12 +158,17 @@
       focusedInto = null;
       var record = opener;
       opener = null;
-      // Leaflet removes the popup element before it fires popupclose, so a
-      // focus that was inside the popup has already fallen back to <body>.
-      // Only then is focus returned; a click elsewhere on the map has already
-      // put focus where the user clicked and is left alone.
+      // Where focus is now decides whether to return it. On <body>: the
+      // popup element is gone already, so return it. Inside the closing
+      // popup: Leaflet keeps the element in the DOM for 200 ms while it
+      // fades, so a keyboard close (Enter on the x) still has focus on the
+      // x and would drop to <body> when the element is removed; return it
+      // now. A pointer close and a click elsewhere on the map leave focus
+      // where it is, as before.
       var active = document.activeElement;
-      if (!active || active === document.body) {
+      var popupEl = typeof popup.getElement === 'function' ? popup.getElement() : null;
+      var inClosingPopup = lastInput === 'keyboard' && popupEl && active && popupEl.contains(active);
+      if (!active || active === document.body || inClosingPopup) {
         focusWithoutScroll(resolveOpener(record, container));
       }
     });

@@ -22,6 +22,10 @@
   var colors = global.PaddelbuchColors || {};
   var chartInstances = [];
   var markerLayerGroup = null;
+  // Counts, shares and chart names in text (dashboard-chart-text.js, loaded
+  // first on the page; Jest loads it through require).
+  var chartText = global.PaddelbuchDashboardChartText ||
+    (typeof require === 'function' ? require('./dashboard-chart-text.js') : null);
 
   /**
    * Colour-to-key mapping for portage categories.
@@ -33,21 +37,29 @@
   };
 
   /**
+   * The outline of every marker and its legend shape: 1.5 px navy
+   * ($dashboard-marker-outline), 14.36:1 on the map and 8.85:1 on the amber
+   * fill; the 1 px white outline was 1.11:1 on the map (WP2, S-DQ-17). The
+   * triangle's corners are round, so the stroke stays inside the 14 px icon.
+   */
+  var OUTLINE = ' stroke="' + (colors.dashboardMarkerOutline || '#1b1e43') + '" stroke-width="1.5"';
+
+  /**
    * SVG shape templates for map markers, keyed by portage category.
    * Shapes match the Spot Freshness dashboard conventions.
    */
   var SHAPES = {
     withPortage: function(color) {
       return '<svg width="14" height="14" viewBox="0 0 14 14">' +
-        '<circle cx="7" cy="7" r="6" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>';
+        '<circle cx="7" cy="7" r="6" fill="' + color + '"' + OUTLINE + '/></svg>';
     },
     withoutPortage: function(color) {
       return '<svg width="14" height="14" viewBox="0 0 14 14">' +
-        '<rect x="1" y="1" width="12" height="12" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>';
+        '<rect x="1" y="1" width="12" height="12" fill="' + color + '"' + OUTLINE + '/></svg>';
     },
     unknown: function(color) {
       return '<svg width="14" height="14" viewBox="0 0 14 14">' +
-        '<polygon points="7,1 13,13 1,13" fill="' + color + '" stroke="#fff" stroke-width="1"/></svg>';
+        '<polygon points="7,1 13,13 1,13" fill="' + color + '"' + OUTLINE + ' stroke-linejoin="round"/></svg>';
     }
   };
 
@@ -88,6 +100,23 @@
   }
 
   /**
+   * Adds each segment's whole-percent share (summing to 100: 52, 18 and 4
+   * of 74 give 70%, 24% and 6%, not 70 + 24 + 5 = 99) and its text,
+   * "52 (70%)".
+   *
+   * @param {Array} segments - Array of { name, count, colorKey } objects
+   * @returns {Array} the same segments, with share and text set
+   */
+  function describeSegments(segments) {
+    var shares = chartText.shares(segments.map(function(seg) { return seg.count; }));
+    for (var i = 0; i < segments.length; i++) {
+      segments[i].share = shares[i];
+      segments[i].text = chartText.countText(segments[i].count, '', shares[i]);
+    }
+    return segments;
+  }
+
+  /**
    * Creates a horizontal stacked bar chart on a canvas element.
    *
    * @param {HTMLCanvasElement} canvas - The canvas element to render into
@@ -96,6 +125,7 @@
    */
   function createStackedBarChart(canvas, segments) {
     if (!canvas || !Chart) return null;
+    describeSegments(segments);
     var total = 0;
     for (var i = 0; i < segments.length; i++) {
       total += segments[i].count;
@@ -118,14 +148,14 @@
           var segEnd = cumulative + pct;
           cumulative = segEnd;
 
-          if (pct < 1) continue;
+          if (segments[d].share < 1) continue;
 
           var leftPx = xScale.getPixelForValue(segStart);
           var rightPx = xScale.getPixelForValue(segEnd);
           var segCenterX = (leftPx + rightPx) / 2;
           var segWidth = rightPx - leftPx;
 
-          var text = Math.round(pct) + '%';
+          var text = chartText.formatShare(segments[d].share);
           ctx.save();
           ctx.fillStyle = segments[d].colorKey === 'warningYellow' ? '#000' : '#fff';
           ctx.font = '400 ' + fontSize + 'px ' +
@@ -160,15 +190,10 @@
         layout: { padding: 0 },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: true,
-            callbacks: {
-              label: function(context) {
-                var seg = segments[context.datasetIndex];
-                return seg ? seg.name + ': ' + seg.count : '';
-              }
-            }
-          }
+          tooltip: chartText.tooltip(function(context) {
+            var seg = segments[context.datasetIndex];
+            return seg ? seg.name + ': ' + seg.text : '';
+          })
         },
         scales: {
           x: { stacked: true, display: false, min: 0, max: 100 },
@@ -192,7 +217,9 @@
       with_portage: 'Portage-Route verfügbar',
       without_portage: 'Keine Portage-Route verfügbar',
       unknown: 'Unbekannt',
-      more_details: 'Weitere Details'
+      more_details: 'Weitere Details',
+      marker_label: 'Hindernis: %{name}, %{status}',
+      status_unknown: 'Portage unbekannt'
     };
 
     var el = document.getElementById('obstacle-portage-i18n');
@@ -214,18 +241,53 @@
   }
 
   /**
-   * Builds popup HTML for an obstacle marker, matching the obstacle popup
-   * structure from the home page map (popup-title + popup-btn link).
+   * The obstacle's portage status in words: "Portage-Route verfügbar",
+   * "Keine Portage-Route verfügbar" or "Portage unbekannt".
    *
-   * @param {Object} obstacle - Obstacle data object with name, slug
+   * @param {string} category - 'withPortage', 'withoutPortage' or 'unknown'
+   * @param {Object} strings - Localised string map
+   * @returns {string}
+   */
+  function statusText(category, strings) {
+    if (category === 'withPortage') return strings.with_portage;
+    if (category === 'withoutPortage') return strings.without_portage;
+    return strings.status_unknown;
+  }
+
+  function categoryOf(obstacle) {
+    return SHAPES.hasOwnProperty(obstacle.portageCategory) ? obstacle.portageCategory : 'unknown';
+  }
+
+  /**
+   * The marker's accessible name: "Hindernis: Staudamm Aare, Portage unbekannt"
+   * (UX finding S-DQ-05: the name says the value the tab is about).
+   */
+  function buildLabel(obstacle, strings) {
+    return String(strings.marker_label)
+      .replace('%{name}', obstacle.name || '')
+      .replace('%{status}', statusText(categoryOf(obstacle), strings));
+  }
+
+  /**
+   * Builds popup HTML for an obstacle marker, matching the obstacle popup
+   * structure from the home page map (popup-title + popup-btn link), with
+   * the portage status and its shape above the title, as the spot freshness
+   * popup shows the age.
+   *
+   * @param {Object} obstacle - Obstacle data object with name, slug, portageCategory
    * @param {Object} strings - Localised string map
    * @returns {string} HTML string for the popup
    */
   function buildPopupHtml(obstacle, strings) {
     var locale = document.documentElement.lang || 'de';
     var localePrefix = (locale && locale !== 'de') ? '/' + locale : '';
+    var category = categoryOf(obstacle);
 
-    var html = '<span class="popup-title"><h2 class="h1">' + escapeHtml(obstacle.name) + '</h2></span>';
+    var html = '<div class="popup-icon-div">';
+    html += '<span class="dashboard-popup-icon">' + SHAPES[category](getColor(PORTAGE_COLOR_MAP[category])) + '</span>';
+    html += escapeHtml(statusText(category, strings));
+    html += '</div>';
+    html += '<span class="popup-title"><h2 class="h1">' + escapeHtml(obstacle.name) + '</h2></span>';
 
     if (obstacle.slug) {
       html += '<a class="popup-btn popup-btn-right obstacle-details-btn" hreflang="' + escapeHtml(locale) + '" href="' +
@@ -241,6 +303,11 @@
 
   var module = {
     id: 'obstacle-portage',
+
+    // The tab's id in the URL hash: German, like every URL segment of the
+    // site, the same in both languages (owner ruling, 19 Dec 2026). The id
+    // above stays the analytics value and the DOM and CSS hook.
+    hash: 'hindernis-portage',
 
     getName: function() {
       return strings.name;
@@ -285,7 +352,7 @@
             continue;
           }
 
-          var category = obstacle.portageCategory || 'unknown';
+          var category = categoryOf(obstacle);
           var colorKey = PORTAGE_COLOR_MAP[category];
           var markerColor = getColor(colorKey);
           var svgHtml = SHAPES[category](markerColor);
@@ -315,8 +382,7 @@
             keyboard: false
           });
           if (global.PaddelbuchMapA11y) {
-            var a11y = global.PaddelbuchMapA11y;
-            a11y.nameMarker(marker, a11y.formatLabel(a11y.getStrings().markerObstacle, { name: obstacle.name }));
+            global.PaddelbuchMapA11y.nameMarker(marker, buildLabel(obstacle, strings));
           }
           marker.bindPopup(buildPopupHtml(obstacle, strings));
           markerLayerGroup.addLayer(marker);
@@ -344,32 +410,30 @@
         { name: strings.with_portage, count: withCount, colorKey: PORTAGE_COLOR_MAP['withPortage'], catKey: 'withPortage' }
       ];
       segments.sort(function(a, b) { return b.count - a.count; });
+      describeSegments(segments);
 
       var legendEl = document.getElementById('dashboard-legend');
       if (legendEl) {
         var legendHtml = '';
         legendHtml += '<div class="dashboard-legend-items">';
 
-        var categories = segments.map(function(seg) {
-          return { key: seg.catKey, label: seg.name };
-        });
-
-        for (var i = 0; i < categories.length; i++) {
-          var legendCat = categories[i];
-          var catColorKey = PORTAGE_COLOR_MAP[legendCat.key];
+        for (var i = 0; i < segments.length; i++) {
+          var legendCat = segments[i];
+          var catColorKey = PORTAGE_COLOR_MAP[legendCat.catKey];
           var catColor = getColor(catColorKey);
-          var shapeSvg = SHAPES[legendCat.key](catColor);
+          var shapeSvg = SHAPES[legendCat.catKey](catColor);
 
           legendHtml += '<div class="dashboard-legend-item">';
           legendHtml += '<span class="dashboard-legend-shape">' + shapeSvg + '</span>';
-          legendHtml += '<span>' + escapeHtml(legendCat.label) + '</span>';
+          legendHtml += '<span>' + escapeHtml(legendCat.name) + chartText.legendCount(legendCat.text) + '</span>';
           legendHtml += '</div>';
         }
 
         legendHtml += '</div>';
 
+        var chartLabel = chartText.summary(strings.name, String(withCount + withoutCount + unknownCount), segments);
         legendHtml += '<div class="statistics-chart-container">';
-        legendHtml += '<canvas data-chart-section="obstacle-portage"></canvas>';
+        legendHtml += '<canvas data-chart-section="obstacle-portage"' + chartText.canvasAttrs(chartLabel) + '></canvas>';
         legendHtml += '</div>';
 
         legendEl.innerHTML = legendHtml;
@@ -419,6 +483,7 @@
   global.PaddelbuchObstaclePortageDashboard.PORTAGE_COLOR_MAP = PORTAGE_COLOR_MAP;
   global.PaddelbuchObstaclePortageDashboard.SHAPES = SHAPES;
   global.PaddelbuchObstaclePortageDashboard.buildPopupHtml = buildPopupHtml;
+  global.PaddelbuchObstaclePortageDashboard.buildLabel = buildLabel;
 
   // Register on the dashboard registry
   (global.PaddelbuchDashboardRegistry = global.PaddelbuchDashboardRegistry || []).push(module);

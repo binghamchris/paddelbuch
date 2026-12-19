@@ -275,9 +275,11 @@ date:
 dashboards:
   title: "Datenqualität"
   description: "Diese Visualisierungen zeigen wichtige Informationen über die aktuelle Gesamtqualität der Inhalte der Paddel-Buch-Datenbank."
+  tabs_label: "Dashboards"
+  chart_summary: "%{title}, %{total} insgesamt: %{parts}"
   freshness:
     name: "Gewässeraktualität"
-    description: "Wie aktuell die Einstiegsorte für jedes Gewässer sind. Berechnet als Median des Feldes <code>updatedAt</code> der Einstiegsorte."
+    description: "Wie aktuell die Einstiegsorte für jedes Gewässer sind: der Median des Alters seiner Einstiegsorte. Das Alter ist die Zeit seit der letzten Änderung eines Eintrags, egal welcher Art."
     legend_title: "Median-Alter der Einträge"
     fresh: "Aktuell (≤ 2 Jahre)"
     aging: "Mittel (2–5 Jahre)"
@@ -287,6 +289,9 @@ dashboards:
     popup_median_age: "Median-Alter"
     popup_years: "Jahre"
     popup_no_data: "Keine Daten vorhanden"
+    marker_label: "Gewässer: %{name}, Median-Alter %{age}"
+    marker_label_no_spots: "Gewässer: %{name}, keine Einstiegsorte"
+    more_details: "Weitere Details"
   statistics:
     name: "Statistiken"
     description: "Übersicht über den Inhalt der Paddel-Buch-Datenbank."
@@ -300,17 +305,22 @@ dashboards:
     without_portage: "Keine Portage-Route verfügbar"
     unknown_portage: "Unbekannt"
     no_entry: "Ort ohne Zutritt"
+    entries_note: "Ein Eintrag ist ein Einstiegsort, ein Hindernis, ein Schutzgebiet, ein Gewässer oder ein Gewässerereignis; zusammen %{total} Einträge."
+    paddle_craft_note: "Ein Einstiegsort kann für mehrere Paddelboottypen geeignet sein, deshalb überschneiden sich die Zahlen."
 
   coverage:
     name: "Gewässerabdeckung"
-    description: "Welcher Anteil der Länge jedes Flusses bzw. des Ufers jedes Sees durch Einstiegsorte abgedeckt ist."
+    description: "Welcher Anteil der Länge jedes Flusses bzw. des Ufers jedes Sees durch Einstiegsorte abgedeckt ist. Ein Abschnitt gilt als abgedeckt, wenn ein Einstiegsort höchstens 5 km entfernt ist; der Balken zeigt den Anteil an der Gesamtlänge."
     legend_title: "Abdeckung der Gewässer"
     covered: "Abgedeckt (innerhalb 5 km)"
     not_covered: "Nicht abgedeckt"
     popup_spots: "Einstiegsorte"
+    marker_label: "Gewässer: %{name}, %{share} abgedeckt"
+    popup_covered: "Abgedeckt: %{covered} von %{total} (%{share})"
+    more_details: "Weitere Details"
   spot_freshness:
     name: "Einstiegsort-Aktualität"
-    description: "Wann jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, zuletzt aktualisiert wurde."
+    description: "Wann jeder Einstiegsort, der Paddlern zur Verfügung steht, zuletzt bearbeitet wurde. Das Alter ist die Zeit seit der letzten Änderung des Eintrags, egal welcher Art. Orte ohne Zutritt sind nicht auf dieser Karte, deshalb zählt sie weniger Einstiegsorte als die Statistiken."
     fresh: "Aktuell (≤ 2 Jahre)"
     aging: "Mittel (2–5 Jahre)"
     stale: "Veraltet (> 5 Jahre)"
@@ -325,3 +335,5 @@ dashboards:
     without_portage: "Keine Portage-Route verfügbar"
     unknown: "Unbekannt"
     more_details: "Weitere Details"
+    marker_label: "Hindernis: %{name}, %{status}"
+    status_unknown: "Portage unbekannt"

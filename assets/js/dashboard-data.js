@@ -6,13 +6,15 @@
  * time by dashboard_metrics_generator.rb - this module only reads and exposes
  * the results.
  *
- * Expects six <script type="application/json"> elements in the page:
+ * Expects seven <script type="application/json"> elements in the page:
  *   #freshness-data            - array of freshness metric objects
- *   #freshness-summary-data    - object with waterway freshness category counts
+ *   #freshness-summary-data    - object with waterway freshness category lengths (km)
  *   #coverage-data             - array of coverage metric objects
- *   #coverage-summary-data     - object with aggregate coverage lengths
- *   #statistics-data           - object of statistics metric data
+ *   #coverage-summary-data     - object with aggregate coverage lengths (m)
+ *   #statistics-data           - object of statistics counts (without the map
+ *                                data, which has its own two blocks)
  *   #spot-freshness-map-data   - array of per-spot freshness map objects
+ *   #obstacle-portage-map-data - array of per-obstacle portage map objects
  *
  * Requirements: 5.1, 5.2, 5.3, 8.9, 8.10
  */

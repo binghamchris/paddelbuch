@@ -28,6 +28,8 @@ function setup() {
     '<h2 id="dashboard-title"></h2><p id="dashboard-description"></p><div id="dashboard-legend"></div>';
   window.L = require('leaflet');
   window.Chart = undefined;
+  // The page loads the chart text helper before the dashboards.
+  run('assets/js/dashboard-chart-text.js');
   const a11y = require(path.join(ROOT, 'assets/js/map-a11y.js'));
   a11y._resetStrings();
   const miv = require(path.join(ROOT, 'assets/js/markers-in-view.js'));
@@ -133,7 +135,7 @@ describe('obstacle portage dashboard', () => {
     return env;
   }
 
-  test('markers are no tab stops and are named type first', () => {
+  test('markers are no tab stops and are named type first, with their portage status (S-DQ-05)', () => {
     const { map, L } = activate();
     const ms = markers(map, L);
     expect(ms.length).toBe(3);
@@ -141,7 +143,11 @@ describe('obstacle portage dashboard', () => {
       expect(m.options.keyboard).toBe(false);
       expect(m.getElement().hasAttribute('tabindex')).toBe(false);
     });
-    expect(ms.map((m) => m.options.alt).sort()).toEqual(['Hindernis: Damm', 'Hindernis: Schwelle', 'Hindernis: Wehr Aarberg']);
+    expect(ms.map((m) => m.options.alt).sort()).toEqual([
+      'Hindernis: Damm, Portage unbekannt',
+      'Hindernis: Schwelle, Keine Portage-Route verfügbar',
+      'Hindernis: Wehr Aarberg, Portage-Route verfügbar'
+    ]);
   });
 
   test('the popup has one details link, focused on keyboard open', () => {
