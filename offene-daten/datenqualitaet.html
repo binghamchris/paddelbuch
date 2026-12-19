@@ -20,9 +20,12 @@ scripts:
 <!--
   Data Quality Dashboards Page
 
-  Hosts two map-based dashboards (Data Freshness and Waterway Coverage)
-  on a shared Leaflet map with a switcher control. Pre-computed metrics
-  are embedded as JSON data blocks and rendered by the JS modules.
+  Hosts five dashboards (Statistics and four map dashboards) as tabs.
+  The map dashboards share one Leaflet map. dashboard-switcher.js builds
+  the tab list in #dashboard-switcher (its accessible name comes from
+  data-tabs-label) and makes #dashboard-panel the one tab panel all five
+  tabs control. Pre-computed metrics are embedded as JSON data blocks and
+  rendered by the JS modules.
 
   Path: /offene-daten/datenqualitaet/
 
@@ -34,8 +37,9 @@ scripts:
 
   <p>{% t dashboards.description %}</p>
 
-  <div id="dashboard-switcher"></div>
+  <div id="dashboard-switcher" data-tabs-label="{% t dashboards.tabs_label %}"></div>
 
+  <div id="dashboard-panel">
   <h2 id="dashboard-title"></h2>
 
   <div id="dashboard-description"></div>
@@ -45,6 +49,7 @@ scripts:
   <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}">{% include map-loading.html %}</div>
 
   <div id="dashboard-content"></div>
+  </div>
 
   <!-- Last Updated (build time) -->
   <div class="static-page-meta">

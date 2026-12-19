@@ -275,6 +275,7 @@ date:
 dashboards:
   title: "Data Quality"
   description: "These visualisations show key information about the current overall quality of the contents of the Paddel Buch database."
+  tabs_label: "Dashboards"
   freshness:
     name: "Waterway Freshness"
     description: "How recently spots for each waterway were updated. Calculated as the median of the spots' <code>updatedAt</code> values."

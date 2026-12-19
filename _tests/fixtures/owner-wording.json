@@ -91,6 +91,10 @@
     "de": "Verfügbare Einstiegsorte nach Paddelboottyp",
     "en": "Available Spots by Paddle Craft Type"
   },
+  "dashboards.tabs_label": {
+    "de": "Dashboards",
+    "en": "Dashboards"
+  },
   "date.format": {
     "de": "%d %b %Y",
     "en": "%d %b %Y"

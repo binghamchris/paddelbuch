@@ -1,21 +1,48 @@
+@use "sass:math";
 @use "../settings/settings" as *;
 @use "../util/focus-ring" as *;
+
+// The buttons' font size relative to the tab list, and the gap between them
+// (in the tab list's em). The hit areas below are derived from both.
+$switcher-btn-font-scale: 0.9;
+$switcher-gap: 0.5em;
+$switcher-btn-border: 1px;
 
 .dashboard-switcher-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: $switcher-gap;
   margin-bottom: 1em;
 }
 
 .dashboard-switcher-btn {
-  border: 1px solid $white-40pc;
+  position: relative;
+  border: $switcher-btn-border solid $white-40pc;
   background-color: $secondary-blue;
   color: white;
   padding: 0.35em 0.75em;
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: $switcher-btn-font-scale * 1em;
   border-radius: 0;
+
+  // Touch targets (N22, as C42 in _map.scss): a transparent ::after widens
+  // the tap area into half of the gap on every side, without changing what
+  // is drawn (size, border, focus ring, layout). Neighbouring areas meet in
+  // the middle of the gap and never overlap, also when the buttons wrap into
+  // several rows on a phone. Half the gap in the button's own em:
+  // 0.5em / 2 / 0.9 = 0.278em, which is 4px at the 16px default, plus the
+  // 1px border (the ::after is placed from the padding edge, inside it).
+  // shortcut: the 8px gap allows about 42px (33.7 + 8), not 44; reaching 44
+  // needs a wider gap, a visual change the owner has not approved.
+  &::after {
+    $grow: calc(#{-1 * math.div($switcher-gap, 2 * $switcher-btn-font-scale)} - #{$switcher-btn-border});
+    content: '';
+    position: absolute;
+    top: $grow;
+    right: $grow;
+    bottom: $grow;
+    left: $grow;
+  }
 
   &:hover {
     background-color: lighten($secondary-blue, 8%);
@@ -25,6 +52,8 @@
     background-color: $green-1;
   }
 
+  // The selected tab (aria-selected="true" carries the state for assistive
+  // technology; the class carries the look).
   &.active {
     background-color: $swisscanoe-blue;
     border-color: $swisscanoe-blue;
@@ -37,4 +66,13 @@
   &:focus-visible {
     @include focus-ring-inset;
   }
+}
+
+// The tab panel (#dashboard-panel, role="tabpanel", tabindex="0") is the Tab
+// stop after the tab list. Keyboard focus draws the site's outer focus band
+// just outside it, so the ring is not hidden under the map or the charts;
+// mouse clicks inside the panel show nothing (:focus-visible).
+#dashboard-panel:focus-visible {
+  outline: 2px solid $focus-ring-outer;
+  outline-offset: 2px;
 }

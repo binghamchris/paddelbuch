@@ -275,6 +275,7 @@ date:
 dashboards:
   title: "Datenqualität"
   description: "Diese Visualisierungen zeigen wichtige Informationen über die aktuelle Gesamtqualität der Inhalte der Paddel-Buch-Datenbank."
+  tabs_label: "Dashboards"
   freshness:
     name: "Gewässeraktualität"
     description: "Wie aktuell die Einstiegsorte für jedes Gewässer sind. Berechnet als Median des Feldes <code>updatedAt</code> der Einstiegsorte."

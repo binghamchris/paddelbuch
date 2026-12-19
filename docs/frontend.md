@@ -109,12 +109,26 @@ All modules live in `assets/js/`. They are plain scripts that attach functions t
 | `dashboard-data.js` | Parses JSON data blocks embedded in the page for dashboard consumption |
 | `dashboard-map.js` | Creates the shared Leaflet map for dashboard views, adding the Positron vector basemap (via MapLibre GL) once `maplibre-loader.js` is ready |
 | `maplibre-loader.js` | ES module: loads MapLibre GL 6 and the Leaflet bridge, exposes `window.maplibregl`, fires `paddelbuch:maplibre-ready` |
-| `dashboard-switcher.js` | Tab-style switcher that auto-discovers dashboard containers and toggles visibility |
+| `dashboard-switcher.js` | ARIA tab list built from `PaddelbuchDashboardRegistry` (each dashboard module pushes itself there); activates one dashboard at a time, shows or hides the shared map and content containers, and keeps the selected tab in the URL hash (see "Dashboard tabs" below) |
 | `coverage-dashboard.js` | Waterway coverage dashboard: renders covered/uncovered GeoJSON segments on a map |
 | `freshness-dashboard.js` | Waterway freshness dashboard: renders waterways coloured by median spot age |
-| `spot-freshness-dashboard.js` | Spot freshness dashboard: Chart.js doughnut chart + map markers with SVG shapes per age category |
+| `spot-freshness-dashboard.js` | Spot freshness dashboard: Chart.js horizontal stacked bar + map markers with SVG shapes per age category |
 | `statistics-dashboard.js` | Statistics dashboard: Chart.js horizontal bar charts for spot types, obstacles, protected areas, craft types |
 | `obstacle-portage-dashboard.js` | Obstacle portage routes dashboard: renders portage route data on a map |
+
+#### Dashboard tabs
+
+The five dashboards on `/offene-daten/datenqualitaet/` are tabs in the WAI-ARIA APG "Tabs" pattern with manual activation:
+
+- `#dashboard-switcher` stays empty in the HTML; `dashboard-switcher.js` fills it with a `div role="tablist"` named by the switcher's `data-tabs-label` (`dashboards.tabs_label`, "Dashboards" in both languages) and one `button role="tab"` per registered dashboard, with the id `dashboard-tab-<dashboard id>`.
+- All dashboards render into the same title, description, legend, map and content containers, so the page has one tab panel: `#dashboard-panel` wraps them and gets `role="tabpanel"` and `tabindex="0"`. Every tab's `aria-controls` points to it and its `aria-labelledby` follows the selected tab, so its name is the tab's name; its first content is the dashboard's `h2`. The map exists once.
+- The selected tab has `aria-selected="true"` and the `active` class (the navy look); the others `aria-selected="false"`.
+- Keyboard: only the selected tab is in the Tab order. Left and Right move focus between the tabs and wrap round, Home and End go to the first and last; Enter, Space or a click selects. While the arrows move focus inside the tab list, the Tab stop moves with it, so Tab from there goes to the panel; when focus leaves the tab list, the stop is back on the selected tab. Focus stays on the tab after a switch. The panel is the next Tab stop after the tab list (it draws a 2 px `$focus-ring-outer` outline outside itself on keyboard focus), then the map's own stops.
+- Manual, not automatic, activation: selecting a map tab draws hundreds of layers (about 70 to 140 ms per tab measured on an M4 laptop, more on a phone), and selecting on every arrow press would redraw the map and send an analytics event for each tab passed on the way.
+- The selected tab is in the URL hash, so a reload, Back from a details page and a shared link open the same tab. The hash ids are the dashboard module ids, the same in both languages: `#statistics`, `#spot-freshness`, `#freshness`, `#coverage`, `#obstacle-portage`. On load a hash with one of these ids selects that tab; any other hash (or none) opens Statistics and is left as it is. A user switch writes the hash with `history.replaceState`, so it adds no history entry. On `hashchange` a valid id selects that tab and an empty hash Statistics; any other hash changes nothing. This is the one exception to "no state in URLs": the owner ruled (19 Dec 2026) that a dashboard tab reveals nothing about the visitor. Tinylytics page views and events therefore carry the hash in `location.href`, which tells only which dashboard tab was open. Visitor choices (filters, search, map view) still never go in a URL. Nothing goes in cookies or storage.
+- Analytics: `dashboard.switch` (value: the dashboard id) is sent through `PaddelbuchTinylyticsBeacon.dispatch` once per user switch. The tab buttons carry no `data-tinylytics-event`, so a click on the selected tab sends nothing, and selecting from the hash on load or on `hashchange` sends nothing.
+- Without JavaScript the page shows what it always did: no tabs, an empty heading and the map box with its loading notice.
+- Touch targets: each tab has a transparent `::after` that grows half the 8 px gap past every drawn edge (`_dashboard-switcher.scss`), so the hit area is about 42 px high and neighbouring areas never overlap, also in the three ragged rows the German tabs wrap into on a phone. The drawn size and layout are unchanged. 44 px would need a wider gap, which is a visual change; so are even rows on phones.
 
 ## Keyboard and screen-reader access
 
@@ -153,6 +167,7 @@ The map controls are drawn smaller than a fingertip (zoom and locate 30x30 px, t
 | Zoom + | 10 up (the gap to locate), 7 left and right | `_map.scss` |
 | Zoom - | 10 down, 7 left and right | `_map.scss` |
 | Popup actions, phones only (up to 767.98 px) | 9 up and down (about 43 px high) | `_map.scss` |
+| Data quality dashboard tabs | 4 on every side, half the 8 px gap (about 42 px high) | `_dashboard-switcher.scss`; see "Dashboard tabs" |
 
 The popup content clips at its padding edge (`overflow: auto`), so on phones its 13 px vertical margin is split into 4 px margin plus 9 px padding. The popup keeps its size and the buttons their place, and the padding is room for the hit areas. The zoom + and - buttons reach 40 px high, not 44, because the neighbours leave 10 px.
 

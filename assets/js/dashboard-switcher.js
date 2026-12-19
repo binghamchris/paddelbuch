@@ -1,9 +1,45 @@
 /**
  * Paddelbuch Dashboard Switcher Module
  *
- * Reads PaddelbuchDashboardRegistry, creates styled buttons
- * inside #dashboard-switcher, and manages activation/deactivation of
- * dashboard modules. On load, activates the first registered dashboard.
+ * Reads PaddelbuchDashboardRegistry and builds an ARIA tab list (WAI-ARIA
+ * APG "Tabs" pattern) inside #dashboard-switcher: one button per dashboard,
+ * each a `tab` in a `tablist` named by the switcher's data-tabs-label.
+ * Manages activation/deactivation of the dashboard modules.
+ *
+ * Tabs and panel:
+ *   - Every dashboard renders into the same title, description, legend, map
+ *     and content containers, so there is one `tabpanel` (#dashboard-panel,
+ *     which wraps them). All tabs aria-controls it; its aria-labelledby
+ *     follows the selected tab. The map is never duplicated.
+ *   - The panel has tabindex="0" (its first content, the h2, is not
+ *     focusable), so Tab from the tab list goes straight to it.
+ *   - Roving tabindex: only the selected tab is in the Tab order. While the
+ *     arrow keys move focus inside the tab list, the Tab stop moves with it
+ *     (so Tab from there goes on to the panel); when focus leaves the tab
+ *     list, the stop goes back to the selected tab.
+ *   - Manual activation: Left/Right (wrapping), Home and End move focus
+ *     between the tabs; Enter, Space or a click selects the focused tab.
+ *     A map tab draws hundreds of layers (about 70 to 140 ms per tab on a
+ *     fast laptop), so selecting on every arrow press would redraw the map
+ *     and fire an analytics event for each tab passed on the way.
+ *   - Focus stays on the tab after a switch.
+ *
+ * Selected tab in the URL hash (owner ruling 19 Dec 2026: a dashboard tab
+ * reveals nothing about the visitor):
+ *   - On load, a hash naming a registered dashboard id (#statistics,
+ *     #spot-freshness, #freshness, #coverage, #obstacle-portage) selects
+ *     that tab; any other hash, or none, selects the first dashboard.
+ *   - A user switch writes the hash with history.replaceState (no history
+ *     entry; no hashchange event).
+ *   - hashchange: a valid id selects that tab, an empty hash the first
+ *     dashboard; any other hash is left alone (it may be a plain anchor).
+ *   - Nothing else goes in the URL; nothing is written to cookies or storage.
+ *
+ * Analytics: the Tinylytics `dashboard.switch` event (value: dashboard id)
+ * fires once per user switch, through PaddelbuchTinylyticsBeacon. The tab
+ * buttons carry no data-tinylytics-event attribute, so clicking the
+ * selected tab sends nothing, and the selection from the hash on load or on
+ * hashchange sends nothing.
  *
  * Container visibility logic:
  *   - usesMap true:  show #dashboard-map, hide #dashboard-content
@@ -17,13 +53,32 @@
 (function(global) {
   'use strict';
 
+  var TAB_ID_PREFIX = 'dashboard-tab-';
+  var SWITCH_EVENT = 'dashboard.switch';
+
   var registry = global.PaddelbuchDashboardRegistry || [];
   var switcherEl = document.getElementById('dashboard-switcher');
+  var panelEl = document.getElementById('dashboard-panel');
   var mapEl = document.getElementById('dashboard-map');
   var contentEl = document.getElementById('dashboard-content');
   var legendEl = document.getElementById('dashboard-legend');
 
   var activeDashboard = null;
+
+  function findDashboard(dashboardId) {
+    for (var i = 0; i < registry.length; i++) {
+      if (registry[i].id === dashboardId) {
+        return registry[i];
+      }
+    }
+    return null;
+  }
+
+  function tabButtons() {
+    return switcherEl
+      ? Array.prototype.slice.call(switcherEl.querySelectorAll('[data-dashboard-id]'))
+      : [];
+  }
 
   /**
    * Builds the activation context object passed to each dashboard's
@@ -80,13 +135,7 @@
    * @param {string} dashboardId - The id of the dashboard to activate
    */
   function activateDashboard(dashboardId) {
-    var dashboard = null;
-    for (var i = 0; i < registry.length; i++) {
-      if (registry[i].id === dashboardId) {
-        dashboard = registry[i];
-        break;
-      }
-    }
+    var dashboard = findDashboard(dashboardId);
     if (!dashboard) {
       return;
     }
@@ -106,40 +155,162 @@
   }
 
   /**
-   * Updates the active CSS class on tab buttons.
+   * Marks the tab of dashboardId as selected: the `active` class (its look),
+   * aria-selected, the roving tabindex, and the panel's label.
    *
    * @param {string} dashboardId - The id of the newly active dashboard
    */
   function updateActiveTab(dashboardId) {
-    if (!switcherEl) {
-      return;
-    }
-    var buttons = switcherEl.querySelectorAll('[data-dashboard-id]');
+    var buttons = tabButtons();
     for (var i = 0; i < buttons.length; i++) {
-      if (buttons[i].getAttribute('data-dashboard-id') === dashboardId) {
-        buttons[i].classList.add('active');
-      } else {
-        buttons[i].classList.remove('active');
+      var selected = buttons[i].getAttribute('data-dashboard-id') === dashboardId;
+      buttons[i].classList.toggle('active', selected);
+      buttons[i].setAttribute('aria-selected', selected ? 'true' : 'false');
+      buttons[i].setAttribute('tabindex', selected ? '0' : '-1');
+      if (selected && panelEl) {
+        panelEl.setAttribute('aria-labelledby', buttons[i].id);
       }
     }
   }
 
   /**
-   * Handles a tab button click.
+   * Selects a dashboard (tab state, then the dashboard itself) unless it is
+   * unknown or already selected.
+   *
+   * @param {string} dashboardId
+   * @returns {boolean} true when the selection changed
+   */
+  function select(dashboardId) {
+    if (!findDashboard(dashboardId) || (activeDashboard && activeDashboard.id === dashboardId)) {
+      return false;
+    }
+    updateActiveTab(dashboardId);
+    activateDashboard(dashboardId);
+    return true;
+  }
+
+  /** The URL hash without its '#'. */
+  function hashId() {
+    var hash = (global.location && global.location.hash) || '';
+    return hash.charAt(0) === '#' ? hash.slice(1) : hash;
+  }
+
+  /**
+   * Puts the dashboard id in the URL hash without adding a history entry.
+   *
+   * @param {string} dashboardId
+   */
+  function writeHash(dashboardId) {
+    var history = global.history;
+    var location = global.location;
+    if (!history || typeof history.replaceState !== 'function' || !location) {
+      return;
+    }
+    try {
+      history.replaceState(history.state, '', location.pathname + location.search + '#' + dashboardId);
+    } catch (e) {
+      // Some sandboxed contexts refuse replaceState; the switch itself worked.
+    }
+  }
+
+  function trackSwitch(dashboardId) {
+    var beacon = global.PaddelbuchTinylyticsBeacon;
+    if (beacon && typeof beacon.dispatch === 'function') {
+      beacon.dispatch(SWITCH_EVENT, dashboardId);
+    }
+  }
+
+  /**
+   * A user switch (click, or Enter/Space on the focused tab): select the
+   * dashboard, record it in the hash, and send one analytics event.
    *
    * @param {string} dashboardId - The id of the clicked dashboard tab
    */
   function onTabClick(dashboardId) {
-    if (activeDashboard && activeDashboard.id === dashboardId) {
+    if (!select(dashboardId)) {
       return; // Already active
     }
-    updateActiveTab(dashboardId);
-    activateDashboard(dashboardId);
+    writeHash(dashboardId);
+    trackSwitch(dashboardId);
   }
 
   /**
-   * Builds the button-group UI from the registry and inserts it
-   * into #dashboard-switcher.
+   * Arrow keys, Home and End move focus between the tabs (manual
+   * activation: they do not select).
+   *
+   * @param {KeyboardEvent} event
+   */
+  function onTabKeydown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    var buttons = tabButtons();
+    var index = buttons.indexOf(event.target);
+    if (index === -1) {
+      return;
+    }
+    var count = buttons.length;
+    var next;
+    switch (event.key) {
+      case 'ArrowRight': next = (index + 1) % count; break;
+      case 'ArrowLeft': next = (index - 1 + count) % count; break;
+      case 'Home': next = 0; break;
+      case 'End': next = count - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    // The Tab stop follows focus while it is in the tab list, so Tab from a
+    // focused (not selected) tab goes to the panel, not to the selected tab
+    // further along. onTabListFocusOut puts it back on the selected tab.
+    setTabStop(buttons, buttons[next]);
+    buttons[next].focus();
+  }
+
+  function setTabStop(buttons, stop) {
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('tabindex', buttons[i] === stop ? '0' : '-1');
+    }
+  }
+
+  /**
+   * When focus leaves the tab list, only the selected tab is in the Tab
+   * order again.
+   *
+   * @param {FocusEvent} event
+   */
+  function onTabListFocusOut(event) {
+    var list = event.currentTarget;
+    if (event.relatedTarget && list.contains(event.relatedTarget)) {
+      return;
+    }
+    var buttons = tabButtons();
+    var selected = null;
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i].getAttribute('aria-selected') === 'true') {
+        selected = buttons[i];
+      }
+    }
+    if (selected) {
+      setTabStop(buttons, selected);
+    }
+  }
+
+  /**
+   * Restores the tab named by the hash (Back/Forward to a #id entry, an
+   * edited URL, an in-page link). Sends no analytics event and leaves focus
+   * where it is.
+   */
+  function onHashChange() {
+    var id = hashId();
+    if (id === '' && registry.length > 0) {
+      id = registry[0].id;
+    }
+    select(id);
+  }
+
+  /**
+   * Builds the tab list from the registry and inserts it into
+   * #dashboard-switcher; makes #dashboard-panel its tab panel.
    */
   function buildTabs() {
     if (!switcherEl || registry.length === 0) {
@@ -148,23 +319,29 @@
 
     var wrapper = document.createElement('div');
     wrapper.className = 'dashboard-switcher-buttons';
+    wrapper.setAttribute('role', 'tablist');
+    var label = switcherEl.getAttribute('data-tabs-label');
+    if (label) {
+      wrapper.setAttribute('aria-label', label);
+    }
 
     for (var i = 0; i < registry.length; i++) {
       var dashboard = registry[i];
 
       var btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'dashboard-switcher-btn';
+      btn.id = TAB_ID_PREFIX + dashboard.id;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', 'false');
+      btn.setAttribute('tabindex', '-1');
+      if (panelEl) {
+        btn.setAttribute('aria-controls', panelEl.id);
+      }
       btn.setAttribute('data-dashboard-id', dashboard.id);
-      btn.setAttribute('data-tinylytics-event', 'dashboard.switch');
-      btn.setAttribute('data-tinylytics-event-value', dashboard.id);
       btn.textContent = typeof dashboard.getName === 'function'
         ? dashboard.getName()
         : dashboard.id;
-
-      // Mark the first button as active
-      if (i === 0) {
-        btn.classList.add('active');
-      }
 
       // Closure to capture the dashboard id
       (function(id) {
@@ -176,24 +353,38 @@
       wrapper.appendChild(btn);
     }
 
+    wrapper.addEventListener('keydown', onTabKeydown);
+    wrapper.addEventListener('focusout', onTabListFocusOut);
     switcherEl.appendChild(wrapper);
+
+    if (panelEl) {
+      panelEl.setAttribute('role', 'tabpanel');
+      panelEl.setAttribute('tabindex', '0');
+    }
   }
 
   /**
-   * Initialises the switcher: builds tabs and activates the first dashboard.
+   * Initialises the switcher: builds the tabs and selects the dashboard
+   * named by the URL hash, or the first one.
    */
   function init() {
     buildTabs();
 
     if (registry.length > 0) {
-      activateDashboard(registry[0].id);
+      var fromHash = findDashboard(hashId());
+      select(fromHash ? fromHash.id : registry[0].id);
+      global.addEventListener('hashchange', onHashChange);
     }
   }
 
-  // Expose globally for testing and direct access
+  // Expose globally for testing and direct access. activateDashboard() is a
+  // programmatic switch: no hash update and no analytics event.
   global.PaddelbuchDashboardSwitcher = {
     init: init,
     activateDashboard: function(id) {
+      if (!findDashboard(id)) {
+        return;
+      }
       updateActiveTab(id);
       activateDashboard(id);
     },

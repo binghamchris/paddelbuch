@@ -22,6 +22,8 @@ function createFakeDashboard(id, name, usesMap) {
 }
 
 function setupDOM() {
+  // The switcher keeps the selected tab in the URL hash; start each run without one.
+  window.history.replaceState(null, '', window.location.pathname);
   document.body.innerHTML =
     '<div id="dashboard-switcher"></div>' +
     '<div id="dashboard-map"></div>' +

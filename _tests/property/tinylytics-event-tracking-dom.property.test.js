@@ -6,7 +6,8 @@
  * Property-Based Tests for Tinylytics Event Tracking (DOM-based controls)
  *
  * Properties 5 and 6 test the filter panel and dashboard switcher DOM
- * elements for correct data-tinylytics-event attributes.
+ * elements for correct data-tinylytics-event wiring (the dashboard switcher
+ * sends dashboard.switch through the beacon; see Property 6).
  *
  * **Feature: tinylytics-event-tracking**
  */
@@ -215,6 +216,8 @@ describe('Feature: tinylytics-event-tracking, Property 6: Dashboard switcher but
   });
 
   function setupDashboardDOM() {
+    // The switcher keeps the selected tab in the URL hash; start each run without one.
+    window.history.replaceState(null, '', window.location.pathname);
     document.body.innerHTML =
       '<div id="dashboard-switcher"></div>' +
       '<div id="dashboard-map"></div>' +
@@ -241,14 +244,22 @@ describe('Feature: tinylytics-event-tracking, Property 6: Dashboard switcher but
   }
 
   /**
-   * **Validates: Requirements 8.1**
+   * **Validates: Requirements 8.1** (as changed by WP3, Dec 2026)
    *
-   * For any set of dashboard registrations, every tab button SHALL carry
-   * data-tinylytics-event="dashboard.switch" with the dashboard id as value.
+   * For any set of dashboard registrations and any sequence of tab clicks,
+   * dashboard.switch (value: the dashboard id) is sent through the beacon
+   * exactly once per click that changes the selected dashboard, and never
+   * for the initial selection or for a click on the selected tab. The tab
+   * buttons carry no data-tinylytics-event attribute, so the Tinylytics
+   * click listener cannot count a second event, or one for a non-switch.
    */
-  test('every tab button has dashboard.switch event with correct id value', () => {
+  test('dashboard.switch fires once per user switch, never on init or on the selected tab', () => {
+    const scenarioArb = dashboardRegsArb.chain((regs) => fc.tuple(
+      fc.constant(regs),
+      fc.array(fc.integer({ min: 0, max: regs.length - 1 }), { maxLength: 12 })
+    ));
     fc.assert(
-      fc.property(dashboardRegsArb, (regs) => {
+      fc.property(scenarioArb, ([regs, clicks]) => {
         // Build fake dashboard objects with required methods
         var dashboards = regs.map(function (r) {
           return {
@@ -262,16 +273,29 @@ describe('Feature: tinylytics-event-tracking, Property 6: Dashboard switcher but
 
         setupDashboardDOM();
         setupDashboardGlobals(dashboards);
+        var dispatch = jest.fn();
+        window.PaddelbuchTinylyticsBeacon = { dispatch: dispatch };
         loadDashboardSwitcher();
 
         var buttons = document.querySelectorAll('[data-dashboard-id]');
         expect(buttons.length).toBe(dashboards.length);
-
-        for (var i = 0; i < dashboards.length; i++) {
-          var btn = buttons[i];
-          expect(btn.getAttribute('data-tinylytics-event')).toBe('dashboard.switch');
-          expect(btn.getAttribute('data-tinylytics-event-value')).toBe(dashboards[i].id);
+        for (var i = 0; i < buttons.length; i++) {
+          expect(buttons[i].hasAttribute('data-tinylytics-event')).toBe(false);
+          expect(buttons[i].hasAttribute('data-tinylytics-event-value')).toBe(false);
         }
+        expect(dispatch).not.toHaveBeenCalled();
+
+        var expected = [];
+        var current = 0;
+        clicks.forEach(function (idx) {
+          buttons[idx].click();
+          if (idx !== current) {
+            expected.push(['dashboard.switch', dashboards[idx].id]);
+            current = idx;
+          }
+        });
+        expect(dispatch.mock.calls).toEqual(expected);
+        delete window.PaddelbuchTinylyticsBeacon;
       }),
       { numRuns: 100 }
     );

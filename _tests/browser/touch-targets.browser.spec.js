@@ -18,7 +18,10 @@
  * - the search input is 16px on phones and 14.4px otherwise;
  * - on a phone, the popup actions grow up and down inside the popup, which
  *   keeps its size and gets no scrollbar;
- * - the language switcher marks the active language for screen readers.
+ * - the language switcher marks the active language for screen readers;
+ * - the data quality dashboard tabs (N22, 1280x800 and 390x844): drawn boxes
+ *   unchanged, hit areas 4px (half the gap) past every edge, about 42px high,
+ *   and no two overlap, also in the three wrapped rows on a phone.
  *
  * Local only: build with SEARCH_API_ENDPOINT set (any value, for example
  * https://search.paddelbuch.invalid), then `npm run test:browser`.
@@ -195,6 +198,78 @@ for (const vp of VIEWPORTS) {
       await expect(page.locator('.dropdown-item.active[hreflang="de"]')).toHaveAttribute('aria-current', 'true');
       await expect(page.locator('.dropdown-item[hreflang="en"]')).not.toHaveAttribute('aria-current', /.*/);
     });
+  });
+}
+
+// N22 (WP3): the data quality dashboard tabs. Drawn 33.7px high with 8px
+// gaps; the ::after grows 4px (half the gap) on every side. On a phone the
+// German tabs wrap into three rows, so the vertical gaps matter too.
+for (const vp of [{ name: '1280x800', width: 1280, height: 800 }, { name: '390x844', width: 390, height: 844, phone: true }]) {
+  test(`dashboard tabs, ${vp.name}: hit areas grow into half the gap, drawn boxes unchanged, no overlap`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.phone, isMobile: !!vp.phone, reducedMotion: 'reduce'
+    });
+    const page = await context.newPage();
+    await serveSite(context);
+    await page.goto(ORIGIN + '/offene-daten/datenqualitaet/', { waitUntil: 'load' });
+    await page.waitForSelector('.dashboard-switcher-btn');
+    const rects = () => page.$$eval('.dashboard-switcher-btn', bs => bs.map(b => {
+      const r = b.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }));
+    const drawn = await rects();
+    expect(drawn.length).toBe(5);
+
+    // Drawn sizes and positions are what they are with the hit areas removed.
+    await page.addStyleTag({ content: '.dashboard-switcher-btn::after{display:none!important}.dashboard-switcher-btn{position:static!important}' });
+    expect(await rects()).toEqual(drawn);
+    await page.addStyleTag({ content: '.dashboard-switcher-btn::after{display:block!important}.dashboard-switcher-btn{position:relative!important}' });
+    for (const r of drawn) expect(r.h).toBeCloseTo(33.67, 1);
+    if (vp.phone) expect(new Set(drawn.map(r => Math.round(r.y))).size).toBe(3);
+
+    const info = await page.evaluate(() => {
+      const bs = Array.from(document.querySelectorAll('.dashboard-switcher-btn'));
+      const own = (x, y) => { const el = document.elementFromPoint(x, y); return bs.findIndex(b => b === el || b.contains(el)); };
+      const hit = bs.map((b) => {
+        const r = b.getBoundingClientRect();
+        const a = getComputedStyle(b, '::after');
+        // The ::after is placed from the padding box (inside the border).
+        const cs = getComputedStyle(b);
+        const bw = side => parseFloat(cs['border' + side + 'Width']);
+        return {
+          left: r.left + bw('Left') + parseFloat(a.left), right: r.right - bw('Right') - parseFloat(a.right),
+          top: r.top + bw('Top') + parseFloat(a.top), bottom: r.bottom - bw('Bottom') - parseFloat(a.bottom)
+        };
+      });
+      const probes = bs.map((b, i) => {
+        const r = b.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        return {
+          i,
+          near: [own(cx, r.top - 3), own(r.right + 3, cy), own(cx, r.bottom + 3), own(r.left - 3, cy)],
+          far: [own(cx, r.top - 6), own(cx, r.bottom + 6)]
+        };
+      });
+      return { hit, probes };
+    });
+    for (const h of info.hit) {
+      expect(h.bottom - h.top).toBeCloseTo(33.67 + 8, 1); // about 42px: the 8px gap caps it
+    }
+    for (const p of info.probes) {
+      expect(p.near, `tab ${p.i} 3px outside each edge`).toEqual([p.i, p.i, p.i, p.i]);
+      expect(p.far.includes(p.i), `tab ${p.i} 6px outside`).toBe(false);
+    }
+    // No two hit areas overlap (they may touch in the middle of a gap).
+    for (let i = 0; i < info.hit.length; i++) {
+      for (let j = i + 1; j < info.hit.length; j++) {
+        const a = info.hit[i]; const b = info.hit[j];
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        expect(ox > 0.01 && oy > 0.01, `tabs ${i} and ${j} overlap`).toBe(false);
+      }
+    }
+    await context.close();
   });
 }
 

@@ -213,7 +213,7 @@ graph TD
 | `notice-ended.js` | Shows the "ended" box on notice detail pages from the end date and the visitor's date |
 | `dashboard-data.js` | Parses JSON data blocks for data quality and statistics dashboards |
 | `dashboard-map.js` | Creates Leaflet maps with Positron vector tiles for dashboards |
-| `dashboard-switcher.js` | Tab-style switcher for toggling between dashboard views |
+| `dashboard-switcher.js` | ARIA tab list for switching between dashboard views; the selected tab is kept in the URL hash |
 | `coverage-dashboard.js` | Waterway coverage dashboard (covered/uncovered segments) |
 | `freshness-dashboard.js` | Waterway freshness dashboard (median age colour gradient) |
 | `spot-freshness-dashboard.js` | Spot freshness dashboard (per-spot age chart and map markers) |
