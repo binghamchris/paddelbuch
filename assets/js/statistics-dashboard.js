@@ -92,7 +92,9 @@
       with_portage: 'Portage-Route verfügbar',
       without_portage: 'Keine Portage-Route verfügbar',
       unknown_portage: 'Unbekannt',
-      no_entry: 'Ort ohne Zutritt'
+      no_entry: 'Ort ohne Zutritt',
+      entries_note: 'Ein Eintrag ist ein Einstiegsort, ein Hindernis, ein Schutzgebiet, ein Gew\u00e4sser oder ein Gew\u00e4sserereignis; zusammen %{total} Eintr\u00e4ge.',
+      paddle_craft_note: 'Ein Einstiegsort kann f\u00fcr mehrere Paddelboottypen geeignet sein, deshalb \u00fcberschneiden sich die Zahlen.'
     };
 
     var el = document.getElementById('statistics-i18n');
@@ -311,11 +313,14 @@
    * @param {Array} items - Array of { name, count, slug } objects
    * @param {Object} [options] - Optional settings
    * @param {Object} [options.icons] - Map of slug to icon image path
+   * @param {string} [options.note] - A sentence under the figures saying what
+   *   they count; %{total} becomes the sum of the figures (UX finding C32)
    * @returns {string} HTML string for the figures section
    */
   function renderFiguresSection(title, items, options) {
     var opts = options || {};
     var icons = opts.icons || null;
+    var total = 0;
     var html = '<div class="statistics-section">';
     html += '<h3 class="statistics-section-title">' + escapeHtml(title) + '</h3>';
     html += '<div class="statistics-figures-grid">';
@@ -323,8 +328,12 @@
       var modifier = items[i].slug || undefined;
       var iconSrc = (icons && items[i].slug) ? icons[items[i].slug] : undefined;
       html += renderFigure(items[i].count, items[i].name, modifier, iconSrc);
+      total += items[i].count || 0;
     }
     html += '</div>';
+    if (opts.note) {
+      html += '<p class="statistics-section-note">' + escapeHtml(opts.note.replace('%{total}', String(total))) + '</p>';
+    }
     html += '</div>';
     return html;
   }
@@ -424,15 +433,15 @@
 
       // --- Paddle craft types section ---
       var paddleCraftTypes = metrics.paddleCraftTypes || [];
-      html += renderFiguresSection(strings.paddle_craft_title, paddleCraftTypes, { icons: PADDLE_CRAFT_ICONS });
+      html += renderFiguresSection(strings.paddle_craft_title, paddleCraftTypes, { icons: PADDLE_CRAFT_ICONS, note: strings.paddle_craft_note });
 
       // --- Data source types section ---
       var dataSourceTypes = metrics.dataSourceTypes || [];
-      html += renderFiguresSection(strings.data_source_title, dataSourceTypes);
+      html += renderFiguresSection(strings.data_source_title, dataSourceTypes, { note: strings.entries_note });
 
       // --- Data license types section ---
       var dataLicenseTypes = metrics.dataLicenseTypes || [];
-      html += renderFiguresSection(strings.data_license_title, dataLicenseTypes);
+      html += renderFiguresSection(strings.data_license_title, dataLicenseTypes, { note: strings.entries_note });
 
       if (contentEl) {
         contentEl.innerHTML = html;

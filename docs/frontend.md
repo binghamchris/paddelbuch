@@ -141,6 +141,14 @@ Every number a dashboard chart shows is also in text, so no number depends on ho
 - Chart names: every chart canvas has `role="img"` and an `aria-label` with the title, the total and every part, for example "Hindernisse, 74 insgesamt: Unbekannt 52, Portage-Route verfügbar 18, Keine Portage-Route verfügbar 4". The pattern is `dashboards.chart_summary` in `_i18n`, passed in the `#dashboard-chart-i18n` JSON block.
 - Tooltip: 14 px text, square corners, and a white box with a navy border and navy text (`$chart-tooltip-*` in `_paddelbuch_colours.scss`). Against every segment colour the white fill or the navy border reaches at least 4.2:1, so the box no longer merges with the dark first segment (Chart.js's default dark box was 1.45:1 there). The segment colours are unchanged.
 
+#### What the numbers mean
+
+The dashboards say in words what they count (UX findings C32, S-DQ-10 to 13; the copy is in `_i18n` under `dashboards.*` and pinned in `owner-wording.json`):
+
+- Statistics: under the source and licence counters a note defines "Einträge" (spots, obstacles, protected areas, waterways and waterway event notices) with the section's total (`statistics.entries_note`, `%{total}`); under the paddle craft figures a note says one spot can suit several paddle craft types, so the counts overlap (`statistics.paddle_craft_note`). Both render as `p.statistics-section-note`.
+- Freshness: both freshness tabs say that the age of an entry is the time since it was last changed, whatever the change. It is read from Contentful's `sys.updatedAt`, so a bulk wording edit makes every edited entry fresh again; the page says so in plain words and does not show the field name. Spot freshness also says that Orte ohne Zutritt are not on its map, which is why it counts fewer spots than Statistics.
+- Coverage: the description states the rule: a stretch counts as covered when a spot is within 5 km of it, and the bar shows the share of the total length.
+
 ## Keyboard and screen-reader access
 
 Every marker is created with `keyboard: false`, so markers are not tab stops (there are about 600 on the home map), and gets an accessible name from its data, for example "Einstiegsort: Bootsrampe Speck, Nur Einstieg" (`map.marker_*` keys in `_i18n`). There is no marker clustering; each spot stays its own marker.

@@ -157,6 +157,14 @@
 // Legend
 // ---------------------------------------------------------------------------
 
+// A sentence under a figures section saying what it counts (UX finding C32):
+// what the entries are, and the overlapping paddle craft counts.
+.statistics-section-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: $text-muted;
+}
+
 .statistics-legend {
   display: flex;
   flex-wrap: wrap;

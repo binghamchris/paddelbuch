@@ -196,7 +196,7 @@
   function getStrings() {
     var defaults = {
       name: 'Einstiegsort-Aktualität',
-      description: 'Wann jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, zuletzt aktualisiert wurde.',
+      description: 'Wann jeder Einstiegsort, der Paddlern zur Verf\u00fcgung steht, zuletzt bearbeitet wurde. Das Alter ist die Zeit seit der letzten \u00c4nderung des Eintrags, egal welcher Art. Orte ohne Zutritt sind nicht auf dieser Karte, deshalb z\u00e4hlt sie weniger Einstiegsorte als die Statistiken.',
       fresh: 'Aktuell (\u2264 2 Jahre)',
       aging: 'Mittel (2\u20135 Jahre)',
       stale: 'Veraltet (> 5 Jahre)',

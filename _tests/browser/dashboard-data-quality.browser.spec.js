@@ -5,6 +5,9 @@
  * chart canvas is role="img" named with every legend entry's text, the map
  * tabs' shares add up to 100, and the longer legends fit a phone screen.
  *
+ * WP6 (C32, S-DQ-10 to 13): the notes and descriptions render in both
+ * locales, with no code-styled field name.
+ *
  * WP5 (N10, N24): the statistics block carries no map data and the page's
  * data still loads on every tab; until the switcher runs the map box is
  * hidden and an invisible placeholder holds the tab row's exact space, so
@@ -120,6 +123,24 @@ for (const L of LOCALES) {
         }
       }
       expect(csp).toEqual([]);
+    });
+
+    test('WP6: the Statistics notes and the plain descriptions render', async ({ page }) => {
+      await open(page, URL_);
+      const notes = await page.locator('.statistics-section-note').allTextContents();
+      expect(notes.length).toBe(3);
+      expect(notes[0]).toMatch(L.locale === 'de' ? /überschneiden/ : /overlap/);
+      expect(notes[1]).toMatch(L.locale === 'de' ? /zusammen \d+ Einträge\.$/ : /; \d+ entries in all\.$/);
+      expect(notes[2]).toBe(notes[1]);
+      const want = L.locale === 'de'
+        ? [null, /Orte ohne Zutritt sind nicht auf dieser Karte/, /Das Alter ist die Zeit seit der letzten Änderung/, /höchstens 5 km/, null]
+        : [null, /No Entry Spots are not on this map/, /Age is the time since an entry was last changed/, /within 5 km of it/, null];
+      for (let i = 0; i < 5; i++) {
+        if (i > 0) await selectTab(page, i);
+        const d = page.locator('#dashboard-description');
+        await expect(d.locator('code')).toHaveCount(0);
+        if (want[i]) await expect(d).toHaveText(want[i]);
+      }
     });
 
     test('WP5: no map data in the statistics block; the data of every tab still loads', async ({ page }) => {

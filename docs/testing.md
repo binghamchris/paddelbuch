@@ -275,6 +275,7 @@ _tests/
 │   ├── dashboard-data.test.js              ← Dashboard data parsing unit tests
 │   ├── dashboard-first-paint.test.js       ← First paint: placeholder tab row replaced, map box hidden on Statistics and shown for a map tab or map hash
 │   ├── dashboard-freshness.test.js         ← Freshness dashboard unit tests
+│   ├── dashboard-wording.test.js           ← Dashboard wording (de, en): no field names or HTML, what age and coverage mean, the no-entry note, sentence case, the Statistics notes
 │   ├── dashboard-map.test.js               ← Dashboard map unit tests
 │   ├── dashboard-markers-a11y.test.js      ← Dashboard markers: not tab stops, named, listed; single-link popups, h2 titles
 │   ├── dashboard-switcher.test.js          ← Dashboard switcher unit tests

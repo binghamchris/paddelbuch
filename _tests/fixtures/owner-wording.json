@@ -56,8 +56,12 @@
     "en": "%{title}, %{total} in total: %{parts}"
   },
   "dashboards.coverage.description": {
-    "de": "Welcher Anteil der Länge jedes Flusses bzw. des Ufers jedes Sees durch Einstiegsorte abgedeckt ist.",
-    "en": "How much of each river's length, or each lake's shoreline, is covered by spots."
+    "de": "Welcher Anteil der Länge jedes Flusses bzw. des Ufers jedes Sees durch Einstiegsorte abgedeckt ist. Ein Abschnitt gilt als abgedeckt, wenn ein Einstiegsort höchstens 5 km entfernt ist; der Balken zeigt den Anteil an der Gesamtlänge.",
+    "en": "How much of each river's length, or each lake's shoreline, is covered by spots. A stretch counts as covered when a spot is within 5 km of it; the bar shows the share of the total length."
+  },
+  "dashboards.coverage.not_covered": {
+    "de": "Nicht abgedeckt",
+    "en": "Not covered"
   },
   "dashboards.description": {
     "de": "Diese Visualisierungen zeigen wichtige Informationen über die aktuelle Gesamtqualität der Inhalte der Paddel-Buch-Datenbank.",
@@ -68,16 +72,36 @@
     "en": "Ageing (2–5 years)"
   },
   "dashboards.freshness.description": {
-    "de": "Wie aktuell die Einstiegsorte für jedes Gewässer sind. Berechnet als Median des Feldes <code>updatedAt</code> der Einstiegsorte.",
-    "en": "How recently spots for each waterway were updated. Calculated as the median of the spots' <code>updatedAt</code> values."
+    "de": "Wie aktuell die Einstiegsorte für jedes Gewässer sind: der Median des Alters seiner Einstiegsorte. Das Alter ist die Zeit seit der letzten Änderung eines Eintrags, egal welcher Art.",
+    "en": "How up to date the spots on each waterway are: the median age of its spots. Age is the time since an entry was last changed, whatever the change."
+  },
+  "dashboards.freshness.legend_title": {
+    "de": "Median-Alter der Einträge",
+    "en": "Median age of entries"
+  },
+  "dashboards.freshness.no_data": {
+    "de": "Keine Einstiegsorte",
+    "en": "No spots"
+  },
+  "dashboards.freshness.popup_median_age": {
+    "de": "Median-Alter",
+    "en": "Median age"
+  },
+  "dashboards.obstacle_portage.with_portage": {
+    "de": "Portage-Route verfügbar",
+    "en": "Portage route available"
+  },
+  "dashboards.obstacle_portage.without_portage": {
+    "de": "Keine Portage-Route verfügbar",
+    "en": "No portage route available"
   },
   "dashboards.spot_freshness.aging": {
     "de": "Mittel (2–5 Jahre)",
     "en": "Ageing (2–5 years)"
   },
   "dashboards.spot_freshness.description": {
-    "de": "Wann jeder einzelne Einstiegsort, der Paddlern zur Verfügung steht, zuletzt aktualisiert wurde.",
-    "en": "How recently each individual spot which is available for paddlers to use was updated."
+    "de": "Wann jeder Einstiegsort, der Paddlern zur Verfügung steht, zuletzt bearbeitet wurde. Das Alter ist die Zeit seit der letzten Änderung des Eintrags, egal welcher Art. Orte ohne Zutritt sind nicht auf dieser Karte, deshalb zählt sie weniger Einstiegsorte als die Statistiken.",
+    "en": "When each spot that is available for paddlers was last edited. Age is the time since the entry was last changed, whatever the change. No Entry Spots are not on this map, so it counts fewer spots than Statistics."
   },
   "dashboards.statistics.data_license_title": {
     "en": "Entries by Data Licence",
@@ -87,13 +111,29 @@
     "de": "Übersicht über den Inhalt der Paddel-Buch-Datenbank.",
     "en": "Overview of the contents of the Paddel Buch database."
   },
+  "dashboards.statistics.entries_note": {
+    "de": "Ein Eintrag ist ein Einstiegsort, ein Hindernis, ein Schutzgebiet, ein Gewässer oder ein Gewässerereignis; zusammen %{total} Einträge.",
+    "en": "An entry is a spot, an obstacle, a protected area, a waterway or a waterway event notice; %{total} entries in all."
+  },
   "dashboards.statistics.no_entry": {
     "de": "Ort ohne Zutritt",
     "en": "No Entry"
   },
+  "dashboards.statistics.paddle_craft_note": {
+    "de": "Ein Einstiegsort kann für mehrere Paddelboottypen geeignet sein, deshalb überschneiden sich die Zahlen.",
+    "en": "A spot can suit more than one paddle craft type, so the counts overlap."
+  },
   "dashboards.statistics.paddle_craft_title": {
     "de": "Verfügbare Einstiegsorte nach Paddelboottyp",
     "en": "Available Spots by Paddle Craft Type"
+  },
+  "dashboards.statistics.with_portage": {
+    "de": "Portage-Route verfügbar",
+    "en": "Portage route available"
+  },
+  "dashboards.statistics.without_portage": {
+    "de": "Keine Portage-Route verfügbar",
+    "en": "No portage route available"
   },
   "dashboards.tabs_label": {
     "de": "Dashboards",
