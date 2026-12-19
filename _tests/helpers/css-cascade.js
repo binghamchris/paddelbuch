@@ -134,6 +134,8 @@ function featureMatches(feature, env) {
     case 'max-height': return env.height <= px(rawValue);
     case 'prefers-reduced-motion':
       return (env.reducedMotion ? 'reduce' : 'no-preference') === rawValue;
+    case 'forced-colors':
+      return (env.forcedColors ? 'active' : 'none') === rawValue;
     default:
       throw new Error(`css-cascade: unsupported media feature "${feature}"`);
   }
@@ -141,7 +143,7 @@ function featureMatches(feature, env) {
 
 /**
  * Evaluates one @media prelude (with or without the "@media" keyword) for
- * env = { width, height, reducedMotion }. The media type is "screen".
+ * env = { width, height, reducedMotion, forcedColors }. The media type is "screen".
  */
 function mediaMatches(query, env) {
   const q = query.replace(/^@media\s*/i, '').trim();

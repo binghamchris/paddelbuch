@@ -67,7 +67,9 @@ const boxes = (page, sel) => page.$$eval(sel, els => els.map(e => {
   const r = e.getBoundingClientRect();
   return { text: e.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height };
 }));
-const panelTop = page => page.evaluate(() => document.getElementById('dashboard-panel').getBoundingClientRect().top);
+// The panel's left edge, top and width (beside the side list its left edge
+// and width depend on the layout grid as much as its top does).
+const panelBox = page => page.evaluate(() => { const r = document.getElementById('dashboard-panel').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; });
 
 async function expectNoJump(page, context, url) {
   const g = await holdSwitcher(context);
@@ -77,7 +79,7 @@ async function expectNoJump(page, context, url) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('#dashboard-map')).toBeHidden();
   const before = await boxes(page, '.dashboard-switcher-placeholder > .dashboard-switcher-btn');
-  const topBefore = await panelTop(page);
+  const panelBefore = await panelBox(page);
   expect(before.length).toBe(5);
   g.open();
   await page.waitForSelector('[role="tab"]');
@@ -86,7 +88,8 @@ async function expectNoJump(page, context, url) {
   after.forEach((b, i) => {
     for (const k of ['x', 'y', 'w', 'h']) expect(Math.abs(b[k] - before[i][k]), `${b.text} ${k}`).toBeLessThan(0.5);
   });
-  expect(Math.abs((await panelTop(page)) - topBefore)).toBeLessThan(0.5);
+  const panelAfter = await panelBox(page);
+  for (const k of ['x', 'y', 'w']) expect(Math.abs(panelAfter[k] - panelBefore[k]), `panel ${k}`).toBeLessThan(0.5);
   await expect(page.locator('#dashboard-map')).toBeHidden();
 }
 
@@ -378,7 +381,7 @@ test.describe('data quality dashboards on a phone (de)', () => {
     expect((await firstView(page)).zoom).toBe(9);
   });
 
-  test('WP5: until the tabs are built, the map box is hidden and the three tab rows are held', async ({ page, context }) => {
+  test('WP5: until the tabs are built, the map box is hidden and the five stacked tab rows are held', async ({ page, context }) => {
     await expectNoJump(page, context, '/offene-daten/datenqualitaet/');
   });
 
@@ -397,3 +400,16 @@ test.describe('data quality dashboards on a phone (de)', () => {
     }
   });
 });
+
+// The side list (design option G) beside the panel at 1024 and stacked above
+// it at 768: the placeholder rows hold the same boxes as the real tabs there
+// too (the 1440 and 390 cases run above).
+for (const vp of [{ width: 1024, height: 768 }, { width: 768, height: 1024 }]) {
+  test.describe(`data quality dashboards at ${vp.width}px (de)`, () => {
+    test.use({ viewport: vp });
+    test.beforeEach(async ({ context }) => { await serveSiteWithCsp(context); });
+    test('WP5: until the tabs are built, the map box is hidden and the tab list space is held', async ({ page, context }) => {
+      await expectNoJump(page, context, '/offene-daten/datenqualitaet/');
+    });
+  });
+}

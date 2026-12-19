@@ -15,7 +15,14 @@
  *   hash on load, hashchange, arrow keys or the selected tab;
  * - no cookies, localStorage or sessionStorage;
  * - without JavaScript the page shows what it showed before (no tabs);
- * - axe-core: no serious or critical violation on Statistics and on a map tab.
+ * - axe-core: no serious or critical violation on Statistics and on a map tab;
+ * - the side list (design option G, A11y F2) at 1440 (de, en), 1024, 768,
+ *   390 and 320: beside the panel from 992px, above it below; row sizes;
+ *   the selected-state cues as computed (6px navy left border, bold,
+ *   chevron) on two tabs, also in forced colours; hover text contrast;
+ *   Up/Down keys; nothing moves on a switch; the map fills the panel width,
+ *   Leaflet's size matches its box and the first view shows Switzerland;
+ *   the focus ring is not clipped; text spacing and 320px reflow.
  *
  * Local only: build with SEARCH_API_ENDPOINT set (any value, for example
  * https://search.paddelbuch.invalid), then `npm run test:browser`.
@@ -125,6 +132,15 @@ for (const L of LOCALES) {
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
+      expect(await activeId(page)).toBe('dashboard-tab-coverage');
+      // The list is vertical: Up and Down do what Left and Right do.
+      await expect(page.locator('[role="tablist"]')).toHaveAttribute('aria-orientation', 'vertical');
+      await page.keyboard.press('ArrowDown');
+      expect(await activeId(page)).toBe('dashboard-tab-obstacle-portage');
+      await page.keyboard.press('ArrowDown');
+      expect(await activeId(page)).toBe('dashboard-tab-statistics');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowUp');
       expect(await activeId(page)).toBe('dashboard-tab-coverage');
       expect(await selected(page)).toEqual(['statistics']);
       expect(await events(page)).toEqual([]);
@@ -252,3 +268,228 @@ for (const L of LOCALES) {
     await context.close();
   });
 }
+
+// ---------------------------------------------------------------------------
+// The side list (design option G, A11y finding F2).
+
+const NAVY = 'rgb(27, 30, 67)';
+const VIEWS = [
+  { name: '1440 de', width: 1440, height: 900, url: '/offene-daten/datenqualitaet/', side: true, rowH: 52 },
+  { name: '1440 en', width: 1440, height: 900, url: '/en/offene-daten/datenqualitaet/', side: true, rowH: 52 },
+  { name: '1024 de', width: 1024, height: 768, url: '/offene-daten/datenqualitaet/', side: true, rowH: 52 },
+  { name: '768 de', width: 768, height: 1024, url: '/offene-daten/datenqualitaet/', side: false, rowH: 48 },
+  { name: '390 de', width: 390, height: 844, url: '/offene-daten/datenqualitaet/', side: false, rowH: 48, phone: true }
+];
+
+// Per tab: box, border-left, weight, chevron visibility, text and background
+// colours (background composited over the white page).
+const tabStates = page => page.$$eval('[role="tab"]', ts => ts.map((t) => {
+  const r = t.getBoundingClientRect();
+  const cs = getComputedStyle(t);
+  const ch = t.querySelector('svg.dashboard-switcher-chevron');
+  return {
+    id: t.dataset.dashboardId, sel: t.getAttribute('aria-selected') === 'true',
+    x: r.x, y: r.y, w: r.width, h: r.height,
+    bw: cs.borderLeftWidth, bs: cs.borderLeftStyle, bc: cs.borderLeftColor,
+    weight: cs.fontWeight, chevron: ch ? getComputedStyle(ch).visibility : null,
+    color: cs.color, bg: cs.backgroundColor, deco: cs.textDecorationLine
+  };
+}));
+const boxOf = (page, sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; });
+
+function rgb(c) {
+  const m = /rgba?\(([^)]+)\)/.exec(c);
+  const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+  return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 };
+}
+function over(c, base) {
+  return { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a), a: 1 };
+}
+function contrast(a, b) {
+  const L = (c) => {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  };
+  const [x, y] = [L(a), L(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+
+function expectSelectedCues(states, id) {
+  for (const t of states) {
+    if (t.id === id) {
+      expect(t.sel, t.id).toBe(true);
+      expect([t.bw, t.bs, t.bc], `${t.id} bar`).toEqual(['6px', 'solid', NAVY]);
+      expect(t.weight).toBe('700');
+      expect(t.chevron).toBe('visible');
+      const bg = over(rgb(t.bg), WHITE);
+      expect(contrast(rgb(t.color), bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(rgb(t.bc), bg), 'bar vs tint').toBeGreaterThanOrEqual(3);
+      expect(contrast(rgb(t.bc), WHITE), 'bar vs page').toBeGreaterThanOrEqual(3);
+    } else {
+      expect(t.sel, t.id).toBe(false);
+      expect(t.bw, `${t.id} has no bar`).toBe('0px');
+      expect(t.weight).toBe('400');
+      expect(t.chevron).toBe('hidden');
+      expect(contrast(rgb(t.color), over(rgb(t.bg), WHITE))).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+}
+
+for (const V of VIEWS) {
+  test.describe(`side list (option G), ${V.name}`, () => {
+    test.use({ viewport: { width: V.width, height: V.height }, isMobile: !!V.phone, hasTouch: !!V.phone });
+    test.beforeEach(async ({ context }) => { await serveSite(context); });
+
+    test('layout, row sizes, selected-state cues on two tabs, nothing moves, map fills the panel', async ({ page }) => {
+      await open(page, V.url);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('[role="tablist"]')).toHaveAttribute('aria-orientation', 'vertical');
+      const list = await boxOf(page, '[role="tablist"]');
+      const panel = await boxOf(page, '#dashboard-panel');
+      if (V.side) {
+        expect(list.w).toBeCloseTo(272, 1);
+        expect(panel.x - list.right, 'gap list to panel').toBeCloseTo(32, 1);
+        expect(panel.y).toBeCloseTo(list.y, 1);
+      } else {
+        expect(list.x).toBeCloseTo(panel.x, 1);
+        expect(list.w).toBeCloseTo(panel.w, 1);
+        expect(panel.y).toBeGreaterThanOrEqual(list.bottom);
+      }
+      const first = await tabStates(page);
+      first.forEach((t) => {
+        expect(t.h, `${t.id} height`).toBeCloseTo(V.rowH, 1);
+        expect(t.w, `${t.id} width`).toBeCloseTo(list.w, 1);
+        expect(t.x).toBeCloseTo(list.x, 1);
+      });
+      expectSelectedCues(first, 'statistics');
+
+      // A map tab: the cues move, nothing else does.
+      await page.locator('#dashboard-tab-coverage').click();
+      await expect(page.locator('#dashboard-map')).toBeVisible();
+      await page.mouse.move(0, 0);
+      const second = await tabStates(page);
+      expectSelectedCues(second, 'coverage');
+      second.forEach((t, i) => {
+        for (const k of ['x', 'y', 'w', 'h']) expect(Math.abs(t[k] - first[i][k]), `${t.id} ${k}`).toBeLessThan(0.5);
+      });
+      expect(Math.abs((await boxOf(page, '#dashboard-panel')).y - panel.y)).toBeLessThan(0.5);
+
+      // The map is as wide as the panel; Leaflet measured the same box; the
+      // first view shows all of Switzerland.
+      const mapBox = await boxOf(page, '#dashboard-map');
+      expect(mapBox.w).toBeCloseTo(panel.w, 1);
+      expect(mapBox.x).toBeCloseTo(panel.x, 1);
+      const view = await page.evaluate(() => {
+        const m = window.PaddelbuchDashboardMap.getMap();
+        return { size: m.getSize(), ch: m.getBounds().contains([[45.818, 5.956], [47.808, 10.492]]), zoom: m.getZoom() };
+      });
+      expect(view.size.x).toBe(Math.round(mapBox.w));
+      expect(view.ch).toBe(true);
+
+      // Other map tabs keep the same map width, height and left edge (its top
+      // follows each tab's description and legend, as before).
+      for (const id of ['freshness', 'obstacle-portage', 'spot-freshness']) {
+        await page.locator('#dashboard-tab-' + id).click();
+        const b = await boxOf(page, '#dashboard-map');
+        for (const k of ['x', 'w', 'h']) expect(Math.abs(b[k] - mapBox[k]), `${id} map ${k}`).toBeLessThan(0.5);
+        expect((await page.evaluate(() => window.PaddelbuchDashboardMap.getMap().getSize().x))).toBe(view.size.x);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    });
+
+    test('hover keeps text contrast at 4.5:1 or more (underline, no lighter fill)', async ({ page }) => {
+      test.skip(!!V.phone, 'no hover on a touch screen');
+      await open(page, V.url);
+      await page.locator('#dashboard-tab-freshness').hover();
+      const t = (await tabStates(page)).find(x => x.id === 'freshness');
+      expect(t.deco).toBe('underline');
+      expect(contrast(rgb(t.color), over(rgb(t.bg), WHITE))).toBeGreaterThanOrEqual(4.5);
+      // The selected row under the pointer too.
+      await page.locator('#dashboard-tab-statistics').hover();
+      const s = (await tabStates(page)).find(x => x.id === 'statistics');
+      expect(contrast(rgb(s.color), over(rgb(s.bg), WHITE))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('forced colours: the selected row keeps its bar (Highlight), bold text and chevron', async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      await open(page, V.url + '#gewaesseraktualitaet');
+      const states = await tabStates(page);
+      const sel = states.find(t => t.sel);
+      expect(sel.id).toBe('freshness');
+      expect([sel.bw, sel.bs]).toEqual(['6px', 'solid']);
+      expect(sel.weight).toBe('700');
+      expect(sel.chevron).toBe('visible');
+      const others = states.filter(t => !t.sel);
+      others.forEach((t) => {
+        expect(t.bw).toBe('0px');
+        expect(t.weight).toBe('400');
+        expect(t.chevron).toBe('hidden');
+      });
+      // The system Highlight colour, not the text colour of the other rows.
+      const hl = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'Highlight'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+      expect(sel.bc).toBe(hl);
+      expect(sel.bc).not.toBe(others[0].color);
+    });
+
+    test('the focus ring is drawn inside every row and nothing clips it', async ({ page }) => {
+      await open(page, V.url);
+      await page.locator('h1').evaluate(h => { h.tabIndex = -1; h.focus(); });
+      await page.keyboard.press('Tab');
+      for (let i = 0; i < 5; i++) {
+        const ring = await page.evaluate(() => {
+          const el = document.activeElement;
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          // Every ancestor that could clip (overflow other than visible) holds the whole row.
+          let clipped = false;
+          for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+            const s = getComputedStyle(a);
+            if (s.overflowX !== 'visible' || s.overflowY !== 'visible') {
+              const b = a.getBoundingClientRect();
+              if (r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5) clipped = true;
+            }
+          }
+          return { id: el.id, style: cs.outlineStyle, width: cs.outlineWidth, offset: cs.outlineOffset, shadow: cs.boxShadow, clipped, inView: r.left >= 0 && r.right <= document.documentElement.clientWidth };
+        });
+        expect(ring.id).toMatch(/^dashboard-tab-/);
+        expect([ring.style, ring.width, ring.offset]).toEqual(['solid', '2px', '-2px']);
+        expect(ring.shadow).toMatch(/inset/);
+        expect(ring.clipped, ring.id).toBe(false);
+        expect(ring.inView).toBe(true);
+        await page.keyboard.press('ArrowDown');
+      }
+    });
+
+    test('text spacing (WCAG 1.4.12): labels fit and selecting moves nothing', async ({ page }) => {
+      await open(page, V.url);
+      await page.addStyleTag({ content: '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}' });
+      await page.evaluate(() => document.fonts.ready);
+      const before = await tabStates(page);
+      const fits = await page.$$eval('[role="tab"]', ts => ts.map(t => t.scrollWidth <= t.clientWidth + 0.5));
+      expect(fits).toEqual([true, true, true, true, true]);
+      await page.locator('#dashboard-tab-obstacle-portage').click();
+      const after = await tabStates(page);
+      after.forEach((t, i) => {
+        expect(t.h).toBeGreaterThanOrEqual(V.rowH - 0.5);
+        for (const k of ['y', 'h']) expect(Math.abs(t[k] - before[i][k]), `${t.id} ${k}`).toBeLessThan(0.5);
+      });
+    });
+  });
+}
+
+test('320px reflow: the tab list and the panel fit the width (the header overflow is F3, separate)', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+  await serveSite(context);
+  const page = await context.newPage();
+  await open(page, '/offene-daten/datenqualitaet/');
+  const fit = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    return ['[role="tablist"]', '#dashboard-panel', '#dashboard-tab-obstacle-portage'].map((s) => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      return r.left >= 0 && r.right <= vw;
+    });
+  });
+  expect(fit).toEqual([true, true, true]);
+  await context.close();
+});

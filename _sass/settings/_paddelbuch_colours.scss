@@ -66,6 +66,14 @@ $dashboard-line-halo: #ffffff; // white
 // amber fill (UX finding S-DQ-17; the white outline was 1.11:1).
 $dashboard-marker-outline: #1b1e43; // = $swisscanoe-blue
 
+// Data quality dashboard tab list (_dashboard-switcher.scss, A11y finding F2).
+// Tint of the selected row and of the row separators: #ebecf0 over white
+// (1.18:1, a supporting cue only). Navy text and the 6 px navy bar of the
+// selected row are 13.54:1 on it; the bar is 15.99:1 against the white page.
+$dashboard-tab-tint: $secondary-blue-20;
+// The selected row's left bar and the tab text.
+$dashboard-tab-bar: $swisscanoe-blue;
+
 // Statistics Dashboard - Obstacle Colours (matches coverage dashboard: green-1 / danger-red)
 $obstacle-with-portage: #07753f; // = $green-1
 $obstacle-without-portage: #c40200; // = $danger-red

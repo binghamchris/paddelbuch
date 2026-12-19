@@ -50,7 +50,12 @@ const VIEWPORTS = [
   { name: '1280x657', width: 1280, height: 657 },
   { name: '768x1024', width: 768, height: 1024 },
   { name: '390x844', width: 390, height: 844, mobile: true },
-  { name: '200% zoom (720x450 @2x)', width: 720, height: 450, scale: 2 }
+  { name: '200% zoom (720x450 @2x)', width: 720, height: 450, scale: 2 },
+  // The dashboard map beside the side list of tabs (design option G) is at
+  // its narrowest (624px) from 992 to 1199px: the keyboard hint (544px), the
+  // items list and popups must still fit it. Other maps are full width there.
+  { name: '1024x768', width: 1024, height: 768, dashboardOnly: true },
+  { name: '992x700', width: 992, height: 700, dashboardOnly: true }
 ];
 const MAPS = [
   { name: 'home', url: '/', sel: '#map', search: true },
@@ -380,6 +385,7 @@ for (const vp of VIEWPORTS) {
   for (const map of MAPS) {
     test(`map overlay layout: ${map.name}, ${vp.name}`, async ({ browser }) => {
       test.skip(map.search && !HAS_SEARCH, 'site built without SEARCH_API_ENDPOINT: no search box');
+      test.skip(!!vp.dashboardOnly && !map.dashboard, 'only the dashboard map changes width at this size');
       test.setTimeout(120000);
       const context = await browser.newContext({
         viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.scale || 1,

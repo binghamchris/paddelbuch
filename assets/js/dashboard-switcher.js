@@ -17,8 +17,14 @@
  *     arrow keys move focus inside the tab list, the Tab stop moves with it
  *     (so Tab from there goes on to the panel); when focus leaves the tab
  *     list, the stop goes back to the selected tab.
- *   - Manual activation: Left/Right (wrapping), Home and End move focus
- *     between the tabs; Enter, Space or a click selects the focused tab.
+ *   - The tab list is vertical at every width (design option G: a side
+ *     list beside the panel, stacked above it on narrow screens), so it has
+ *     aria-orientation="vertical", and Up/Down move focus. Left/Right do the
+ *     same (as before the list was vertical; harmless, nothing else on the
+ *     tab list uses them).
+ *   - Manual activation: Up/Down and Left/Right (wrapping), Home and End
+ *     move focus between the tabs; Enter, Space or a click selects the
+ *     focused tab.
  *     A map tab draws hundreds of layers (about 70 to 140 ms per tab on a
  *     fast laptop), so selecting on every arrow press would redraw the map
  *     and fire an analytics event for each tab passed on the way.
@@ -50,8 +56,15 @@
  * hashchange sends nothing.
  *
  * First paint: the page renders the map box hidden and an invisible
- * placeholder copy of the tab row (.dashboard-switcher-placeholder), which
- * buildTabs() replaces (UX finding N10).
+ * placeholder copy of the tab list (.dashboard-switcher-placeholder, the
+ * same markup as tabMarkup() below), which buildTabs() replaces (UX finding
+ * N10).
+ *
+ * Each tab holds its name twice for the look only: the visible text, and a
+ * hidden bold copy (the label's data-label, drawn by CSS with an empty
+ * alternative text) that reserves the bold size, plus a chevron SVG
+ * (aria-hidden) shown on the selected tab. The tab's text content and
+ * accessible name are the name once.
  *
  * Container visibility logic:
  *   - usesMap true:  show #dashboard-map, hide #dashboard-content
@@ -66,6 +79,7 @@
   'use strict';
 
   var TAB_ID_PREFIX = 'dashboard-tab-';
+  var SVG_NS = 'http://www.w3.org/2000/svg';
   var SWITCH_EVENT = 'dashboard.switch';
 
   var registry = global.PaddelbuchDashboardRegistry || [];
@@ -290,8 +304,8 @@
   }
 
   /**
-   * Arrow keys, Home and End move focus between the tabs (manual
-   * activation: they do not select).
+   * Arrow keys (Down/Right next, Up/Left previous, wrapping), Home and End
+   * move focus between the tabs (manual activation: they do not select).
    *
    * @param {KeyboardEvent} event
    */
@@ -307,7 +321,9 @@
     var count = buttons.length;
     var next;
     switch (event.key) {
+      case 'ArrowDown':
       case 'ArrowRight': next = (index + 1) % count; break;
+      case 'ArrowUp':
       case 'ArrowLeft': next = (index - 1 + count) % count; break;
       case 'Home': next = 0; break;
       case 'End': next = count - 1; break;
@@ -365,6 +381,37 @@
   }
 
   /**
+   * Fills a tab with its label and chevron: the markup the page's
+   * placeholder rows repeat (offene-daten/datenqualitaet.html).
+   *
+   * @param {HTMLElement} btn
+   * @param {string} name
+   */
+  function tabMarkup(btn, name) {
+    var label = document.createElement('span');
+    label.className = 'dashboard-switcher-label';
+    label.setAttribute('data-label', name);
+    var text = document.createElement('span');
+    text.textContent = name;
+    label.appendChild(text);
+    btn.appendChild(label);
+
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'dashboard-switcher-chevron');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var chevron = document.createElementNS(SVG_NS, 'path');
+    chevron.setAttribute('fill', 'none');
+    chevron.setAttribute('stroke', 'currentColor');
+    chevron.setAttribute('stroke-width', '2.4');
+    chevron.setAttribute('stroke-linecap', 'square');
+    chevron.setAttribute('d', 'M5 2l6 6-6 6');
+    svg.appendChild(chevron);
+    btn.appendChild(svg);
+  }
+
+  /**
    * Builds the tab list from the registry and inserts it into
    * #dashboard-switcher; makes #dashboard-panel its tab panel.
    */
@@ -382,6 +429,7 @@
     var wrapper = document.createElement('div');
     wrapper.className = 'dashboard-switcher-buttons';
     wrapper.setAttribute('role', 'tablist');
+    wrapper.setAttribute('aria-orientation', 'vertical');
     var label = switcherEl.getAttribute('data-tabs-label');
     if (label) {
       wrapper.setAttribute('aria-label', label);
@@ -401,9 +449,9 @@
         btn.setAttribute('aria-controls', panelEl.id);
       }
       btn.setAttribute('data-dashboard-id', dashboard.id);
-      btn.textContent = typeof dashboard.getName === 'function'
+      tabMarkup(btn, typeof dashboard.getName === 'function'
         ? dashboard.getName()
-        : dashboard.id;
+        : dashboard.id);
 
       // Closure to capture the dashboard id
       (function(id) {

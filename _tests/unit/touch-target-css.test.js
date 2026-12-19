@@ -20,8 +20,8 @@
  *   4px margin + 9px padding (same total) and the popup actions get a
  *   9px-up-and-down ::after inside that padding;
  * - phones: the search input text is 16px (no iOS focus zoom);
- * - data quality dashboard tabs (N22): a ::after that grows into half of the
- *   gap on every side, so neighbouring areas never overlap.
+ * - data quality dashboard tabs (N22, option G): full-width rows of at least
+ *   48px (52px beside the panel), no hit-area ::after.
  */
 
 const fs = require('fs');
@@ -204,51 +204,32 @@ describe('search input text size', () => {
   });
 });
 
-// N22 (WP3): the data quality dashboard tabs. The ::after grows into half of
-// the flex gap on every side, so neighbouring areas meet in the middle of the
-// gap and never overlap, also when the tabs wrap into rows on a phone. The
-// browser spec (touch-targets.browser.spec.js) measures the real boxes.
-describe('dashboard tabs (hit area: half the gap on every side)', () => {
+// N22, now design option G (A11y F2): the data quality dashboard tabs are
+// rows of a vertical list, at least 48px high (52px beside the panel) and
+// full width, with no gap between them. Every row is its own hit area, so the
+// ::after that once grew the hit areas into the gaps is gone. The browser spec
+// (touch-targets.browser.spec.js) measures the real boxes.
+describe('dashboard tabs (rows of at least 48px, no hit-area ::after)', () => {
   beforeEach(() => html(`
-    <div class="dashboard-switcher-buttons" role="tablist">
-      <button class="dashboard-switcher-btn active" role="tab" type="button">a</button>
-      <button class="dashboard-switcher-btn" role="tab" type="button">b</button>
+    <div class="dashboard-switcher-buttons" role="tablist" aria-orientation="vertical">
+      <button class="dashboard-switcher-btn active" role="tab" aria-selected="true" type="button">a</button>
+      <button class="dashboard-switcher-btn" role="tab" aria-selected="false" type="button">b</button>
     </div>`));
-  const list = () => document.querySelector('.dashboard-switcher-buttons');
   const btns = () => Array.from(document.querySelectorAll('.dashboard-switcher-btn'));
-  const em = (v) => parseFloat(v);
 
-  test('each tab is the containing block of a transparent, empty ::after', () => {
-    [WIDE, PHONE].forEach((env) => btns().forEach((b) => {
-      expect(own(b, 'position', env)).toBe('relative');
-      expect(after(b, 'position', env)).toBe('absolute');
-      expect(after(b, 'content', env)).toMatch(/^(""|'')$/);
-      expect(after(b, 'background', env)).toBeUndefined();
-      expect(after(b, 'background-color', env)).toBeUndefined();
-    }));
+  test('rows are 48px high when stacked and 52px beside the panel', () => {
+    const NARROW = { width: 991, height: 800, reducedMotion: false };
+    const SIDE = { width: 992, height: 800, reducedMotion: false };
+    btns().forEach((b) => {
+      [PHONE, TABLET, NARROW].forEach(env => expect(own(b, 'min-height', env)).toBe('48px'));
+      [SIDE, WIDE].forEach(env => expect(own(b, 'min-height', env)).toBe('52px'));
+    });
   });
 
-  test('the area grows by half the gap past the drawn (border) edge, not more, on every side', () => {
-    const gap = em(own(list(), 'gap', WIDE));            // 0.5em of the tab list
-    const scale = em(own(btns()[0], 'font-size', WIDE)); // 0.9em of the tab list
-    expect(gap).toBe(0.5);
-    expect(scale).toBe(0.9);
-    [WIDE, PHONE].forEach((env) => btns().forEach((b) => {
-      ['top', 'right', 'bottom', 'left'].forEach((side) => {
-        // The ::after is placed from the padding edge, so the 1px border is added.
-        const m = /^calc\((-[\d.]+)em - 1px\)$/.exec(after(b, side, env));
-        expect(m).not.toBeNull();
-        // In tab list em: the button's em times its font scale.
-        expect(-parseFloat(m[1]) * scale).toBeCloseTo(gap / 2, 6);
-      });
+  test('no ::after grows the hit area any more', () => {
+    [WIDE, PHONE].forEach(env => btns().forEach((b) => {
+      expect(after(b, 'content', env)).toBeUndefined();
+      expect(after(b, 'position', env)).toBeUndefined();
     }));
-  });
-
-  test('the drawn box is unchanged: padding, border and font size as before', () => {
-    const b = btns()[0];
-    expect(own(b, 'padding-top', PHONE)).toMatch(/^0?\.35em$/);
-    expect(own(b, 'padding-left', PHONE)).toMatch(/^0?\.75em$/);
-    expect(own(b, 'border', PHONE)).toMatch(/^1px solid /);
-    expect(own(list(), 'flex-wrap', PHONE)).toBe('wrap');
   });
 });

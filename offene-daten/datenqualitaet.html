@@ -27,14 +27,17 @@ scripts:
   the tab list in #dashboard-switcher (its accessible name comes from
   data-tabs-label) and makes #dashboard-panel the one tab panel all five
   tabs control. Pre-computed metrics are embedded as JSON data blocks and
-  rendered by the JS modules.
+  rendered by the JS modules. .dashboard-layout puts the tab list beside
+  the panel from 992px and above it below that (design option G,
+  _dashboard-switcher.scss).
 
   First paint (UX finding N10): the scripts run only after the whole
   document (about 0.9 MB of JSON) has loaded. Until then the page shows
   what the Statistics tab will show, the default: the map box is hidden
   (with its loading notice), and an invisible copy of the tab row
-  (.dashboard-switcher-placeholder, aria-hidden, same classes and names in
-  registry order) holds the tab list's space, so nothing jumps when the
+  (.dashboard-switcher-placeholder, aria-hidden, same markup, classes and
+  names in registry order as dashboard-switcher.js builds) holds the tab
+  list's space, so nothing jumps when the
   switcher replaces it. A hash naming a map tab shows the map box, and its
   loading notice, once the switcher runs.
 
@@ -48,13 +51,14 @@ scripts:
 
   <p>{% t dashboards.description %}</p>
 
+  <div class="dashboard-layout">
   <div id="dashboard-switcher" data-tabs-label="{% t dashboards.tabs_label %}">
     <div class="dashboard-switcher-buttons dashboard-switcher-placeholder" aria-hidden="true">
-      <span class="dashboard-switcher-btn">{% t dashboards.statistics.name %}</span>
-      <span class="dashboard-switcher-btn">{% t dashboards.spot_freshness.name %}</span>
-      <span class="dashboard-switcher-btn">{% t dashboards.freshness.name %}</span>
-      <span class="dashboard-switcher-btn">{% t dashboards.coverage.name %}</span>
-      <span class="dashboard-switcher-btn">{% t dashboards.obstacle_portage.name %}</span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.statistics.name %}"><span>{% t dashboards.statistics.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.spot_freshness.name %}"><span>{% t dashboards.spot_freshness.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.freshness.name %}"><span>{% t dashboards.freshness.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.coverage.name %}"><span>{% t dashboards.coverage.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
+      <span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="{% t dashboards.obstacle_portage.name %}"><span>{% t dashboards.obstacle_portage.name %}</span></span><svg class="dashboard-switcher-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="M5 2l6 6-6 6"/></svg></span>
     </div>
   </div>
 
@@ -68,6 +72,7 @@ scripts:
   <div id="dashboard-map" class="map" role="region" aria-label="{% t map.dashboard_map_label %}" hidden>{% include map-loading.html %}</div>
 
   <div id="dashboard-content"></div>
+  </div>
   </div>
 
   <!-- Last Updated (build time) -->

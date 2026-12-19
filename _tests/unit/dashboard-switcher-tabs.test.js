@@ -5,7 +5,12 @@
  * tab in the URL hash, and the analytics and privacy rules:
  *   - tablist / tab / tabpanel roles, ids, aria-controls, aria-labelledby,
  *     aria-selected and the roving tabindex;
- *   - Left/Right (wrapping), Home and End move focus and do not select;
+ *   - the tab list is vertical (design option G, a side list):
+ *     aria-orientation="vertical"; Up/Down and Left/Right (wrapping), Home
+ *     and End move focus and do not select;
+ *   - each tab holds its name once (text and accessible name), a data-label
+ *     copy for the CSS bold reserve and an aria-hidden chevron, the same
+ *     markup as the page's placeholder rows;
  *     a click (Enter and Space click a button) selects;
  *   - a hash naming a dashboard selects it on load and on hashchange; a user
  *     switch writes the hash with replaceState (no history entry);
@@ -105,6 +110,31 @@ describe('roles and ARIA wiring', () => {
     expect(list.getAttribute('aria-label')).toBe('Dashboards');
   });
 
+  test('the tab list is vertical (aria-orientation), in every layout', () => {
+    setup();
+    expect(document.querySelector('[role="tablist"]').getAttribute('aria-orientation')).toBe('vertical');
+  });
+
+  test('each tab: its name once as text, a data-label copy, an aria-hidden chevron, no style attribute', () => {
+    setup();
+    tabs().forEach((t, i) => {
+      const name = 'Name ' + IDS[i];
+      expect(t.textContent).toBe(name);
+      const label = t.querySelector('.dashboard-switcher-label');
+      expect(label.getAttribute('data-label')).toBe(name);
+      expect(label.children.length).toBe(1);
+      expect(label.firstElementChild.tagName).toBe('SPAN');
+      expect(label.firstElementChild.textContent).toBe(name);
+      const svg = t.querySelector('svg.dashboard-switcher-chevron');
+      expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg');
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.getAttribute('focusable')).toBe('false');
+      expect(svg.querySelector('path').getAttribute('stroke')).toBe('currentColor');
+      expect(t.lastElementChild).toBe(svg);
+      expect(t.querySelectorAll('[style]').length + (t.hasAttribute('style') ? 1 : 0)).toBe(0);
+    });
+  });
+
   test('without data-tabs-label the tablist gets no empty name', () => {
     setup('', { noLabel: true });
     expect(document.querySelector('[role="tablist"]').hasAttribute('aria-label')).toBe(false);
@@ -183,6 +213,44 @@ describe('keyboard (manual activation)', () => {
     expect(window.location.hash).toBe('');
   });
 
+  test('ArrowDown and ArrowUp (vertical list) move focus, wrap at both ends, and do not select', () => {
+    setup();
+    tab('statistics').focus();
+    const order = [];
+    for (let i = 0; i < 5; i++) {
+      const ev = key(document.activeElement, 'ArrowDown');
+      expect(ev.defaultPrevented).toBe(true);
+      order.push(document.activeElement.dataset.dashboardId);
+    }
+    expect(order).toEqual(['spot-freshness', 'freshness', 'coverage', 'obstacle-portage', 'statistics']);
+    expect(key(document.activeElement, 'ArrowUp').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(tab('obstacle-portage'));
+    key(document.activeElement, 'ArrowUp');
+    expect(document.activeElement).toBe(tab('coverage'));
+    // The Tab stop follows focus, as with Left/Right.
+    expect(tabs().filter(t => t.getAttribute('tabindex') === '0')).toEqual([tab('coverage')]);
+    // Moving focus selected nothing and sent nothing.
+    expect(selectedIds()).toEqual(['statistics']);
+    dashboards.slice(1).forEach(d => expect(d.activate).not.toHaveBeenCalled());
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+  });
+
+  test('Up/Down and Left/Right can be mixed: Down = Right, Up = Left', () => {
+    setup();
+    tab('statistics').focus();
+    key(document.activeElement, 'ArrowDown');
+    key(document.activeElement, 'ArrowRight');
+    expect(document.activeElement).toBe(tab('freshness'));
+    key(document.activeElement, 'ArrowLeft');
+    key(document.activeElement, 'ArrowUp');
+    expect(document.activeElement).toBe(tab('statistics'));
+    key(document.activeElement, 'End');
+    expect(document.activeElement).toBe(tab('obstacle-portage'));
+    key(document.activeElement, 'Home');
+    expect(document.activeElement).toBe(tab('statistics'));
+  });
+
   test('the Tab stop follows focus inside the tab list and returns to the selected tab when focus leaves', () => {
     setup();
     const stops = () => tabs().filter(t => t.getAttribute('tabindex') === '0').map(t => t.dataset.dashboardId);
@@ -222,11 +290,13 @@ describe('keyboard (manual activation)', () => {
     setup();
     tab('statistics').focus();
     ['altKey', 'ctrlKey', 'metaKey'].forEach((mod) => {
-      const ev = key(tab('statistics'), 'ArrowRight', { [mod]: true });
-      expect(ev.defaultPrevented).toBe(false);
-      expect(document.activeElement).toBe(tab('statistics'));
+      ['ArrowRight', 'ArrowDown', 'ArrowUp'].forEach((k) => {
+        const ev = key(tab('statistics'), k, { [mod]: true });
+        expect(ev.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(tab('statistics'));
+      });
     });
-    ['ArrowDown', 'ArrowUp', 'Tab', 'a'].forEach((k) => {
+    ['Tab', 'a', 'PageDown', 'Enter'].forEach((k) => {
       expect(key(tab('statistics'), k).defaultPrevented).toBe(false);
       expect(document.activeElement).toBe(tab('statistics'));
     });
@@ -382,12 +452,39 @@ describe('privacy', () => {
 
 describe('page template (no-JS view)', () => {
   const tpl = fs.readFileSync(path.join(__dirname, '../../offene-daten/datenqualitaet.html'), 'utf-8');
+  const placeholder = () => /<div id="dashboard-switcher" data-tabs-label="\{% t dashboards\.tabs_label %\}">\s*<div class="dashboard-switcher-buttons dashboard-switcher-placeholder" aria-hidden="true">([\s\S]*?)<\/div>\s*<\/div>/.exec(tpl);
+
+  test('each placeholder row has exactly the markup of the tab the script builds (N10: same size)', () => {
+    const KEYS = ['statistics', 'spot_freshness', 'freshness', 'coverage', 'obstacle_portage'];
+    // The rows with each Liquid name replaced by the name the fake module returns.
+    const rowsHtml = placeholder()[1].replace(/\{% t dashboards\.(\w+)\.name %\}/g, (all, k) => 'Name ' + IDS[KEYS.indexOf(k)]);
+    const holder = document.createElement('div');
+    holder.innerHTML = rowsHtml;
+    const rows = Array.from(holder.children);
+    setup();
+    expect(rows.length).toBe(tabs().length);
+    rows.forEach((row, i) => {
+      expect(row.tagName).toBe('SPAN');
+      expect(row.className).toBe(tabs()[i].className.replace(/\s*\bactive\b/, ''));
+      expect(row.innerHTML).toBe(tabs()[i].innerHTML);
+    });
+  });
+
+  test('the switcher and the panel sit in the layout wrapper, list first', () => {
+    const start = tpl.indexOf('<div class="dashboard-layout">');
+    expect(start).toBeGreaterThan(-1);
+    expect(tpl.indexOf('<div id="dashboard-switcher"')).toBeGreaterThan(start);
+    expect(tpl.indexOf('<div id="dashboard-panel">')).toBeGreaterThan(tpl.indexOf('<div id="dashboard-switcher"'));
+    // The wrapper closes after the panel and before the page meta.
+    const between = tpl.slice(tpl.indexOf('<div id="dashboard-content"></div>'), tpl.indexOf('class="static-page-meta"'));
+    expect(between).toMatch(/^<div id="dashboard-content"><\/div>\s*<\/div>\s*<\/div>\s*<!--/);
+  });
 
   test('the switcher names the tab list label and holds only the invisible placeholder row (N10)', () => {
-    const m = /<div id="dashboard-switcher" data-tabs-label="\{% t dashboards\.tabs_label %\}">\s*<div class="dashboard-switcher-buttons dashboard-switcher-placeholder" aria-hidden="true">([\s\S]*?)<\/div>\s*<\/div>/.exec(tpl);
+    const m = placeholder();
     expect(m).not.toBeNull();
-    // One span per dashboard, in registry (script) order, no buttons or ids.
-    const names = [...m[1].matchAll(/<span class="dashboard-switcher-btn">\{% t dashboards\.(\w+)\.name %\}<\/span>/g)].map(x => x[1]);
+    // One row per dashboard, in registry (script) order, no buttons or ids.
+    const names = [...m[1].matchAll(/<span class="dashboard-switcher-btn"><span class="dashboard-switcher-label" data-label="\{% t dashboards\.(\w+)\.name %\}"><span>\{% t dashboards\.\1\.name %\}<\/span><\/span><svg /g)].map(x => x[1]);
     expect(names).toEqual(['statistics', 'spot_freshness', 'freshness', 'coverage', 'obstacle_portage']);
     expect(m[1]).not.toMatch(/<button|id=|data-dashboard-id/);
     const scripts = [...tpl.matchAll(/^ {2}- \/assets\/js\/(statistics|spot-freshness|freshness|coverage|obstacle-portage)-dashboard\.js$/gm)].map(x => x[1]);

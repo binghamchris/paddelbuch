@@ -1,77 +1,153 @@
-@use "sass:math";
 @use "../settings/settings" as *;
 @use "../util/focus-ring" as *;
 
-// The buttons' font size relative to the tab list, and the gap between them
-// (in the tab list's em). The hit areas below are derived from both.
-$switcher-btn-font-scale: 0.9;
-$switcher-gap: 0.5em;
-$switcher-btn-border: 1px;
+// Data quality dashboard tabs as a side list (design option G, A11y finding
+// F2). The tab list is a vertical list everywhere (aria-orientation
+// "vertical", Up/Down keys in dashboard-switcher.js):
+//   - from $switcher-side-from: a $switcher-list-width column LEFT of the
+//     panel (title, description, map), rows at least 52px high;
+//   - below it: the same list stacked ABOVE the panel, full-width rows at
+//     least 48px high.
+// 992px is the site's own map breakpoint (application.scss .map, the details
+// pages, the search pane) and where Bootstrap's container grows from 720px
+// to 960px. Measured map widths beside the list: 984px at 1440, 804px at
+// 1280, 624px at 1024 and 992; at 991px it would be 384px, too narrow
+// for the map and its 544px keyboard hint, so the list stacks there.
+//
+// The selected row carries three cues that do not rely on colour: a 6px
+// navy left bar drawn as a BORDER (it survives forced colours, a background
+// would not), bold text, and a chevron pointing at the panel (right beside
+// it, down above it). The tint behind it is a supporting cue only.
+$switcher-side-from: 992px;
+$switcher-list-width: 272px;
+$switcher-column-gap: 32px;
+$switcher-bar: 6px;
+$switcher-pad-left: 20px;
+$switcher-separator: 1px;
+
+.dashboard-layout {
+  @media screen and (min-width: $switcher-side-from) {
+    display: grid;
+    // minmax(0, ...): the panel column never grows with its content, so the
+    // map keeps one width on every tab.
+    grid-template-columns: $switcher-list-width minmax(0, 1fr);
+    column-gap: $switcher-column-gap;
+    align-items: start;
+  }
+}
 
 .dashboard-switcher-buttons {
   display: flex;
-  flex-wrap: wrap;
-  gap: $switcher-gap;
-  margin-bottom: 1em;
+  flex-direction: column;
+  border-top: $switcher-separator solid $dashboard-tab-tint;
+  margin-bottom: 1.5rem;
+
+  @media screen and (min-width: $switcher-side-from) {
+    margin-bottom: 0;
+  }
 }
 
-// The server-rendered copy of the tab row that holds its space until
-// dashboard-switcher.js builds the real tabs (UX finding N10). Same classes,
-// so the same size in every language and width; never seen or announced.
+// The server-rendered copy of the tab list that holds its space until
+// dashboard-switcher.js builds the real tabs (UX finding N10). Same markup
+// and classes, so the same size in every language and width; never seen or
+// announced.
 .dashboard-switcher-placeholder {
   visibility: hidden;
 }
 
 .dashboard-switcher-btn {
-  position: relative;
-  border: $switcher-btn-border solid $white-40pc;
-  background-color: $secondary-blue;
-  color: white;
-  padding: 0.35em 0.75em;
-  cursor: pointer;
-  font-size: $switcher-btn-font-scale * 1em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 12px 8px $switcher-pad-left;
+  border: 0;
+  border-bottom: $switcher-separator solid $dashboard-tab-tint;
   border-radius: 0;
+  background-color: transparent;
+  color: $dashboard-tab-bar;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
 
-  // Touch targets (N22, as C42 in _map.scss): a transparent ::after widens
-  // the tap area into half of the gap on every side, without changing what
-  // is drawn (size, border, focus ring, layout). Neighbouring areas meet in
-  // the middle of the gap and never overlap, also when the buttons wrap into
-  // several rows on a phone. Half the gap in the button's own em:
-  // 0.5em / 2 / 0.9 = 0.278em, which is 4px at the 16px default, plus the
-  // 1px border (the ::after is placed from the padding edge, inside it).
-  // shortcut: the 8px gap allows about 42px (33.7 + 8), not 44; reaching 44
-  // needs a wider gap, a visual change the owner has not approved.
-  &::after {
-    $grow: calc(#{-1 * math.div($switcher-gap, 2 * $switcher-btn-font-scale)} - #{$switcher-btn-border});
-    content: '';
-    position: absolute;
-    top: $grow;
-    right: $grow;
-    bottom: $grow;
-    left: $grow;
+  @media screen and (min-width: $switcher-side-from) {
+    min-height: 52px;
   }
 
+  // Hover: an underline only. The text stays navy on white (15.99:1); the
+  // old lighter fill left white text at 4.22:1, below 4.5:1.
   &:hover {
-    background-color: lighten($secondary-blue, 8%);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
-  &:active {
-    background-color: $green-1;
+  // The selected tab. aria-selected (set by dashboard-switcher.js) is what
+  // assistive technology gets, so the look cannot drift from it. The bar
+  // replaces as much left padding as it is wide: the text does not move.
+  &[aria-selected="true"] {
+    background-color: $dashboard-tab-tint;
+    border-left: $switcher-bar solid $dashboard-tab-bar;
+    padding-left: $switcher-pad-left - $switcher-bar;
+    font-weight: 700;
+
+    .dashboard-switcher-chevron {
+      visibility: visible;
+    }
   }
 
-  // The selected tab (aria-selected="true" carries the state for assistive
-  // technology; the class carries the look).
-  &.active {
-    background-color: $swisscanoe-blue;
-    border-color: $swisscanoe-blue;
-  }
-
-  // Keyboard focus: the site's ring (focus-ring-inset), as on the popup
-  // actions these buttons look like. Navy band 15.99:1 on the white page;
-  // white band 5.65:1 on the $secondary-blue fill and 15.99:1 on the navy
-  // .active one.
+  // Keyboard focus: the site's ring (focus-ring-inset), drawn inside the
+  // row, so the list cannot clip it. Navy band 15.99:1 on a white row and
+  // 13.54:1 on the tinted selected row.
   &:focus-visible {
     @include focus-ring-inset;
+  }
+}
+
+// The label and a hidden bold copy of it (from data-label) share one grid
+// cell, so the cell is as wide and as tall as the bold text in every state:
+// selecting a tab never re-wraps its label or moves anything. The copy's
+// alternative text is empty ('/ ""'), so it is not part of the tab's name.
+.dashboard-switcher-label {
+  display: grid;
+  min-width: 0;
+
+  > span,
+  &::after {
+    grid-area: 1 / 1;
+  }
+
+  &::after {
+    content: attr(data-label) / "";
+    font-weight: 700;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+// The chevron: reserved on every row, shown on the selected one. It points
+// at the panel: right beside it, down above it.
+.dashboard-switcher-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  visibility: hidden;
+
+  @media screen and (max-width: $switcher-side-from - 0.02px) {
+    transform: rotate(90deg);
+  }
+}
+
+// Forced colours (Windows contrast themes): the bar is a border, so it stays;
+// it takes the theme's Highlight colour, which sets it apart from the row
+// separators. Bold text and the chevron (currentColor) stay as well.
+@media (forced-colors: active) {
+  .dashboard-switcher-btn[aria-selected="true"] {
+    border-left-color: Highlight;
   }
 }
 

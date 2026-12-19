@@ -142,8 +142,10 @@
   /**
    * Called by dashboard-switcher.js each time a map tab is shown, after
    * invalidateSize(). The first time, and only when the first view does not
-   * show all of Switzerland (phones and narrow tablets; at 1024 px and wider
-   * it does, so desktop keeps its view), it fits the view to Switzerland
+   * show all of Switzerland, it fits the view to Switzerland. Beside the
+   * side list of tabs (from 992px) the map is 624px wide at 1024 and 804px
+   * at 1280, so those fit too (zoom 7.5 and 7.75); at 1440 (984px) zoom 8
+   * already shows Switzerland and desktop keeps that view
    * (UX finding S-DQ-15). On a 390 px phone that needs about zoom 6.75, below
    * the usual minimum of 7, so the minimum and the zoom snap follow; the
    * vector basemap draws at fractional zoom. The max bounds grow by half of
